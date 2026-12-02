@@ -1,0 +1,181 @@
+/* ==========================================================================
+   Orion Base Styles — Typography, Focus, Buttons, Theme Wipe
+   ========================================================================== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--t-body);
+  line-height: 1.55;
+  overflow-x: clip;
+  transition: background-color var(--fx-slow), color var(--fx-slow);
+}
+
+/* Global keyboard focus ring (2px accent, 3px offset, always visible) */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+img, svg {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Typography utilities */
+.t-display {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 96, "wdth" 78, "wght" 800;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+}
+
+.t-mono {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Buttons (48px min touch target, 56px primary height, spring radius morph) */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  height: 56px;
+  padding: 0 28px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition:
+    border-radius var(--spring-fast),
+    transform var(--spring-fast),
+    background-color var(--fx-default);
+}
+
+.btn-primary:hover {
+  border-radius: var(--r-m);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  border-radius: var(--r-m);
+  transform: scale(0.98);
+}
+
+.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  height: 56px;
+  padding: 0 24px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  transition:
+    background-color var(--fx-default),
+    border-radius var(--spring-fast),
+    transform var(--spring-fast);
+}
+
+.btn-quiet:hover {
+  background: var(--surface-2);
+  border-radius: var(--r-m);
+}
+
+.btn-quiet:active {
+  transform: scale(0.98);
+}
+
+/* Frosted panel (only over fluid / wallpaper backgrounds per spec) */
+.frosted-panel {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: var(--r-m);
+}
+
+/* View Transitions radial clip-path wipe for theme toggle (500ms) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-wipe 500ms var(--ease-out-expo) both;
+}
+
+@keyframes theme-wipe {
+  from {
+    clip-path: circle(0px at var(--wipe-x, 90%) var(--wipe-y, 40px));
+  }
+  to {
+    clip-path: circle(150vmax at var(--wipe-x, 90%) var(--wipe-y, 40px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

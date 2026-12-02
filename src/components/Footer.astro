@@ -1,0 +1,163 @@
+---
+const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=footer';
+---
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-bar">
+      <nav class="footer-links" aria-label="Footer">
+        <a href={playUrl} target="_blank" rel="noopener noreferrer">Google Play</a>
+        <a href="https://www.reddit.com/r/OrionLauncher/" target="_blank" rel="noopener noreferrer">Reddit community</a>
+        <a href="https://play.google.com/store/apps/dev?id=GxDevs" target="_blank" rel="noopener noreferrer">
+          Built by GxDevs
+        </a>
+      </nav>
+
+      <div class="footer-controls">
+        <button
+          type="button"
+          class="festive-toggle t-mono"
+          data-festive-toggle
+          aria-pressed="false"
+        >
+          <span class="festive-dot" aria-hidden="true"></span>
+          Festive
+        </button>
+      </div>
+    </div>
+
+    <div class="footer-wordmark-wrap" aria-hidden="true">
+      <span class="footer-wordmark t-display">ORION</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--hairline);
+    background: var(--bg);
+    padding: 36px var(--gutter) 0;
+    overflow: hidden;
+  }
+
+  .footer-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    font-size: 16px;
+    color: var(--text-dim);
+  }
+
+  .footer-links a {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    transition: color var(--fx-fast);
+  }
+
+  .footer-links a:hover {
+    color: var(--text);
+  }
+
+  .festive-toggle {
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    color: var(--text-dim);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition:
+      border-color var(--fx-fast),
+      color var(--fx-fast),
+      border-radius var(--spring-fast);
+  }
+
+  .festive-toggle:hover {
+    color: var(--text);
+    border-radius: var(--r-m);
+  }
+
+  .festive-toggle[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .festive-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: #c21e3a;
+  }
+
+  /* Huge bone wordmark cropped at the bottom edge */
+  .footer-wordmark-wrap {
+    height: clamp(72px, 14vw, 178px);
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .footer-wordmark {
+    font-size: clamp(110px, 23vw, 310px);
+    font-variation-settings: 'opsz' 96, 'wdth' 75, 'wght' 800;
+    line-height: 0.78;
+    letter-spacing: -0.04em;
+    color: var(--text);
+    opacity: 0.94;
+  }
+</style>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-festive-toggle]');
+  const root = document.documentElement;
+
+  function syncFestive() {
+    if (!btn) return;
+    const active = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
+    btn.setAttribute('aria-pressed', String(active));
+  }
+
+  syncFestive();
+
+  btn?.addEventListener('click', () => {
+    const active = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
+    if (active) {
+      root.removeAttribute('data-skin');
+      root.setAttribute('data-accent', 'orange');
+      try {
+        localStorage.removeItem('orion-skin');
+      } catch {}
+    } else {
+      root.setAttribute('data-skin', 'velvet');
+      root.removeAttribute('data-accent');
+      try {
+        localStorage.setItem('orion-skin', 'velvet');
+      } catch {}
+    }
+    syncFestive();
+  });
+
+  const mo = new MutationObserver(syncFestive);
+  mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-accent'] });
+</script>

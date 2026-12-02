@@ -1,0 +1,546 @@
+---
+import FluidInk from '../components/FluidInk.astro';
+import { APP_ICON_PATHS, DRAWER_ICON_ORDER } from '../data/appIcons';
+
+const shapes = [
+  { id: 'squircle', label: 'Squircle' },
+  { id: 'circle', label: 'Circle' },
+  { id: 'teardrop', label: 'Teardrop' },
+  { id: 'hexagon', label: 'Hexagon' },
+  { id: 'square', label: 'Square' },
+];
+---
+
+<section class="shape-scene" id="shape" data-shape-scene aria-label="Icon shape and grid density">
+  <FluidInk />
+
+  <div class="shape-bg-word t-display" data-shape-bg aria-hidden="true">SQUIRCLE</div>
+
+  <div class="shape-shell">
+    <div class="shape-copy">
+      <div class="scene-kicker t-mono">
+        <span>04 / SHAPE</span>
+        <span aria-hidden="true">·</span>
+        <span data-grid-readout>4 × 4 GRID</span>
+      </div>
+
+      <h2 class="scene-h2 t-display">
+        Five shapes.<br />Any <span class="accent">grid.</span>
+      </h2>
+
+      <p class="scene-lead">
+        Morph every icon across Squircle, Circle, Teardrop, Hexagon, and Square. Scale desktop and drawer grids from 3×3 to 12×12.
+      </p>
+
+      <!-- Segmented Shape Picker with shared spring pill -->
+      <div class="shape-picker" role="radiogroup" aria-label="Icon shape" data-shape-picker>
+        <span class="picker-pill" data-picker-pill aria-hidden="true"></span>
+        {
+          shapes.map((s, i) => (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={i === 0 ? 'true' : 'false'}
+              class:list={['shape-btn', i === 0 && 'is-active']}
+              data-shape-btn={s.id}
+              data-shape-label={s.label}
+            >
+              {s.label}
+            </button>
+          ))
+        }
+      </div>
+
+      <!-- Live 3x3 to 12x12 Grid Slider -->
+      <div class="grid-control">
+        <div class="grid-control-head">
+          <label for="orion-grid-slider" class="t-mono">GRID DENSITY</label>
+          <span class="t-mono grid-count" data-grid-badge>4 × 4 (16 icons)</span>
+        </div>
+        <input
+          id="orion-grid-slider"
+          type="range"
+          min="3"
+          max="12"
+          value="4"
+          step="1"
+          class="grid-slider"
+          data-grid-slider
+        />
+        <div class="grid-ticks t-mono" aria-hidden="true">
+          <span>3×3</span>
+          <span>6×6</span>
+          <span>9×9</span>
+          <span>12×12</span>
+        </div>
+      </div>
+
+      <p class="sr-only" data-shape-live aria-live="polite">
+        Shape Squircle, 4 by 4 grid
+      </p>
+    </div>
+
+    <!-- Live Morphing Icon Grid inside Orion Phone Bezel -->
+    <div class="shape-phone-col">
+      <div class="shape-phone">
+        <div class="shape-screen">
+          <div class="shape-camera" aria-hidden="true"></div>
+          <div class="shape-status t-mono" aria-hidden="true">
+            <span>8:24</span>
+            <span data-phone-shape-tag>SQUIRCLE</span>
+          </div>
+
+          <div
+            class="icon-grid"
+            data-icon-grid
+            data-current-shape="squircle"
+            style="--cols: 4;"
+          >
+            {
+              Array.from({ length: 144 }, (_, idx) => {
+                const iconName = DRAWER_ICON_ORDER[idx % DRAWER_ICON_ORDER.length];
+                const pathData = APP_ICON_PATHS[iconName];
+                const isAccent = idx === 0 || idx === 5;
+                return (
+                  <div
+                    class:list={['icon-tile', isAccent && 'is-accent']}
+                    data-tile-idx={idx}
+                    aria-hidden="true"
+                  >
+                    <svg class="tile-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d={pathData} />
+                    </svg>
+                  </div>
+                );
+              })
+            }
+          </div>
+
+          <div class="dock-search t-mono" aria-hidden="true">
+            Search apps, contacts...
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .shape-scene {
+    position: relative;
+    padding: var(--section-py) 0;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .shape-bg-word {
+    position: absolute;
+    right: -2vw;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: clamp(80px, 15vw, 220px);
+    color: var(--text);
+    opacity: 0.055;
+    pointer-events: none;
+    user-select: none;
+    z-index: 1;
+  }
+
+  .shape-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--gutter);
+    align-items: center;
+  }
+
+  .shape-copy {
+    grid-column: 1 / 7;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .scene-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-mute);
+    margin-bottom: 16px;
+  }
+
+  .scene-kicker [data-grid-readout] {
+    color: var(--accent);
+  }
+
+  .scene-h2 {
+    margin: 0;
+    font-size: var(--t-h2);
+    color: var(--text);
+  }
+
+  .scene-h2 .accent {
+    color: var(--accent);
+  }
+
+  .scene-lead {
+    margin: 20px 0 28px;
+    max-width: 44ch;
+    color: var(--text-dim);
+  }
+
+  /* Segmented Control with Shared Moving Pill */
+  .shape-picker {
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--r-m);
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    max-width: 100%;
+  }
+
+  .picker-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 80px;
+    height: 44px;
+    border-radius: 16px;
+    background: var(--accent);
+    transform: translate3d(4px, 4px, 0);
+    transition:
+      transform var(--spring-default),
+      width var(--spring-default),
+      height var(--spring-default);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .shape-btn {
+    position: relative;
+    z-index: 1;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-dim);
+    transition: color var(--fx-fast);
+  }
+
+  .shape-btn:hover {
+    color: var(--text);
+  }
+
+  .shape-btn.is-active {
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  /* Grid Slider */
+  .grid-control {
+    margin-top: 24px;
+    width: 100%;
+    max-width: 460px;
+    padding: 18px 20px;
+    border-radius: var(--r-m);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-edge);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+
+  .grid-control-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .grid-control-head label {
+    color: var(--text-mute);
+  }
+
+  .grid-count {
+    color: var(--text);
+  }
+
+  .grid-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--surface-3);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .grid-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: var(--accent);
+    border: 3px solid var(--bg);
+    cursor: grab;
+    transition: transform var(--spring-fast);
+  }
+
+  .grid-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.14);
+  }
+
+  .grid-slider::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: var(--accent);
+    border: 3px solid var(--bg);
+    cursor: grab;
+  }
+
+  .grid-ticks {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  /* Phone with Live Morphing Grid */
+  .shape-phone-col {
+    grid-column: 8 / 13;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  .shape-phone {
+    width: clamp(256px, 24vw, 312px);
+    aspect-ratio: 9 / 19.5;
+    padding: 10px;
+    border-radius: 44px;
+    background: var(--bezel);
+    border: 1px solid var(--bezel-edge);
+    box-shadow: inset 0 1px 0 rgba(242, 239, 232, 0.1);
+  }
+
+  .shape-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--r-l);
+    background: #0d0e12;
+    padding: 36px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+  }
+
+  .shape-camera {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background: #050506;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .shape-status {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #b9b6ae;
+    padding: 0 2px;
+  }
+
+  .icon-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+    gap: clamp(4px, calc(28px / var(--cols, 4)), 10px);
+    align-content: center;
+    overflow: hidden;
+  }
+
+  .icon-tile {
+    aspect-ratio: 1;
+    width: 100%;
+    background: #22242a;
+    color: #f2efe8;
+    display: grid;
+    place-items: center;
+    padding: 22%;
+    transition:
+      clip-path var(--spring-default),
+      border-radius var(--spring-default),
+      transform var(--spring-fast),
+      background-color var(--fx-slow);
+  }
+
+  .tile-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .icon-tile.is-hidden {
+    display: none;
+  }
+
+  .icon-tile.is-accent {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  /* 5 Orion Icon Shapes using polygon/inset/border-radius */
+  .icon-grid[data-current-shape='squircle'] .icon-tile {
+    border-radius: 28%;
+    clip-path: inset(0 round 28%);
+  }
+  .icon-grid[data-current-shape='circle'] .icon-tile {
+    border-radius: 50%;
+    clip-path: inset(0 round 50%);
+  }
+  .icon-grid[data-current-shape='teardrop'] .icon-tile {
+    border-radius: 50% 50% 50% 10%;
+    clip-path: inset(0 round 50% 50% 50% 10%);
+  }
+  .icon-grid[data-current-shape='hexagon'] .icon-tile {
+    border-radius: 0;
+    clip-path: polygon(50% 2%, 95% 26%, 95% 74%, 50% 98%, 5% 74%, 5% 26%);
+  }
+  .icon-grid[data-current-shape='square'] .icon-tile {
+    border-radius: 10%;
+    clip-path: inset(0 round 10%);
+  }
+
+  .dock-search {
+    height: 36px;
+    border-radius: 9999px;
+    background: #1a1b20;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #7c7a75;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+  }
+
+  @media (max-width: 959px) {
+    .shape-shell {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+
+    .shape-copy {
+      grid-column: 1;
+    }
+
+    .shape-phone-col {
+      grid-column: 1;
+    }
+
+    .shape-bg-word {
+      top: 72%;
+    }
+  }
+</style>
+
+<script>
+  const picker = document.querySelector<HTMLElement>('[data-shape-picker]');
+  const pill = document.querySelector<HTMLElement>('[data-picker-pill]');
+  const shapeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-shape-btn]'));
+  const slider = document.querySelector<HTMLInputElement>('[data-grid-slider]');
+  const grid = document.querySelector<HTMLElement>('[data-icon-grid]');
+  const tiles = Array.from(document.querySelectorAll<HTMLElement>('[data-tile-idx]'));
+  const bgWord = document.querySelector<HTMLElement>('[data-shape-bg]');
+  const gridReadout = document.querySelector<HTMLElement>('[data-grid-readout]');
+  const gridBadge = document.querySelector<HTMLElement>('[data-grid-badge]');
+  const phoneTag = document.querySelector<HTMLElement>('[data-phone-shape-tag]');
+  const live = document.querySelector<HTMLElement>('[data-shape-live]');
+
+  let currentShape = 'squircle';
+  let currentCols = 4;
+
+  function movePill(btn: HTMLElement) {
+    if (!pill || !picker) return;
+    pill.style.width = `${btn.offsetWidth}px`;
+    pill.style.height = `${btn.offsetHeight}px`;
+    pill.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop}px, 0)`;
+  }
+
+  function updateGrid(cols: number) {
+    currentCols = cols;
+    const total = cols * cols;
+    if (grid) grid.style.setProperty('--cols', String(cols));
+    tiles.forEach((tile, i) => {
+      tile.classList.toggle('is-hidden', i >= total);
+    });
+    if (gridReadout) gridReadout.textContent = `${cols} × ${cols} GRID`;
+    if (gridBadge) gridBadge.textContent = `${cols} × ${cols} (${total} icons)`;
+    if (live) live.textContent = `Shape ${currentShape}, ${cols} by ${cols} grid`;
+  }
+
+  function setShape(id: string, label: string, btn: HTMLButtonElement) {
+    currentShape = id;
+    if (grid) grid.setAttribute('data-current-shape', id);
+    if (bgWord) bgWord.textContent = label.toUpperCase();
+    if (phoneTag) phoneTag.textContent = label.toUpperCase();
+
+    shapeBtns.forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-checked', String(active));
+    });
+    movePill(btn);
+    if (live) live.textContent = `Shape ${label}, ${currentCols} by ${currentCols} grid`;
+  }
+
+  shapeBtns.forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      setShape(btn.dataset.shapeBtn || 'squircle', btn.dataset.shapeLabel || 'Squircle', btn);
+    });
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = shapeBtns[(i + 1) % shapeBtns.length];
+        next.focus();
+        next.click();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = shapeBtns[(i - 1 + shapeBtns.length) % shapeBtns.length];
+        prev.focus();
+        prev.click();
+      }
+    });
+  });
+
+  slider?.addEventListener('input', () => {
+    updateGrid(Number(slider.value));
+  });
+
+  if (shapeBtns[0]) {
+    requestAnimationFrame(() => movePill(shapeBtns[0]));
+  }
+  window.addEventListener('resize', () => {
+    const active = shapeBtns.find((b) => b.classList.contains('is-active'));
+    if (active) movePill(active);
+  });
+  updateGrid(4);
+</script>

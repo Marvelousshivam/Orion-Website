@@ -1,0 +1,96 @@
+---
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Orion — Draw it. Launch it.',
+  description = 'Meet Orion, the Android launcher by GxDevs. Draw a shape anywhere on your home screen and Scribe opens the app.',
+} = Astro.props;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Orion Launcher',
+  operatingSystem: 'Android',
+  applicationCategory: 'UtilitiesApplication',
+  author: {
+    '@type': 'Organization',
+    name: 'GxDevs',
+  },
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  url: 'https://play.google.com/store/apps/details?id=com.gxdevs.orion',
+};
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="orange">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="GxDevs" />
+    <meta name="theme-color" content="#0B0B0C" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Open Graph & Social -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Orion Launcher — Draw it. Launch it." />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content="/og-image.png" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+    <link
+      rel="preload"
+      href="/fonts/bricolage-grotesque-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/geist-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script is:inline>
+      // Prevent theme flash before paint (Ink on obsidian is default)
+      (function () {
+        try {
+          var saved = localStorage.getItem('orion-theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.setAttribute('data-theme', theme);
+          var skin = localStorage.getItem('orion-skin');
+          if (skin === 'velvet') {
+            document.documentElement.setAttribute('data-skin', 'velvet');
+            document.documentElement.removeAttribute('data-accent');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

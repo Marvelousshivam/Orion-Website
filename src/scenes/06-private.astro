@@ -1,0 +1,428 @@
+---
+import FluidInk from '../components/FluidInk.astro';
+import { APP_ICON_PATHS } from '../data/appIcons';
+
+const hiddenApps = [
+  { icon: APP_ICON_PATHS.notes, name: 'Notes' },
+  { icon: APP_ICON_PATHS.vault, name: 'Vault' },
+  { icon: APP_ICON_PATHS.bank, name: 'Banking' },
+  { icon: APP_ICON_PATHS.mail, name: 'Mail' },
+];
+---
+
+<section class="private-scene" id="private" data-private-scene aria-label="App Lock and hidden apps">
+  <FluidInk />
+
+  <div class="private-shell">
+    <div class="private-copy">
+      <div class="scene-kicker t-mono">06 / PRIVATE · APP LOCK</div>
+      <h2 class="scene-h2 t-display">
+        Hidden means <span class="accent">hidden.</span>
+      </h2>
+      <p class="scene-lead">
+        Lock any app behind fingerprint, face, or a 4-digit PIN. Tuck private apps off the drawer entirely.
+      </p>
+      <div class="auth-badges t-mono">
+        <span>Fingerprint</span>
+        <span>Face</span>
+        <span>4-digit PIN</span>
+      </div>
+    </div>
+
+    <div class="private-interactive">
+      <!-- Drag across blurred strip to reveal hidden apps -->
+      <div class="vault-card frosted-panel" data-vault-card>
+        <div class="vault-head">
+          <span class="t-mono">HIDDEN APPS</span>
+          <button type="button" class="vault-btn t-mono" data-vault-toggle>
+            Hold or drag to reveal
+          </button>
+        </div>
+
+        <div class="blur-strip" data-blur-strip tabindex="0" role="slider" aria-label="Drag to reveal hidden apps" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="hidden-row">
+            {
+              hiddenApps.map((app) => (
+                <div class="hidden-app">
+                  <span class="hidden-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d={app.icon} />
+                    </svg>
+                  </span>
+                  <span class="hidden-name">{app.name}</span>
+                </div>
+              ))
+            }
+          </div>
+
+          <div class="blur-veil" data-blur-veil>
+            <span class="t-mono veil-hint" data-veil-hint>DRAG ACROSS TO REVEAL →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-digit PIN pad springs in when revealed -->
+      <div class="pin-card frosted-panel" data-pin-card>
+        <div class="pin-head">
+          <span class="t-mono" data-pin-status>ENTER 4-DIGIT PIN</span>
+          <div class="pin-dots" aria-hidden="true">
+            <span class="pin-dot" data-pin-dot></span>
+            <span class="pin-dot" data-pin-dot></span>
+            <span class="pin-dot" data-pin-dot></span>
+            <span class="pin-dot" data-pin-dot></span>
+          </div>
+        </div>
+
+        <div class="pin-pad" role="group" aria-label="App Lock PIN pad">
+          {
+            ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'FP', '0', 'CLR'].map((key) => (
+              <button type="button" class="pin-key" data-pin-key={key}>
+                {key === 'FP' ? '◎' : key === 'CLR' ? '⌫' : key}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .private-scene {
+    position: relative;
+    padding: var(--section-py) 0;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .private-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--gutter);
+    align-items: center;
+  }
+
+  .private-copy {
+    grid-column: 1 / 6;
+    min-width: 0;
+  }
+
+  .scene-kicker {
+    color: var(--text-mute);
+    margin-bottom: 16px;
+  }
+
+  .scene-h2 {
+    margin: 0;
+    font-size: var(--t-h2);
+    color: var(--text);
+  }
+
+  .scene-h2 .accent {
+    color: var(--accent);
+  }
+
+  .scene-lead {
+    margin: 20px 0 24px;
+    max-width: 38ch;
+    color: var(--text-dim);
+  }
+
+  .auth-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    color: var(--text-mute);
+  }
+
+  .auth-badges span + span::before {
+    content: '·';
+    margin-right: 14px;
+    color: var(--hairline);
+  }
+
+  .private-interactive {
+    grid-column: 7 / 13;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .vault-card,
+  .pin-card {
+    padding: 22px 24px;
+  }
+
+  .vault-head,
+  .pin-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    color: var(--text-mute);
+  }
+
+  .vault-btn {
+    min-height: 36px;
+    padding: 4px 12px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    color: var(--text-dim);
+    transition: border-color var(--fx-fast), color var(--fx-fast);
+  }
+
+  .vault-btn:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .blur-strip {
+    position: relative;
+    height: 98px;
+    border-radius: var(--r-m);
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    overflow: hidden;
+    touch-action: none;
+    cursor: ew-resize;
+    user-select: none;
+  }
+
+  .hidden-row {
+    height: 100%;
+    padding: 0 18px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    align-items: center;
+  }
+
+  .hidden-app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hidden-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--surface-3);
+    border: 1px solid var(--hairline);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    display: grid;
+    place-items: center;
+  }
+
+  .hidden-name {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .blur-veil {
+    position: absolute;
+    inset: 0;
+    left: var(--reveal-x, 0%);
+    background: rgba(11, 11, 12, 0.56);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-left: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: left var(--fx-fast);
+  }
+
+  .veil-hint {
+    color: #f2efe8;
+    white-space: nowrap;
+  }
+
+  /* PIN Pad */
+  .pin-card {
+    transform: translateY(8px) scale(0.98);
+    opacity: 0.78;
+    transition:
+      transform var(--spring-default),
+      opacity var(--fx-default),
+      border-color var(--fx-default);
+  }
+
+  .pin-card.is-engaged {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    border-color: var(--accent);
+  }
+
+  .pin-dots {
+    display: flex;
+    gap: 8px;
+  }
+
+  .pin-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--hairline);
+    background: transparent;
+    transition: background-color var(--fx-fast), transform var(--spring-fast);
+  }
+
+  .pin-dot.is-filled {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: scale(1.2);
+  }
+
+  .pin-pad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pin-key {
+    height: 48px;
+    border-radius: var(--r-s);
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    color: var(--text);
+    transition:
+      background-color var(--fx-fast),
+      border-radius var(--spring-fast),
+      transform var(--spring-fast);
+  }
+
+  .pin-key:hover {
+    background: var(--surface-3);
+    border-radius: var(--r-m);
+  }
+
+  .pin-key:active {
+    transform: scale(0.94);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  @media (max-width: 959px) {
+    .private-shell {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+
+    .private-copy,
+    .private-interactive {
+      grid-column: 1;
+    }
+  }
+</style>
+
+<script>
+  const strip = document.querySelector<HTMLElement>('[data-blur-strip]');
+  const veil = document.querySelector<HTMLElement>('[data-blur-veil]');
+  const veilHint = document.querySelector<HTMLElement>('[data-veil-hint]');
+  const toggleBtn = document.querySelector<HTMLButtonElement>('[data-vault-toggle]');
+  const pinCard = document.querySelector<HTMLElement>('[data-pin-card]');
+  const pinStatus = document.querySelector<HTMLElement>('[data-pin-status]');
+  const dots = Array.from(document.querySelectorAll<HTMLElement>('[data-pin-dot]'));
+  const keys = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pin-key]'));
+
+  let revealed = false;
+  let dragging = false;
+  let pin = '';
+
+  function setRevealPct(pct: number) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    if (veil) veil.style.setProperty('--reveal-x', `${clamped.toFixed(1)}%`);
+    strip?.setAttribute('aria-valuenow', String(Math.round(clamped)));
+    revealed = clamped > 65;
+    if (pinCard) pinCard.classList.toggle('is-engaged', revealed);
+    if (veilHint) veilHint.style.opacity = clamped > 25 ? '0' : '1';
+    if (toggleBtn) toggleBtn.textContent = revealed ? 'Lock again' : 'Hold or drag to reveal';
+  }
+
+  if (strip) {
+    const updateFromPointer = (e: PointerEvent) => {
+      const r = strip.getBoundingClientRect();
+      const pct = ((e.clientX - r.left) / r.width) * 100;
+      setRevealPct(pct);
+    };
+
+    strip.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      strip.setPointerCapture(e.pointerId);
+      updateFromPointer(e);
+    });
+    strip.addEventListener('pointermove', (e) => {
+      if (dragging) updateFromPointer(e);
+    });
+    strip.addEventListener('pointerup', () => {
+      dragging = false;
+      setRevealPct(revealed ? 100 : 0);
+    });
+    strip.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setRevealPct(100);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setRevealPct(0);
+      }
+    });
+  }
+
+  toggleBtn?.addEventListener('click', () => {
+    setRevealPct(revealed ? 0 : 100);
+  });
+
+  function renderPin() {
+    dots.forEach((d, i) => d.classList.toggle('is-filled', i < pin.length));
+  }
+
+  keys.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.pinKey || '';
+      if (k === 'CLR') {
+        pin = pin.slice(0, -1);
+        renderPin();
+        return;
+      }
+      if (k === 'FP') {
+        pin = '••••';
+        renderPin();
+        setRevealPct(100);
+        if (pinStatus) pinStatus.textContent = 'UNLOCKED WITH BIOMETRICS';
+        window.setTimeout(() => {
+          pin = '';
+          renderPin();
+          if (pinStatus) pinStatus.textContent = 'ENTER 4-DIGIT PIN';
+        }, 1800);
+        return;
+      }
+      if (pin.length < 4) {
+        pin += k;
+        renderPin();
+        if (pin.length === 4) {
+          setRevealPct(100);
+          if (pinStatus) pinStatus.textContent = 'APP UNLOCKED';
+          window.setTimeout(() => {
+            pin = '';
+            renderPin();
+            if (pinStatus) pinStatus.textContent = 'ENTER 4-DIGIT PIN';
+          }, 1600);
+        }
+      }
+    });
+  });
+</script>

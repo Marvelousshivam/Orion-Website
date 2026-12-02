@@ -1,0 +1,142 @@
+---
+---
+
+<div class="intro-curtain" data-intro aria-hidden="true">
+  <div class="intro-inner">
+    <svg class="intro-svg" width="88" height="88" viewBox="0 0 40 40" fill="none">
+      <path
+        class="intro-ring"
+        d="M 20 5 C 31 5, 35 9, 35 20 C 35 31, 31 35, 20 35 C 9 35, 5 31, 5 20 C 5 9, 9 5, 20 5 Z"
+        stroke="var(--text)"
+        stroke-width="3.6"
+        stroke-linecap="round"
+      />
+      <line
+        class="intro-slash"
+        x1="9"
+        y1="31"
+        x2="31"
+        y2="9"
+        stroke="var(--accent)"
+        stroke-width="3.6"
+        stroke-linecap="round"
+      />
+    </svg>
+    <button type="button" class="intro-skip t-mono" data-intro-skip>
+      Skip
+    </button>
+  </div>
+</div>
+
+<style>
+  .intro-curtain {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: var(--bg);
+    display: grid;
+    place-items: center;
+    opacity: 1;
+    transition: opacity 280ms var(--ease-out-expo), visibility 280ms;
+  }
+
+  .intro-curtain.is-done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .intro-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .intro-ring {
+    stroke-dasharray: 120;
+    stroke-dashoffset: 120;
+    animation: intro-draw-ring 650ms var(--ease-out-expo) forwards;
+  }
+
+  .intro-slash {
+    stroke-dasharray: 40;
+    stroke-dashoffset: 40;
+    transform-origin: center;
+    animation:
+      intro-draw-slash 350ms var(--ease-out-expo) 420ms forwards,
+      intro-pop 420ms var(--spring-default) 740ms forwards;
+  }
+
+  .intro-skip {
+    color: var(--text-mute);
+    padding: 8px 16px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    min-height: 40px;
+    transition: color var(--fx-fast), border-color var(--fx-fast);
+  }
+
+  .intro-skip:hover {
+    color: var(--text);
+  }
+
+  @keyframes intro-draw-ring {
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes intro-draw-slash {
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes intro-pop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .intro-curtain {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const curtain = document.querySelector<HTMLElement>('[data-intro]');
+  const skipBtn = document.querySelector<HTMLButtonElement>('[data-intro-skip]');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function dismiss() {
+    if (!curtain || curtain.classList.contains('is-done')) return;
+    curtain.classList.add('is-done');
+    try {
+      sessionStorage.setItem('orion-intro-seen', '1');
+    } catch {}
+    window.dispatchEvent(new CustomEvent('orion:intro-done'));
+  }
+
+  if (curtain) {
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem('orion-intro-seen') === '1';
+    } catch {}
+
+    if (seen || reduced) {
+      curtain.classList.add('is-done');
+      curtain.style.display = 'none';
+      window.dispatchEvent(new CustomEvent('orion:intro-done'));
+    } else {
+      const timer = window.setTimeout(dismiss, 1150);
+      const quickDismiss = () => {
+        window.clearTimeout(timer);
+        dismiss();
+      };
+      skipBtn?.addEventListener('click', quickDismiss);
+      curtain.addEventListener('click', quickDismiss);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' || e.key === ' ') quickDismiss();
+      }, { once: true });
+    }
+  }
+</script>

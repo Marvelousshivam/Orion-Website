@@ -1,0 +1,384 @@
+---
+import FluidInk from '../components/FluidInk.astro';
+
+const wallpapers = [
+  {
+    id: 'orange',
+    name: 'Ember Ink',
+    hex: '#F56A36',
+    bg: 'radial-gradient(circle at 30% 30%, #F56A36 0%, #3E170B 52%, #0E0B0A 100%)',
+  },
+  {
+    id: 'lime',
+    name: 'Volt Moss',
+    hex: '#C8F560',
+    bg: 'radial-gradient(circle at 70% 30%, #C8F560 0%, #24360E 54%, #0B0D09 100%)',
+  },
+  {
+    id: 'ice',
+    name: 'Material Ice',
+    hex: '#8FD3FF',
+    bg: 'radial-gradient(circle at 35% 65%, #8FD3FF 0%, #1C354D 54%, #090C10 100%)',
+  },
+  {
+    id: 'orchid',
+    name: 'Dusk Orchid',
+    hex: '#D9A8FF',
+    bg: 'radial-gradient(circle at 65% 35%, #D9A8FF 0%, #2E1A42 54%, #0B090E 100%)',
+  },
+  {
+    id: 'amber',
+    name: 'Solar Ochre',
+    hex: '#FFC247',
+    bg: 'radial-gradient(circle at 40% 25%, #FFC247 0%, #442E0B 54%, #0D0B08 100%)',
+  },
+];
+---
+
+<section class="yours-scene" id="yours" data-yours-scene aria-label="Wallpaper theme and .orion backup">
+  <FluidInk />
+
+  <div class="yours-shell">
+    <div class="yours-copy">
+      <div class="scene-kicker t-mono">07 / YOURS · LIVE THEME &amp; BACKUP</div>
+      <h2 class="scene-h2 t-display">
+        One file holds<br />your whole <span class="accent">setup.</span>
+      </h2>
+      <p class="scene-lead">
+        Pick a wallpaper and Orion shifts every surface, clock, and stroke to match. Export your grid, gestures, and clocks as a single <code class="mono-inline">.orion</code> file.
+      </p>
+
+      <!-- Wallpaper Picker -->
+      <div class="picker-block">
+        <div class="picker-head">
+          <span class="t-mono">PICK A WALLPAPER</span>
+          <span class="t-mono accent-readout" data-accent-readout>ORION ORANGE · #F56A36</span>
+        </div>
+
+        <div class="wallpaper-row" role="radiogroup" aria-label="Wallpaper accent presets">
+          {
+            wallpapers.map((wp, i) => (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={i === 0 ? 'true' : 'false'}
+                class:list={['wp-thumb', i === 0 && 'is-selected']}
+                style={`background: ${wp.bg};`}
+                data-wp-accent={wp.id}
+                data-wp-name={wp.name}
+                data-wp-hex={wp.hex}
+                aria-label={`${wp.name} (${wp.hex})`}
+                title={wp.name}
+              >
+                <span class="wp-check" aria-hidden="true">✓</span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <p class="sr-only" data-yours-live aria-live="polite">
+        Active wallpaper accent: Ember Ink
+      </p>
+    </div>
+
+    <!-- Setup Share Card (inspired by Orion's Material You "My Setup" card) -->
+    <div class="yours-preview">
+      <div class="setup-card frosted-panel">
+        <div class="setup-top">
+          <span class="t-mono">MY SETUP · LIVE PREVIEW</span>
+          <span class="setup-badge t-mono">setup_dec.orion</span>
+        </div>
+
+        <div class="setup-grid">
+          <div class="setup-stat">
+            <span class="t-mono stat-k">ACCENT</span>
+            <strong class="stat-v" data-card-accent-name>Ember Ink</strong>
+          </div>
+          <div class="setup-stat">
+            <span class="t-mono stat-k">GRID</span>
+            <strong class="stat-v">4 × 4 · Squircle</strong>
+          </div>
+          <div class="setup-stat">
+            <span class="t-mono stat-k">BACKUP</span>
+            <strong class="stat-v">14.2 KB .orion</strong>
+          </div>
+        </div>
+
+        <div class="setup-bar">
+          <span class="setup-pill">Restore layout</span>
+          <span class="t-mono setup-note">Zero account needed</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .yours-scene {
+    position: relative;
+    padding: var(--section-py) 0;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .yours-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--gutter);
+    align-items: center;
+  }
+
+  .yours-copy {
+    grid-column: 1 / 7;
+    min-width: 0;
+  }
+
+  .scene-kicker {
+    color: var(--text-mute);
+    margin-bottom: 16px;
+  }
+
+  .scene-h2 {
+    margin: 0;
+    font-size: var(--t-h2);
+    color: var(--text);
+  }
+
+  .scene-h2 .accent {
+    color: var(--accent);
+  }
+
+  .scene-lead {
+    margin: 20px 0 28px;
+    max-width: 44ch;
+    color: var(--text-dim);
+  }
+
+  .mono-inline {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    color: var(--accent);
+  }
+
+  .picker-block {
+    max-width: 480px;
+  }
+
+  .picker-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    color: var(--text-mute);
+  }
+
+  .accent-readout {
+    color: var(--accent);
+  }
+
+  .wallpaper-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .wp-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    border: 2px solid transparent;
+    position: relative;
+    display: grid;
+    place-items: center;
+    transition:
+      transform var(--spring-fast),
+      border-color var(--fx-default),
+      border-radius var(--spring-fast);
+  }
+
+  .wp-thumb:hover {
+    transform: translateY(-2px);
+    border-radius: 24px;
+  }
+
+  .wp-thumb.is-selected {
+    border-color: var(--accent);
+    transform: scale(1.06);
+  }
+
+  .wp-check {
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 13px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity var(--fx-fast), transform var(--spring-fast);
+  }
+
+  .wp-thumb.is-selected .wp-check {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Setup Share Card */
+  .yours-preview {
+    grid-column: 8 / 13;
+    min-width: 0;
+  }
+
+  .setup-card {
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .setup-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-mute);
+  }
+
+  .setup-badge {
+    padding: 5px 10px;
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .setup-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .setup-stat {
+    padding: 14px;
+    border-radius: var(--r-s);
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .stat-k {
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  .stat-v {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .setup-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .setup-pill {
+    padding: 10px 18px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color var(--fx-slow), color var(--fx-slow);
+  }
+
+  .setup-note {
+    color: var(--text-mute);
+  }
+
+  @media (max-width: 959px) {
+    .yours-shell {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+
+    .yours-copy,
+    .yours-preview {
+      grid-column: 1;
+    }
+
+    .setup-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  const wpBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-wp-accent]'));
+  const readout = document.querySelector<HTMLElement>('[data-accent-readout]');
+  const cardName = document.querySelector<HTMLElement>('[data-card-accent-name]');
+  const live = document.querySelector<HTMLElement>('[data-yours-live]');
+  const root = document.documentElement;
+
+  function applyWallpaper(btn: HTMLButtonElement) {
+    const id = btn.dataset.wpAccent || 'orange';
+    const name = btn.dataset.wpName || 'Ember Ink';
+    const hex = btn.dataset.wpHex || '#F56A36';
+
+    root.setAttribute('data-accent', id);
+
+    wpBtns.forEach((b) => {
+      const selected = b === btn;
+      b.classList.toggle('is-selected', selected);
+      b.setAttribute('aria-checked', String(selected));
+    });
+
+    if (readout) readout.textContent = `${name.toUpperCase()} · ${hex}`;
+    if (cardName) cardName.textContent = name;
+    if (live) live.textContent = `Active wallpaper accent: ${name}`;
+  }
+
+  wpBtns.forEach((btn, i) => {
+    btn.addEventListener('click', () => applyWallpaper(btn));
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = wpBtns[(i + 1) % wpBtns.length];
+        next.focus();
+        applyWallpaper(next);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = wpBtns[(i - 1 + wpBtns.length) % wpBtns.length];
+        prev.focus();
+        applyWallpaper(prev);
+      }
+    });
+  });
+
+  // Sync if user toggles Festive Velvet in footer
+  const mo = new MutationObserver(() => {
+    const isVelvet = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
+    if (isVelvet) {
+      wpBtns.forEach((b) => {
+        b.classList.remove('is-selected');
+        b.setAttribute('aria-checked', 'false');
+      });
+      if (readout) readout.textContent = 'FESTIVE VELVET · #C21E3A';
+      if (cardName) cardName.textContent = 'Festive Velvet';
+    }
+  });
+  mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-accent'] });
+</script>

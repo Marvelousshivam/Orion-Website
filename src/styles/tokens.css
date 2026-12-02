@@ -1,0 +1,240 @@
+/* ==========================================================================
+   Orion Design System Tokens — "Ink on obsidian"
+   Source of truth: /design-system.md
+   ========================================================================== */
+
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #F56A36;
+}
+
+:root {
+  /* ------------------------------------------------------------------------
+     Fixed Palette (Ink & Bone)
+     ------------------------------------------------------------------------ */
+  --obsidian: #0B0B0C;
+  --ink-1: #121214;
+  --ink-2: #1A1A1D;
+  --ink-3: #242428;
+  --ink-hairline: #2E2E33;
+
+  --bone: #F2EFE8;
+  --bone-dim: #B9B6AE;
+  --bone-mute: #7C7A75;
+
+  --paper-1: #EAE6DD;
+  --paper-2: #E0DBD0;
+  --paper-3: #D6D0C3;
+  --paper-hairline: #CFC9BC;
+  --paper-dim: #45433F;
+  --paper-mute: #6A675F;
+
+  /* ------------------------------------------------------------------------
+     Semantic Theme Tokens (Default: Dark / Obsidian)
+     ------------------------------------------------------------------------ */
+  --bg: var(--obsidian);
+  --surface-1: var(--ink-1);
+  --surface-2: var(--ink-2);
+  --surface-3: var(--ink-3);
+  --hairline: var(--ink-hairline);
+
+  --text: var(--bone);
+  --text-dim: var(--bone-dim);
+  --text-mute: var(--bone-mute);
+
+  --inner-highlight: rgba(242, 239, 232, 0.06);
+  --glass-bg: rgba(255, 255, 255, 0.06);
+  --glass-edge: rgba(255, 255, 255, 0.12);
+
+  /* Live Accent (Default: Orion Orange, sampled from 30s promo) */
+  --accent: #F56A36;
+  --accent-ink: #0B0B0C;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--bg));
+
+  /* Phone Bezel stays dark in both themes so screenshots read consistently */
+  --bezel: var(--ink-2);
+  --bezel-edge: rgba(242, 239, 232, 0.08);
+
+  /* ------------------------------------------------------------------------
+     Typography
+     ------------------------------------------------------------------------ */
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --t-mega: clamp(64px, 17vw, 280px);
+  --t-h1: clamp(44px, 9vw, 128px);
+  --t-h2: clamp(32px, 5vw, 64px);
+  --t-lead: clamp(20px, 2.2vw, 28px);
+  --t-body: clamp(17px, 1.1vw, 18px);
+  --t-label: clamp(12px, 0.85vw, 13px);
+
+  /* ------------------------------------------------------------------------
+     Space, Grid & Layout (4px base unit)
+     ------------------------------------------------------------------------ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-18: 72px;
+  --space-28: 112px;
+  --space-40: 160px;
+
+  --section-py: var(--space-18);
+  --gutter: var(--space-4);
+  --cols: 4;
+
+  /* ------------------------------------------------------------------------
+     Shape (Squircle / Superellipse language)
+     ------------------------------------------------------------------------ */
+  --r-s: 12px;
+  --r-m: 20px;
+  --r-l: 36px;
+  --r-pill: 9999px;
+
+  /* ------------------------------------------------------------------------
+     Motion (M3 Expressive Spring & Effects Tokens)
+     ------------------------------------------------------------------------ */
+  /* Spatial: moves, scale, shape. Overshoot allowed. */
+  --spring-fast:    350ms cubic-bezier(.42, 1.67, .21, .90);
+  --spring-default: 500ms cubic-bezier(.38, 1.21, .22, 1.00);
+  --spring-slow:    650ms cubic-bezier(.39, 1.29, .35, .98);
+
+  /* True spring (stiffness 380, damping 24, mass 1) */
+  --spring-snap: 520ms linear(
+    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017,
+    1.077 20.4%, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%,
+    1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%,
+    0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+  );
+
+  /* Effects: colour, opacity. No overshoot. */
+  --fx-fast:    150ms cubic-bezier(.31, .94, .34, 1);
+  --fx-default: 200ms cubic-bezier(.34, .80, .34, 1);
+  --fx-slow:    300ms cubic-bezier(.34, .88, .34, 1);
+
+  /* Editorial: scroll reveals, big type */
+  --ease-out-expo: cubic-bezier(.22, 1, .36, 1);
+
+  color-scheme: dark;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --section-py: var(--space-28);
+    --gutter: var(--space-6);
+    --cols: 12;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Light "Bone" Theme
+   -------------------------------------------------------------------------- */
+[data-theme="light"] {
+  --bg: var(--bone);
+  --surface-1: var(--paper-1);
+  --surface-2: var(--paper-2);
+  --surface-3: var(--paper-3);
+  --hairline: var(--paper-hairline);
+
+  --text: var(--obsidian);
+  --text-dim: var(--paper-dim);
+  --text-mute: var(--paper-mute);
+
+  --inner-highlight: rgba(11, 11, 12, 0.05);
+  --glass-bg: rgba(11, 11, 12, 0.04);
+  --glass-edge: rgba(11, 11, 12, 0.12);
+
+  --accent: #E5501A;
+  --accent-ink: #0B0B0C;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--bg));
+
+  color-scheme: light;
+}
+
+/* --------------------------------------------------------------------------
+   Wallpaper Accent Presets (Dark & Light-safe)
+   -------------------------------------------------------------------------- */
+[data-accent="orange"] {
+  --accent: #F56A36;
+  --accent-ink: #0B0B0C;
+}
+[data-theme="light"][data-accent="orange"] {
+  --accent: #E5501A;
+  --accent-ink: #0B0B0C;
+}
+
+[data-accent="lime"] {
+  --accent: #C8F560;
+  --accent-ink: #0B0B0C;
+}
+[data-theme="light"][data-accent="lime"] {
+  --accent: #7FB814;
+  --accent-ink: #0B0B0C;
+}
+
+[data-accent="ice"] {
+  --accent: #8FD3FF;
+  --accent-ink: #0B0B0C;
+}
+[data-theme="light"][data-accent="ice"] {
+  --accent: #3A8FD6;
+  --accent-ink: #0B0B0C;
+}
+
+[data-accent="orchid"] {
+  --accent: #D9A8FF;
+  --accent-ink: #0B0B0C;
+}
+[data-theme="light"][data-accent="orchid"] {
+  --accent: #9A55DB;
+  --accent-ink: #F2EFE8;
+}
+
+[data-accent="amber"] {
+  --accent: #FFC247;
+  --accent-ink: #0B0B0C;
+}
+[data-theme="light"][data-accent="amber"] {
+  --accent: #D98F00;
+  --accent-ink: #0B0B0C;
+}
+
+/* --------------------------------------------------------------------------
+   Seasonal Festive Skin (Optional footer toggle, off by default)
+   Wallpaper picker overrides Velvet until reset.
+   -------------------------------------------------------------------------- */
+[data-skin="velvet"]:not([data-accent]) {
+  --accent: #C21E3A;
+  --accent-ink: #F2EFE8;
+}
+[data-theme="light"][data-skin="velvet"]:not([data-accent]) {
+  --accent: #A8152F;
+  --accent-ink: #F2EFE8;
+}
+
+/* --------------------------------------------------------------------------
+   Progressive Squircle Support
+   -------------------------------------------------------------------------- */
+@supports (corner-shape: squircle) {
+  .squircle {
+    corner-shape: squircle;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced Motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --spring-fast: 200ms linear;
+    --spring-default: 200ms linear;
+    --spring-slow: 200ms linear;
+    --spring-snap: 200ms linear;
+    --ease-out-expo: linear;
+  }
+}
