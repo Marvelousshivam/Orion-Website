@@ -80,7 +80,7 @@ const jsonLd = {
       crossorigin
     />
     <script is:inline>
-      // Prevent theme flash before paint (Ink on obsidian is default)
+      // Prevent theme & seasonal festival flash before paint (Ink on obsidian is default)
       (function () {
         try {
           var saved = localStorage.getItem('orion-theme');
@@ -90,6 +90,23 @@ const jsonLd = {
           if (skin === 'velvet') {
             document.documentElement.setAttribute('data-skin', 'velvet');
             document.documentElement.removeAttribute('data-accent');
+            var fPref = localStorage.getItem('orion-festival') || 'auto';
+            var valid = ['christmas', 'newyear', 'holi', 'diwali', 'eid', 'lantern', 'freedom', 'spring'];
+            var fest = valid.indexOf(fPref) !== -1 ? fPref : '';
+            if (!fest) {
+              var now = new Date();
+              var m = now.getMonth() + 1;
+              var day = now.getDate();
+              fest =
+                m === 12 ? 'christmas' :
+                (m === 1 && day >= 20 && day <= 28) ? 'freedom' :
+                m === 1 ? 'newyear' :
+                m === 3 ? 'holi' :
+                (m === 10 || m === 11) ? 'diwali' :
+                m === 8 ? 'freedom' :
+                m === 9 ? 'lantern' : 'spring';
+            }
+            document.documentElement.setAttribute('data-festival', fest);
           }
         } catch (e) {}
       })();

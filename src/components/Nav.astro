@@ -1,5 +1,6 @@
 ---
 import OrionMark from './OrionMark.astro';
+import { ENABLE_FESTIVAL_PICKER, FESTIVAL_LIST } from '../data/festivals';
 
 const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=nav';
 
@@ -42,26 +43,103 @@ const navLinks = [
     </div>
 
     <div class="nav-actions">
-      <button
-        type="button"
-        class="theme-btn festive-btn"
-        data-festive-toggle
-        aria-label="Toggle festive winter environment"
-        aria-pressed="false"
-        title="Festive mode"
-      >
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="12" y1="2" x2="12" y2="22" />
-          <line x1="3.34" y1="7" x2="20.66" y2="17" />
-          <line x1="20.66" y1="7" x2="3.34" y2="17" />
-          <polyline points="9.5 4.5 12 7 14.5 4.5" />
-          <polyline points="9.5 19.5 12 17 14.5 19.5" />
-          <polyline points="5.5 10.5 7 7 3.8 6.5" />
-          <polyline points="18.5 13.5 17 17 20.2 17.5" />
-          <polyline points="20.2 6.5 17 7 18.5 10.5" />
-          <polyline points="3.8 17.5 7 17 5.5 13.5" />
-        </svg>
-      </button>
+      <div class="nav-festive-wrap">
+        <button
+          type="button"
+          class="theme-btn festive-btn"
+          data-festive-toggle
+          aria-label="Toggle festive environment"
+          aria-pressed="false"
+          title="Festive mode"
+        >
+          <!-- Snowflake (Christmas / Winter default) -->
+          <svg class="f-glyph f-glyph-christmas" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="2" x2="12" y2="22" />
+            <line x1="3.34" y1="7" x2="20.66" y2="17" />
+            <line x1="20.66" y1="7" x2="3.34" y2="17" />
+            <polyline points="9.5 4.5 12 7 14.5 4.5" />
+            <polyline points="9.5 19.5 12 17 14.5 19.5" />
+            <polyline points="5.5 10.5 7 7 3.8 6.5" />
+            <polyline points="18.5 13.5 17 17 20.2 17.5" />
+            <polyline points="20.2 6.5 17 7 18.5 10.5" />
+            <polyline points="3.8 17.5 7 17 5.5 13.5" />
+          </svg>
+          <!-- Diwali Lit Diya Flame -->
+          <svg class="f-glyph f-glyph-diwali" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3c-2.2 3-2.2 5.5 0 7.2 2.2-1.7 2.2-4.2 0-7.2z" />
+            <path d="M4 13h16c-.6 4-3.8 6.5-8 6.5S4.6 17 4 13z" />
+          </svg>
+          <!-- Holi Color Splash -->
+          <svg class="f-glyph f-glyph-holi" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3.5c-3 4-5.5 6.8-5.5 10a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6-5.5-10z" />
+            <circle cx="17.5" cy="7" r="1.5" />
+            <circle cx="6" cy="8.5" r="1.2" />
+          </svg>
+          <!-- New Year Starburst -->
+          <svg class="f-glyph f-glyph-newyear" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2-2.2 6.3-2.2-6.3-6.3-2.2 6.3-2.2 2.2-6.3z" />
+          </svg>
+          <!-- Eid Crescent -->
+          <svg class="f-glyph f-glyph-eid" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5c0-.7.1-1.3.3-1.9A7.5 7.5 0 1 0 19.4 14.2c-.6.2-1.2.3-1.9.3z" />
+            <circle cx="17.5" cy="6.5" r="1.2" />
+          </svg>
+          <!-- Tricolor Ashoka Wheel (Republic & Independence Day) -->
+          <svg class="f-glyph f-glyph-freedom" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" />
+            <circle cx="12" cy="12" r="2" />
+            <path d="M12 3.5v6.5M12 14v6.5M3.5 12H10M14 12h6.5M6 6l4.6 4.6M13.4 13.4L18 18M18 6l-4.6 4.6M10.6 13.4L6 18" />
+          </svg>
+          <!-- Lantern / Spring Flame-Bloom -->
+          <svg class="f-glyph f-glyph-alt" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="7" y="4" width="10" height="13" rx="3" />
+            <path d="M9.5 17h5M12 17v3.5" />
+          </svg>
+        </button>
+
+        {
+          ENABLE_FESTIVAL_PICKER && (
+            <>
+              <button
+                type="button"
+                class="festive-picker-trigger t-mono"
+                data-festive-menu-btn
+                aria-expanded="false"
+                aria-controls="nav-festival-popover"
+                title="Switch festival preview"
+              >
+                <span data-festive-nav-label>Winter</span>
+                <span aria-hidden="true">▾</span>
+              </button>
+
+              <div
+                id="nav-festival-popover"
+                class="festive-popover"
+                data-festival-picker
+                data-festive-menu
+                hidden
+                role="menu"
+                aria-label="Choose festival theme"
+              >
+                <button type="button" class="f-pop-btn t-mono is-selected" data-festive-choice="auto">
+                  <span>Auto · Calendar</span>
+                  <small data-festive-auto-tag>DEC</small>
+                </button>
+                <div class="f-pop-grid">
+                  {
+                    FESTIVAL_LIST.map((f) => (
+                      <button type="button" class="f-pop-btn t-mono" data-festive-choice={f.id}>
+                        <span class="f-pop-dot" style={`background: ${f.colors[0]};`}></span>
+                        <span>{f.shortLabel}</span>
+                      </button>
+                    ))
+                  }
+                </div>
+              </div>
+            </>
+          )
+        }
+      </div>
 
       <button
         type="button"
@@ -105,11 +183,11 @@ const navLinks = [
     </div>
   </nav>
 
-  <!-- Minimalist string lights along bottom hairline when Festive Velvet is active -->
+  <!-- Minimalist string lights along bottom hairline when Festive mode is active -->
   <div class="festive-garland" aria-hidden="true">
     {
-      Array.from({ length: 14 }, (_, i) => (
-        <span class:list={['garland-bulb', i % 2 === 0 ? 'is-gold' : 'is-velvet']} style={`--b-i: ${i};`} />
+      Array.from({ length: 15 }, (_, i) => (
+        <span class:list={['garland-bulb', `is-b${(i % 3) + 1}`]} style={`--b-i: ${i};`} />
       ))
     }
   </div>
@@ -305,10 +383,110 @@ const navLinks = [
     display: block;
   }
 
+  .nav-festive-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   .festive-btn[aria-pressed='true'] {
     border-color: var(--accent);
-    color: var(--festive-gold, #f3d38c);
+    color: var(--festive-1, #f3d38c);
     background: color-mix(in srgb, var(--accent) 18%, var(--surface-1));
+  }
+
+  /* Dynamic per-festival button glyph visibility */
+  .f-glyph {
+    display: none;
+  }
+  :global(html:not([data-festival])) .f-glyph-christmas,
+  :global(html[data-festival='christmas']) .f-glyph-christmas,
+  :global(html[data-festival='diwali']) .f-glyph-diwali,
+  :global(html[data-festival='holi']) .f-glyph-holi,
+  :global(html[data-festival='newyear']) .f-glyph-newyear,
+  :global(html[data-festival='eid']) .f-glyph-eid,
+  :global(html[data-festival='freedom']) .f-glyph-freedom,
+  :global(html[data-festival='lantern']) .f-glyph-alt,
+  :global(html[data-festival='spring']) .f-glyph-alt {
+    display: block;
+  }
+
+  .festive-picker-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    color: var(--text-dim);
+    font-size: 10px;
+    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
+  }
+
+  .festive-picker-trigger:hover,
+  .festive-picker-trigger[aria-expanded='true'] {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .festive-popover {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    width: 248px;
+    padding: 10px;
+    border-radius: var(--r-m);
+    background: color-mix(in srgb, var(--surface-1) 92%, transparent);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--hairline);
+    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 50;
+  }
+
+  .festive-popover[hidden] {
+    display: none;
+  }
+
+  .f-pop-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .f-pop-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: var(--r-s);
+    border: 1px solid var(--hairline);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-size: 10px;
+    text-align: left;
+    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
+  }
+
+  .f-pop-btn:hover,
+  .f-pop-btn.is-selected {
+    border-color: var(--accent);
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  }
+
+  .f-pop-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    flex-shrink: 0;
   }
 
   .festive-garland {
@@ -337,14 +515,19 @@ const navLinks = [
     animation: bulbTwinkle 2.8s ease-in-out calc(var(--b-i, 0) * 0.28s) infinite;
   }
 
-  .garland-bulb.is-gold {
-    background: var(--festive-gold, #f3d38c);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--festive-gold, #f3d38c) 75%, transparent);
+  .garland-bulb.is-b1 {
+    background: var(--festive-1, #f3d38c);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--festive-1, #f3d38c) 78%, transparent);
   }
 
-  .garland-bulb.is-velvet {
-    background: var(--accent);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 80%, transparent);
+  .garland-bulb.is-b2 {
+    background: var(--festive-2, #c21e3a);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--festive-2, #c21e3a) 78%, transparent);
+  }
+
+  .garland-bulb.is-b3 {
+    background: var(--festive-3, #2e7d4f);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--festive-3, #2e7d4f) 78%, transparent);
   }
 
   @keyframes bulbTwinkle {
@@ -386,7 +569,8 @@ const navLinks = [
   }
 
   @media (max-width: 640px) {
-    .nav-get {
+    .nav-get,
+    .festive-picker-trigger {
       display: none;
     }
   }

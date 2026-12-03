@@ -665,17 +665,29 @@ const wallpapers = [
   const mo = new MutationObserver(() => {
     const isVelvet = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
     if (isVelvet) {
-      activeName = 'Festive Velvet';
-      activeHex = '#C21E3A';
+      const fid = root.getAttribute('data-festival') || 'christmas';
+      const labels: Record<string, [string, string, string, string]> = {
+        christmas: ['Festive Winter', '#C21E3A', '#F3D38C', '#23070D'],
+        newyear: ['New Year Gold', '#F5D061', '#60A5FA', '#0F172A'],
+        holi: ['Holi Gulal', '#F43F5E', '#FACC15', '#1F0924'],
+        diwali: ['Diwali Lights', '#FF8A2B', '#FFD166', '#240E05'],
+        eid: ['Eid Crescent', '#34D399', '#FBBF24', '#06281E'],
+        lantern: ['Sky Lanterns', '#FB923C', '#FDE047', '#261005'],
+        freedom: ['Tricolor Spark', '#FF9933', '#138808', '#0D1B12'],
+        spring: ['Basant Blossom', '#FB7185', '#FDE047', '#290B14'],
+      };
+      const [name, hex, tint, deep] = labels[fid] || labels.christmas;
+      activeName = name;
+      activeHex = hex;
       wpBtns.forEach((b) => {
         b.classList.remove('is-selected');
         b.setAttribute('aria-checked', 'false');
       });
-      syncChips('#C21E3A', '#F499A9', '#23070D');
-      if (readout) readout.textContent = 'FESTIVE VELVET · #C21E3A';
+      syncChips(hex, tint, deep);
+      if (readout) readout.textContent = `${name.toUpperCase()} · ${hex}`;
       refreshSummary();
     }
     syncJsonPreview();
   });
-  mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-accent', 'data-theme'] });
+  mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-festival', 'data-accent', 'data-theme'] });
 </script>

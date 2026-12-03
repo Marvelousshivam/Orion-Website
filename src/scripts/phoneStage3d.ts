@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { APP_BRAND_META, DRAWER_ICON_ORDER } from '../data/appIcons';
+import { getFestivalSpec, resolveAutoFestival } from '../data/festivals';
 import { getDrawerShotImages, preloadDrawerShots } from './assetCache';
 import { getBrandTileCanvas } from './brandTilesCanvas';
 
@@ -360,13 +361,25 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     document.documentElement.getAttribute('data-skin') === 'velvet' &&
     !document.documentElement.hasAttribute('data-accent');
 
-  const festiveGoldLight = new THREE.PointLight(0xf3d38c, isFestiveSkin() ? 4.8 : 0, 14, 1.7);
+  const getActiveFestival = () => {
+    const f = document.documentElement.getAttribute('data-festival');
+    return getFestivalSpec(f || resolveAutoFestival());
+  };
+
+  let activeFestSpec = getActiveFestival();
+  const festiveGoldLight = new THREE.PointLight(
+    activeFestSpec.pointHex,
+    isFestiveSkin() ? 5.0 : 0,
+    14,
+    1.7
+  );
   festiveGoldLight.position.set(3.2, 1.8, 3.0);
   scene.add(festiveGoldLight);
 
-  // Orbiting 3D ambient winter snow motes around hardware when Festive is active
+  // Orbiting 3D ambient festival motes around hardware when Festive is active
   const snowCount = 54;
   const snowPos = new Float32Array(snowCount * 3);
+  const snowColors = new Float32Array(snowCount * 3);
   for (let i = 0; i < snowCount; i++) {
     snowPos[i * 3] = (Math.random() - 0.5) * 4.4;
     snowPos[i * 3 + 1] = (Math.random() - 0.5) * 5.6;
@@ -374,16 +387,30 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   }
   const snowGeo = new THREE.BufferGeometry();
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snowColorAttr = new THREE.BufferAttribute(snowColors, 3);
+  snowGeo.setAttribute('color', snowColorAttr);
+
+  const syncFestivalMoteColors = () => {
+    const cTmp = new THREE.Color();
+    const pal = activeFestSpec.moteColors;
+    for (let i = 0; i < snowCount; i++) {
+      cTmp.set(pal[i % pal.length]);
+      snowColorAttr.setXYZ(i, cTmp.r, cTmp.g, cTmp.b);
+    }
+    snowColorAttr.needsUpdate = true;
+  };
+  syncFestivalMoteColors();
+
   const snowMat = new THREE.PointsMaterial({
-    color: 0xf7faff,
-    size: 0.065,
+    size: 0.072,
     map: floorTex,
     transparent: true,
-    opacity: isFestiveSkin() ? 0.8 : 0,
+    opacity: isFestiveSkin() && activeFestSpec.showPhoneMotes ? 0.82 : 0,
+    vertexColors: true,
     depthWrite: false,
   });
   const snowPoints = new THREE.Points(snowGeo, snowMat);
-  snowPoints.visible = isFestiveSkin();
+  snowPoints.visible = isFestiveSkin() && activeFestSpec.showPhoneMotes;
   root.add(snowPoints);
 
   // Reuse shared preloaded 4 drawer screenshots + pre-baked 16 Android brand tiles
@@ -435,14 +462,18 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     accentRingMat.emissive.setHex(accentHex);
     floorMat.color.setHex(lightThemeCached ? 0x161412 : accentHex);
     const fest = isFestiveSkin();
-    festiveGoldLight.intensity = fest ? 4.8 : 0;
-    snowPoints.visible = fest;
-    snowMat.opacity = fest ? 0.8 : 0;
+    activeFestSpec = getActiveFestival();
+    const showMotes = fest && activeFestSpec.showPhoneMotes;
+    festiveGoldLight.color.setHex(activeFestSpec.pointHex);
+    festiveGoldLight.intensity = fest ? 5.0 : 0;
+    snowPoints.visible = showMotes;
+    snowMat.opacity = showMotes ? 0.82 : 0;
+    syncFestivalMoteColors();
     screenDirty = true;
   });
   mo.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-accent', 'data-skin', 'data-theme'],
+    attributeFilter: ['data-accent', 'data-skin', 'data-festival', 'data-theme'],
   });
 
   // Helper draw routines onto 486x1080 screenCanvas
@@ -1096,10 +1127,12 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
 
     if (snowPoints.visible && !reduced) {
       snowPoints.rotation.y = t * 0.14;
+      const dirSign = activeFestSpec.direction === 'up' ? 1 : -1;
       const posAttr = snowGeo.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < snowCount; i++) {
-        let py = posAttr.getY(i) - dt * (0.45 + (i % 5) * 0.12);
+        let py = posAttr.getY(i) + dirSign * dt * (0.45 + (i % 5) * 0.12);
         if (py < -2.8) py = 2.8;
+        else if (py > 2.8) py = -2.8;
         posAttr.setY(i, py);
       }
       posAttr.needsUpdate = true;

@@ -1,5 +1,6 @@
 ---
 import OrionMark from './OrionMark.astro';
+import { ENABLE_FESTIVAL_PICKER, FESTIVAL_LIST } from '../data/festivals';
 
 const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=footer';
 
@@ -102,13 +103,30 @@ const sceneLinks = [
             aria-pressed="false"
           >
             <span class="festive-dot" aria-hidden="true"></span>
-            Festive Velvet
+            <span data-festive-footer-label>Festive Season</span>
           </button>
 
           <button type="button" class="footer-pill footer-top-btn t-mono" data-back-to-top>
             Back to top ↑
           </button>
         </div>
+
+        {
+          ENABLE_FESTIVAL_PICKER && (
+            <div class="footer-fest-row" data-festival-picker aria-label="Test festivals preview">
+              <button type="button" class="f-chip t-mono is-selected" data-festive-choice="auto">
+                Auto
+              </button>
+              {
+                FESTIVAL_LIST.map((f) => (
+                  <button type="button" class="f-chip t-mono" data-festive-choice={f.id}>
+                    {f.shortLabel}
+                  </button>
+                ))
+              }
+            </div>
+          )
+        }
         <p class="footer-legal t-mono">
           OFFLINE · ZERO TRACKING · © 2026 GXDEVS
         </p>
@@ -276,7 +294,36 @@ const sceneLinks = [
     width: 8px;
     height: 8px;
     border-radius: 9999px;
-    background: #c21e3a;
+    background: var(--festive-1, #c21e3a);
+  }
+
+  .footer-fest-row {
+    margin-top: 2px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    max-width: 340px;
+  }
+
+  .f-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    color: var(--text-mute);
+    font-size: 10px;
+    min-height: 28px;
+    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
+  }
+
+  .f-chip:hover,
+  .f-chip.is-selected {
+    border-color: var(--accent);
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-1));
   }
 
   .footer-legal {
@@ -322,7 +369,8 @@ const sceneLinks = [
       align-items: flex-start;
     }
 
-    .controls-stack {
+    .controls-stack,
+    .footer-fest-row {
       justify-content: flex-start;
     }
 
@@ -335,12 +383,22 @@ const sceneLinks = [
 <script>
   import { gsap, scrollToY } from '../scripts/scroll';
   import { playFestiveChimeSfx, playTickSfx } from '../scripts/soundfx';
+  import { getFestivalSpec, resolveAutoFestival, type FestivalId } from '../data/festivals';
 
   const festiveBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-festive-toggle]'));
+  const choiceBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-festive-choice]'));
+  const menuBtn = document.querySelector<HTMLButtonElement>('[data-festive-menu-btn]');
+  const menuPop = document.querySelector<HTMLElement>('[data-festive-menu]');
+  const navLabel = document.querySelector<HTMLElement>('[data-festive-nav-label]');
+  const footerLabel = document.querySelector<HTMLElement>('[data-festive-footer-label]');
+  const autoTag = document.querySelector<HTMLElement>('[data-festive-auto-tag]');
   const topBtn = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
   const jumpLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-footer-jump]'));
   const root = document.documentElement;
   const wordmark = document.querySelector<HTMLElement>('.footer-wordmark');
+
+  const MONTH_TAGS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  if (autoTag) autoTag.textContent = MONTH_TAGS[new Date().getMonth()];
 
   if (wordmark && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     gsap.fromTo(
@@ -375,9 +433,57 @@ const sceneLinks = [
     });
   });
 
+  function getSavedPref(): string {
+    try {
+      return localStorage.getItem('orion-festival') || 'auto';
+    } catch {
+      return 'auto';
+    }
+  }
+
+  function resolveChoiceId(pref: string): FestivalId {
+    return pref === 'auto' ? resolveAutoFestival() : getFestivalSpec(pref).id;
+  }
+
   function syncFestive() {
     const active = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
+    const pref = getSavedPref();
+    const resolvedId = active
+      ? getFestivalSpec(root.getAttribute('data-festival') || resolveChoiceId(pref)).id
+      : resolveChoiceId(pref);
+    const spec = getFestivalSpec(resolvedId);
+
+    if (active && root.getAttribute('data-festival') !== resolvedId) {
+      root.setAttribute('data-festival', resolvedId);
+    }
+
     festiveBtns.forEach((b) => b.setAttribute('aria-pressed', String(active)));
+    choiceBtns.forEach((c) => c.classList.toggle('is-selected', c.dataset.festiveChoice === pref));
+    if (navLabel) navLabel.textContent = spec.shortLabel;
+    if (footerLabel) {
+      footerLabel.textContent = active ? `Festive · ${spec.shortLabel}` : `Festive · ${spec.shortLabel}`;
+    }
+  }
+
+  function activateFestival(pref: string, burstEl?: HTMLElement) {
+    const resolvedId = resolveChoiceId(pref);
+    try {
+      localStorage.setItem('orion-festival', pref);
+      localStorage.setItem('orion-skin', 'velvet');
+    } catch {}
+    root.setAttribute('data-skin', 'velvet');
+    root.setAttribute('data-festival', resolvedId);
+    root.removeAttribute('data-accent');
+    playFestiveChimeSfx(resolvedId);
+    if (burstEl) {
+      const r = burstEl.getBoundingClientRect();
+      window.dispatchEvent(
+        new CustomEvent('orion:festive-burst', {
+          detail: { x: r.left + r.width / 2, y: r.top + r.height / 2, count: 26 },
+        })
+      );
+    }
+    syncFestive();
   }
 
   syncFestive();
@@ -392,24 +498,45 @@ const sceneLinks = [
         try {
           localStorage.removeItem('orion-skin');
         } catch {}
+        syncFestive();
       } else {
-        root.setAttribute('data-skin', 'velvet');
-        root.removeAttribute('data-accent');
-        playFestiveChimeSfx();
-        try {
-          localStorage.setItem('orion-skin', 'velvet');
-        } catch {}
-        const r = btn.getBoundingClientRect();
-        window.dispatchEvent(
-          new CustomEvent('orion:snow-burst', {
-            detail: { x: r.left + r.width / 2, y: r.top + r.height / 2, count: 24 },
-          })
-        );
+        activateFestival(getSavedPref(), btn);
       }
-      syncFestive();
     });
   });
 
+  choiceBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const choice = btn.dataset.festiveChoice || 'auto';
+      activateFestival(choice, btn);
+      if (menuPop) {
+        menuPop.hidden = true;
+        menuBtn?.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+
+  if (menuBtn && menuPop) {
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const opening = menuPop.hidden;
+      menuPop.hidden = !opening;
+      menuBtn.setAttribute('aria-expanded', String(opening));
+    });
+    document.addEventListener('click', (e) => {
+      if (!menuPop.hidden && !menuPop.contains(e.target as Node) && e.target !== menuBtn) {
+        menuPop.hidden = true;
+        menuBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menuPop.hidden) {
+        menuPop.hidden = true;
+        menuBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
   const mo = new MutationObserver(syncFestive);
-  mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-accent'] });
+  mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-festival', 'data-accent'] });
 </script>
