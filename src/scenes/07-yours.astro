@@ -123,10 +123,29 @@ const wallpapers = [
           </div>
         </div>
 
-        <button type="button" class="btn-primary export-btn" data-export-orion>
-          Download .orion
-        </button>
+        <div class="export-actions">
+          <button
+            type="button"
+            class="preview-json-btn t-mono"
+            data-preview-orion
+            aria-expanded="false"
+            aria-controls="orion-json-drawer"
+          >
+            &#123; &#125; Preview
+          </button>
+          <button type="button" class="btn-primary export-btn" data-export-orion>
+            Download .orion
+          </button>
+        </div>
       </div>
+    </div>
+
+    <div class="orion-json-drawer" id="orion-json-drawer" data-orion-drawer hidden>
+      <div class="json-drawer-head t-mono">
+        <span>ORION-SETUP.ORION</span>
+        <span class="json-schema-tag">ORION-BACKUP-V1</span>
+      </div>
+      <pre class="orion-json-code t-mono" data-orion-json></pre>
     </div>
 
     <p class="sr-only" data-yours-live aria-live="polite">
@@ -409,6 +428,60 @@ const wallpapers = [
     color: var(--text);
   }
 
+  .export-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .preview-json-btn {
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    color: var(--text-dim);
+    font-size: 11px;
+    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
+  }
+
+  .preview-json-btn:hover,
+  .preview-json-btn[aria-expanded='true'] {
+    border-color: var(--accent);
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .orion-json-drawer {
+    border-radius: var(--r-m);
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    padding: 18px 22px;
+  }
+
+  .json-drawer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    color: var(--text-mute);
+    font-size: 11px;
+  }
+
+  .json-schema-tag {
+    color: var(--accent);
+  }
+
+  .orion-json-code {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    text-transform: none;
+    letter-spacing: 0.01em;
+    color: var(--text-dim);
+    overflow-x: auto;
+  }
+
   @media (max-width: 959px) {
     .yours-strip {
       grid-template-columns: minmax(0, 1fr);
@@ -495,6 +568,7 @@ const wallpapers = [
     syncChips(activeHex, activeTint, activeDeep);
     if (readout) readout.textContent = `${activeName.toUpperCase()} · ${activeHex}`;
     refreshSummary();
+    syncJsonPreview();
     if (live) live.textContent = `Active wallpaper accent: ${activeName}`;
   }
 
@@ -515,29 +589,62 @@ const wallpapers = [
     });
   });
 
-  // Update summary & mini-home icon shapes live if Scene 4 grid or shape changes
+  // Update summary, live JSON preview & mini-home icon shapes when settings change
   const miniTiles = document.querySelector<HTMLElement>('[data-mini-tiles]');
-  window.addEventListener('orion:shape-update', (e: Event) => {
-    const d = (e as CustomEvent<{ shape: string }>).detail;
-    if (d && miniTiles) miniTiles.setAttribute('data-mini-shape', d.shape);
-  });
-  document.querySelector('[data-grid-slider]')?.addEventListener('input', refreshSummary);
-  document.querySelectorAll('[data-shape-btn]').forEach((b) =>
-    b.addEventListener('click', () => window.setTimeout(refreshSummary, 20))
-  );
+  const previewBtn = document.querySelector<HTMLButtonElement>('[data-preview-orion]');
+  const jsonDrawer = document.querySelector<HTMLElement>('[data-orion-drawer]');
+  const jsonCodeEl = document.querySelector<HTMLElement>('[data-orion-json]');
 
-  // Real .orion JSON export
-  exportBtn?.addEventListener('click', () => {
+  function buildPayload(includeTimestamp = false) {
     const { shape, cols } = getShapeState();
-    const payload = {
+    const isVelvet = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
+    return {
       app: 'com.gxdevs.orion',
       format: 'orion-backup-v1',
-      exportedAt: new Date().toISOString(),
+      ...(includeTimestamp ? { exportedAt: new Date().toISOString() } : {}),
       theme: root.getAttribute('data-theme') || 'dark',
+      skin: isVelvet ? 'velvet' : 'default',
       accent: { name: activeName, hex: activeHex },
       desktop: { gridColumns: cols, gridRows: cols, iconShape: shape },
       scribeGestures: ['Y', 'S', 'O', 'Triangle', 'Z', 'Check', 'Star'],
     };
+  }
+
+  function syncJsonPreview() {
+    if (!jsonDrawer || jsonDrawer.hidden || !jsonCodeEl) return;
+    jsonCodeEl.textContent = JSON.stringify(buildPayload(false), null, 2);
+  }
+
+  previewBtn?.addEventListener('click', () => {
+    if (!jsonDrawer) return;
+    const opening = jsonDrawer.hidden;
+    jsonDrawer.hidden = !opening;
+    previewBtn.setAttribute('aria-expanded', String(opening));
+    if (opening) syncJsonPreview();
+  });
+
+  window.addEventListener('orion:shape-update', (e: Event) => {
+    const d = (e as CustomEvent<{ shape: string }>).detail;
+    if (d && miniTiles) miniTiles.setAttribute('data-mini-shape', d.shape);
+    refreshSummary();
+    syncJsonPreview();
+  });
+  document.querySelector('[data-grid-slider]')?.addEventListener('input', () => {
+    refreshSummary();
+    syncJsonPreview();
+  });
+  document.querySelectorAll('[data-shape-btn]').forEach((b) =>
+    b.addEventListener('click', () =>
+      window.setTimeout(() => {
+        refreshSummary();
+        syncJsonPreview();
+      }, 20)
+    )
+  );
+
+  // Real .orion JSON export
+  exportBtn?.addEventListener('click', () => {
+    const payload = buildPayload(true);
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -568,6 +675,7 @@ const wallpapers = [
       if (readout) readout.textContent = 'FESTIVE VELVET · #C21E3A';
       refreshSummary();
     }
+    syncJsonPreview();
   });
-  mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-accent'] });
+  mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-accent', 'data-theme'] });
 </script>

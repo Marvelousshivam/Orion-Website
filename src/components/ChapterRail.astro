@@ -120,6 +120,7 @@ const chapters = [
 
   function setActive(sel: string) {
     links.forEach((l) => l.classList.toggle('is-active', l.dataset.chapterLink === sel));
+    window.dispatchEvent(new CustomEvent('orion:section-change', { detail: { id: sel } }));
   }
 
   links.forEach((link) => {

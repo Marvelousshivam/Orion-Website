@@ -96,7 +96,17 @@ const shapes = [
       <div class="grid-control">
         <div class="grid-control-head">
           <label for="orion-grid-slider" class="t-mono">GRID DENSITY</label>
-          <span class="t-mono grid-count" data-grid-badge>4 × 4 (16 icons)</span>
+          <div class="grid-head-right">
+            <button
+              type="button"
+              class="labels-toggle t-mono"
+              data-labels-toggle
+              aria-pressed="true"
+            >
+              Labels
+            </button>
+            <span class="t-mono grid-count" data-grid-badge>4 × 4 (16 icons)</span>
+          </div>
         </div>
         <input
           id="orion-grid-slider"
@@ -283,6 +293,28 @@ const shapes = [
 
   .grid-count {
     color: var(--text);
+  }
+
+  .grid-head-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .labels-toggle {
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    color: var(--text-mute);
+    font-size: 10px;
+    min-height: 28px;
+    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
+  }
+
+  .labels-toggle[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
 
   .grid-slider {
@@ -499,10 +531,18 @@ const shapes = [
   const gridBadge = document.querySelector<HTMLElement>('[data-grid-badge]');
   const phoneTag = document.querySelector<HTMLElement>('[data-phone-shape-tag]');
   const live = document.querySelector<HTMLElement>('[data-shape-live]');
+  const labelsBtn = document.querySelector<HTMLButtonElement>('[data-labels-toggle]');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let currentShape = 'squircle';
   let currentCols = 4;
+  let showLabels = true;
+
+  function emitShapeUpdate() {
+    window.dispatchEvent(
+      new CustomEvent('orion:shape-update', { detail: { shape: currentShape, cols: currentCols, showLabels } })
+    );
+  }
 
   function movePill(btn: HTMLElement) {
     if (!pill || !picker) return;
@@ -526,7 +566,7 @@ const shapes = [
     if (gridReadout) gridReadout.textContent = `${cols} × ${cols} GRID`;
     if (gridBadge) gridBadge.textContent = `${cols} × ${cols} (${total} icons)`;
     if (live) live.textContent = `Shape ${currentShape}, ${cols} by ${cols} grid`;
-    window.dispatchEvent(new CustomEvent('orion:shape-update', { detail: { shape: currentShape, cols } }));
+    emitShapeUpdate();
   }
 
   function setShape(id: string, label: string, btn: HTMLButtonElement) {
@@ -548,8 +588,15 @@ const shapes = [
     });
     movePill(btn);
     if (live) live.textContent = `Shape ${label}, ${currentCols} by ${currentCols} grid`;
-    window.dispatchEvent(new CustomEvent('orion:shape-update', { detail: { shape: id, cols: currentCols } }));
+    emitShapeUpdate();
   }
+
+  labelsBtn?.addEventListener('click', () => {
+    showLabels = !showLabels;
+    labelsBtn.setAttribute('aria-pressed', String(showLabels));
+    playTickSfx(showLabels ? 640 : 480, 0.025);
+    emitShapeUpdate();
+  });
 
   shapeBtns.forEach((btn, i) => {
     btn.addEventListener('click', () => {

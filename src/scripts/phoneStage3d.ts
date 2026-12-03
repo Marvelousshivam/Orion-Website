@@ -404,6 +404,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   let trT = 0.36;
   let shapeName = 'squircle';
   let shapeCols = 4;
+  let shapeLabels = true;
 
   window.addEventListener('orion:transition-update', (e: Event) => {
     const d = (e as CustomEvent<{ idx: number; t: number }>).detail;
@@ -415,10 +416,11 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   });
 
   window.addEventListener('orion:shape-update', (e: Event) => {
-    const d = (e as CustomEvent<{ shape: string; cols: number }>).detail;
+    const d = (e as CustomEvent<{ shape: string; cols: number; showLabels?: boolean }>).detail;
     if (d) {
       shapeName = d.shape;
       shapeCols = d.cols;
+      if (typeof d.showLabels === 'boolean') shapeLabels = d.showLabels;
       screenDirty = true;
     }
   });
@@ -484,25 +486,96 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
         sCtx.drawImage(imgA, -t * W, 0, W, H);
         sCtx.drawImage(imgB, (1 - t) * W, 0, W, H);
         break;
-      case 1: // Cube (perspective foreshortened horizontal compression + edge seam shadow)
-      case 3: // Fold
-      case 5: {
-        // Accordion
+      case 1: {
+        // Cube: 3D vertical prism seam with vertical perspective taper on outer edges & bright ridge line
         const splitX = (1 - t) * W;
+        const strips = 8;
         if (splitX > 2) {
-          sCtx.save();
-          sCtx.drawImage(imgA, 0, 0, splitX, H);
-          sCtx.fillStyle = `rgba(0,0,0,${(t * 0.35).toFixed(2)})`;
+          for (let s = 0; s < strips; s++) {
+            const u0 = s / strips;
+            const u1 = (s + 1) / strips;
+            const sx = u0 * W;
+            const sw = (u1 - u0) * W;
+            const dx = u0 * splitX;
+            const dw = (u1 - u0) * splitX;
+            const pinch = (1 - u0) * t * 34;
+            sCtx.drawImage(imgA, sx, 0, sw, H, dx, pinch, dw + 0.6, H - pinch * 2);
+          }
+          const gA = sCtx.createLinearGradient(0, 0, splitX, 0);
+          gA.addColorStop(0, `rgba(0,0,0,${(t * 0.45).toFixed(2)})`);
+          gA.addColorStop(1, 'rgba(0,0,0,0.06)');
+          sCtx.fillStyle = gA;
           sCtx.fillRect(0, 0, splitX, H);
-          sCtx.restore();
         }
         const remW = W - splitX;
         if (remW > 2) {
-          sCtx.save();
-          sCtx.drawImage(imgB, splitX, 0, remW, H);
-          sCtx.fillStyle = `rgba(0,0,0,${((1 - t) * 0.35).toFixed(2)})`;
+          for (let s = 0; s < strips; s++) {
+            const u0 = s / strips;
+            const u1 = (s + 1) / strips;
+            const sx = u0 * W;
+            const sw = (u1 - u0) * W;
+            const dx = splitX + u0 * remW;
+            const dw = (u1 - u0) * remW;
+            const pinch = u1 * (1 - t) * 34;
+            sCtx.drawImage(imgB, sx, 0, sw, H, dx, pinch, dw + 0.6, H - pinch * 2);
+          }
+          const gB = sCtx.createLinearGradient(splitX, 0, W, 0);
+          gB.addColorStop(0, 'rgba(0,0,0,0.06)');
+          gB.addColorStop(1, `rgba(0,0,0,${((1 - t) * 0.45).toFixed(2)})`);
+          sCtx.fillStyle = gB;
           sCtx.fillRect(splitX, 0, remW, H);
+        }
+        sCtx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        sCtx.fillRect(splitX - 1, 0, 2, H);
+        break;
+      }
+      case 3: {
+        // Fold: Hinged outer book leaves compressing inward from both screen edges with deep gutter shadow
+        const wA = Math.max(1, (1 - t * 0.65) * W);
+        const wB = Math.max(1, (0.35 + 0.65 * t) * W);
+        if (t < 0.98) {
+          sCtx.save();
+          sCtx.globalAlpha = alpha * (1 - t * 0.35);
+          sCtx.drawImage(imgA, 0, 0, wA * 0.62, H);
+          const creaseA = sCtx.createLinearGradient(0, 0, wA * 0.62, 0);
+          creaseA.addColorStop(0, 'rgba(0,0,0,0)');
+          creaseA.addColorStop(1, `rgba(0,0,0,${(0.42 * t).toFixed(2)})`);
+          sCtx.fillStyle = creaseA;
+          sCtx.fillRect(0, 0, wA * 0.62, H);
           sCtx.restore();
+        }
+        const leftB = (1 - t) * W * 0.52;
+        sCtx.save();
+        sCtx.globalAlpha = alpha * (0.55 + 0.45 * t);
+        sCtx.drawImage(imgB, leftB, 0, W - leftB, H);
+        const creaseB = sCtx.createLinearGradient(leftB, 0, W, 0);
+        creaseB.addColorStop(0, `rgba(0,0,0,${(0.36 * (1 - t)).toFixed(2)})`);
+        creaseB.addColorStop(0.5, 'rgba(0,0,0,0)');
+        sCtx.fillStyle = creaseB;
+        sCtx.fillRect(leftB, 0, W - leftB, H);
+        sCtx.restore();
+        break;
+      }
+      case 5: {
+        // Accordion: Pleated zig-zag bands compressing symmetrically with alternating facet shading
+        const splitX = (1 - t) * W;
+        const pleats = 3;
+        if (splitX > 2) {
+          const pw = splitX / pleats;
+          sCtx.drawImage(imgA, 0, 0, splitX, H);
+          for (let p = 0; p < pleats; p++) {
+            sCtx.fillStyle = p % 2 === 0 ? `rgba(0,0,0,${(t * 0.42).toFixed(2)})` : `rgba(255,255,255,${(t * 0.06).toFixed(2)})`;
+            sCtx.fillRect(p * pw, 0, pw, H);
+          }
+        }
+        const remW = W - splitX;
+        if (remW > 2) {
+          const pw = remW / pleats;
+          sCtx.drawImage(imgB, splitX, 0, remW, H);
+          for (let p = 0; p < pleats; p++) {
+            sCtx.fillStyle = p % 2 === 1 ? `rgba(0,0,0,${((1 - t) * 0.42).toFixed(2)})` : `rgba(255,255,255,${((1 - t) * 0.06).toFixed(2)})`;
+            sCtx.fillRect(splitX + p * pw, 0, pw, H);
+          }
         }
         break;
       }
@@ -592,11 +665,22 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     sCtx.textAlign = 'left';
     sCtx.fillText('8:24', 30, 56);
 
-    // Shape readout pill centered gently below punch-hole camera
-    sCtx.font = '600 13px monospace';
+    // Crisp frosted shape pill badge below punch-hole camera
+    const tagText = shapeName.toUpperCase();
+    sCtx.font = '700 13px system-ui, -apple-system, sans-serif';
+    const tagW = Math.max(94, Math.round(sCtx.measureText(tagText).width + 32));
+    const tagX = Math.round((W - tagW) / 2);
+    sCtx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    sCtx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    sCtx.lineWidth = 1.4;
+    sCtx.beginPath();
+    sCtx.roundRect(tagX, 94, tagW, 28, 14);
+    sCtx.fill();
+    sCtx.stroke();
     sCtx.fillStyle = accentCss;
     sCtx.textAlign = 'center';
-    sCtx.fillText(shapeName.toUpperCase(), W / 2, 100);
+    sCtx.textBaseline = 'middle';
+    sCtx.fillText(tagText, W / 2, 108.5);
 
     // Cellular bars + Battery indicator
     sCtx.fillStyle = '#ECE9E1';
@@ -615,8 +699,8 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     sCtx.fillStyle = 'rgba(236, 233, 225, 0.72)';
     sCtx.fillRect(W - 31.5, 61, 2, 5);
 
-    // 3. Adaptive Real Brand App Grid (up to 12x12, with crisp labels for cols <= 5)
-    const showLabels = shapeCols <= 5;
+    // 3. Adaptive Real Brand App Grid (up to 12x12, optional labels for cols <= 6)
+    const showLabels = shapeLabels && shapeCols <= 6;
     const padX = shapeCols >= 8 ? 22 : 28;
     const gridW = W - padX * 2;
     const colGap = Math.max(5, Math.round(52 / shapeCols));
@@ -1031,9 +1115,9 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     } else if (p2 < 0.68) {
       nextPaintKey = `t:${trIdx}:${trT.toFixed(3)}`;
     } else if (p2 < 1) {
-      nextPaintKey = `ts:${p2.toFixed(3)}:${trIdx}:${trT.toFixed(3)}:${shapeName}:${shapeCols}:${accentCss}`;
+      nextPaintKey = `ts:${p2.toFixed(3)}:${trIdx}:${trT.toFixed(3)}:${shapeName}:${shapeCols}:${shapeLabels}:${accentCss}`;
     } else {
-      nextPaintKey = `s:${shapeName}:${shapeCols}:${accentCss}`;
+      nextPaintKey = `s:${shapeName}:${shapeCols}:${shapeLabels}:${accentCss}`;
     }
 
     if (screenDirty || nextPaintKey !== lastPaintKey) {

@@ -87,3 +87,23 @@ export function playUnlockSfx(): void {
     osc.stop(start + 0.15);
   });
 }
+
+export function playFestiveChimeSfx(): void {
+  const ctx = ensureCtx();
+  if (!ctx) return;
+  const notes = [880, 1174.66, 1318.51];
+  notes.forEach((f, idx) => {
+    const start = ctx.currentTime + idx * 0.055;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.028, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.29);
+  });
+}

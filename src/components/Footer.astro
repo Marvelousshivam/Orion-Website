@@ -334,6 +334,7 @@ const sceneLinks = [
 
 <script>
   import { gsap, scrollToY } from '../scripts/scroll';
+  import { playFestiveChimeSfx, playTickSfx } from '../scripts/soundfx';
 
   const festiveBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-festive-toggle]'));
   const topBtn = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
@@ -387,12 +388,14 @@ const sceneLinks = [
       if (active) {
         root.removeAttribute('data-skin');
         root.setAttribute('data-accent', 'orange');
+        playTickSfx(440, 0.022);
         try {
           localStorage.removeItem('orion-skin');
         } catch {}
       } else {
         root.setAttribute('data-skin', 'velvet');
         root.removeAttribute('data-accent');
+        playFestiveChimeSfx();
         try {
           localStorage.setItem('orion-skin', 'velvet');
         } catch {}

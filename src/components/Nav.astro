@@ -113,6 +113,9 @@ const navLinks = [
       ))
     }
   </div>
+  <div class="nav-scroll-track" aria-hidden="true">
+    <div class="nav-scroll-fill" data-nav-scroll-fill></div>
+  </div>
 </header>
 
 <style>
@@ -184,6 +187,7 @@ const navLinks = [
   }
 
   .nav-jump {
+    position: relative;
     padding: 8px 12px;
     border-radius: var(--r-pill);
     font-size: 14px;
@@ -192,9 +196,49 @@ const navLinks = [
     transition: color var(--fx-fast), background-color var(--fx-fast);
   }
 
-  .nav-jump:hover {
+  .nav-jump::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 4px;
+    height: 1.5px;
+    border-radius: 9999px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transition: transform var(--spring-fast);
+  }
+
+  .nav-jump:hover,
+  .nav-jump.is-active {
     color: var(--text);
+  }
+
+  .nav-jump:hover {
     background: var(--surface-1);
+  }
+
+  .nav-jump.is-active::after {
+    transform: scaleX(1);
+  }
+
+  .nav-scroll-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1.5px;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .nav-scroll-fill {
+    width: 100%;
+    height: 100%;
+    background: var(--accent);
+    opacity: 0.72;
+    transform-origin: left center;
+    transform: scaleX(0);
   }
 
   :global(.orion-half) {
@@ -371,12 +415,35 @@ const navLinks = [
     syncSound();
   });
 
+  const scrollFill = document.querySelector<HTMLElement>('[data-nav-scroll-fill]');
+  let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+  const updateMaxScroll = () => {
+    maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    syncScroll();
+  };
+  window.addEventListener('resize', updateMaxScroll, { passive: true });
+  document.fonts?.ready?.then(updateMaxScroll);
+
   function syncScroll() {
-    header?.classList.toggle('is-scrolled', window.scrollY > 24);
+    const sy = window.scrollY;
+    header?.classList.toggle('is-scrolled', sy > 24);
+    if (scrollFill) {
+      scrollFill.style.transform = `scaleX(${Math.min(1, Math.max(0, sy / maxScroll)).toFixed(4)})`;
+    }
   }
 
   syncScroll();
   window.addEventListener('scroll', syncScroll, { passive: true });
+
+  window.addEventListener('orion:section-change', (e: Event) => {
+    const activeId = (e as CustomEvent<{ id: string }>).detail?.id;
+    navLinks.forEach((a) => {
+      if (a.dataset.navLink && a.dataset.navLink !== '#top') {
+        a.classList.toggle('is-active', a.dataset.navLink === activeId);
+      }
+    });
+  });
 
   navLinks.forEach((a) => {
     a.addEventListener('click', (e) => {
