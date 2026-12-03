@@ -30,25 +30,44 @@
         </div>
       </article>
 
-      <!-- 2. Analog Clock (60fps continuous sweep) -->
+      <!-- 2. Analog Clock (Swiss-Braun dial: 60 ticks, cardinal numerals & counterweight tail) -->
       <article class="clock-card" data-tilt-card>
         <div class="analog-stage">
           <svg viewBox="0 0 140 140" class="analog-svg" aria-label="Live analog clock">
-            <circle cx="70" cy="70" r="62" stroke="var(--hairline)" stroke-width="1.5" fill="none" />
+            <circle cx="70" cy="70" r="63" stroke="var(--hairline)" stroke-width="1.4" fill="none" />
+            <circle cx="70" cy="70" r="46" stroke="var(--hairline)" stroke-width="0.6" stroke-dasharray="1.5 4" fill="none" opacity="0.65" />
             {
-              Array.from({ length: 12 }, (_, i) => {
-                const a = (i * 30 * Math.PI) / 180;
-                const x1 = 70 + 54 * Math.sin(a);
-                const y1 = 70 - 54 * Math.cos(a);
-                const x2 = 70 + 59 * Math.sin(a);
-                const y2 = 70 - 59 * Math.cos(a);
-                return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--text-mute)" stroke-width={i % 3 === 0 ? 2 : 1} />;
+              Array.from({ length: 60 }, (_, i) => {
+                const isHour = i % 5 === 0;
+                const a = (i * 6 * Math.PI) / 180;
+                const r1 = isHour ? 53 : 56.5;
+                const r2 = 60;
+                const x1 = 70 + r1 * Math.sin(a);
+                const y1 = 70 - r1 * Math.cos(a);
+                const x2 = 70 + r2 * Math.sin(a);
+                const y2 = 70 - r2 * Math.cos(a);
+                return (
+                  <line
+                    x1={x1.toFixed(1)}
+                    y1={y1.toFixed(1)}
+                    x2={x2.toFixed(1)}
+                    y2={y2.toFixed(1)}
+                    stroke={isHour ? 'var(--text-dim)' : 'var(--text-mute)'}
+                    stroke-width={i % 15 === 0 ? 2 : isHour ? 1.3 : 0.7}
+                    opacity={isHour ? 0.9 : 0.45}
+                  />
+                );
               })
             }
-            <line data-hand-hour x1="70" y1="70" x2="70" y2="38" stroke="var(--text)" stroke-width="4" stroke-linecap="round" />
-            <line data-hand-min x1="70" y1="70" x2="70" y2="24" stroke="var(--text)" stroke-width="2.5" stroke-linecap="round" />
-            <line data-hand-sec x1="70" y1="78" x2="70" y2="18" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" />
-            <circle cx="70" cy="70" r="4" fill="var(--accent)" />
+            <text x="70" y="29" text-anchor="middle" class="dial-num">12</text>
+            <text x="111" y="73" text-anchor="middle" class="dial-num">3</text>
+            <text x="70" y="117" text-anchor="middle" class="dial-num">6</text>
+            <text x="29" y="73" text-anchor="middle" class="dial-num">9</text>
+            <line data-hand-hour x1="70" y1="74" x2="70" y2="39" stroke="var(--text)" stroke-width="4.2" stroke-linecap="round" />
+            <line data-hand-min x1="70" y1="76" x2="70" y2="23" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" />
+            <line data-hand-sec x1="70" y1="84" x2="70" y2="17" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" />
+            <circle cx="70" cy="70" r="4.2" fill="var(--accent)" />
+            <circle cx="70" cy="70" r="1.6" fill="var(--bg)" />
           </svg>
         </div>
         <div class="clock-foot">
@@ -57,17 +76,21 @@
         </div>
       </article>
 
-      <!-- 3. Minimal Rings (60fps smooth ring sweep) -->
+      <!-- 3. Minimal Rings (Concentric H/M/S + Centered Digital Readout) -->
       <article class="clock-card" data-tilt-card>
         <div class="rings-stage">
           <svg viewBox="0 0 140 140" class="rings-svg" aria-label="Minimal rings clock">
-            <circle cx="70" cy="70" r="56" stroke="var(--hairline)" stroke-width="6" fill="none" />
-            <circle cx="70" cy="70" r="42" stroke="var(--hairline)" stroke-width="6" fill="none" />
-            <circle cx="70" cy="70" r="28" stroke="var(--hairline)" stroke-width="6" fill="none" />
-            <circle data-ring-sec cx="70" cy="70" r="56" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" fill="none" transform="rotate(-90 70 70)" />
-            <circle data-ring-min cx="70" cy="70" r="42" stroke="var(--text)" stroke-width="6" stroke-linecap="round" fill="none" transform="rotate(-90 70 70)" />
-            <circle data-ring-hour cx="70" cy="70" r="28" stroke="var(--text-dim)" stroke-width="6" stroke-linecap="round" fill="none" transform="rotate(-90 70 70)" />
+            <circle cx="70" cy="70" r="56" stroke="var(--hairline)" stroke-width="5.5" fill="none" />
+            <circle cx="70" cy="70" r="43" stroke="var(--hairline)" stroke-width="5.5" fill="none" />
+            <circle cx="70" cy="70" r="30" stroke="var(--hairline)" stroke-width="5.5" fill="none" />
+            <circle data-ring-sec cx="70" cy="70" r="56" stroke="var(--accent)" stroke-width="5.5" stroke-linecap="round" fill="none" transform="rotate(-90 70 70)" />
+            <circle data-ring-min cx="70" cy="70" r="43" stroke="var(--text)" stroke-width="5.5" stroke-linecap="round" fill="none" transform="rotate(-90 70 70)" />
+            <circle data-ring-hour cx="70" cy="70" r="30" stroke="var(--text-dim)" stroke-width="5.5" stroke-linecap="round" fill="none" transform="rotate(-90 70 70)" />
           </svg>
+          <div class="rings-readout t-mono" aria-hidden="true">
+            <span class="rings-hm" data-rings-hm>09:15</span>
+            <span class="rings-sec" data-rings-sec>:00</span>
+          </div>
         </div>
         <div class="clock-foot">
           <span class="t-mono">Minimal Rings</span>
@@ -75,34 +98,55 @@
         </div>
       </article>
 
-      <!-- 4. Binary Clock -->
+      <!-- 4. Binary Clock (BCD Matrix with Bit Weights & Column Decimals) -->
       <article class="clock-card" data-tilt-card>
-        <div class="binary-stage" data-binary-grid aria-label="Live binary clock">
-          {
-            [0, 1, 2, 3].map((col) => (
-              <div class="bin-col" data-bin-col={col}>
-                {[8, 4, 2, 1].map((bit) => (
-                  <span class="bin-dot" data-bin-bit={bit} />
-                ))}
-              </div>
-            ))
-          }
+        <div class="binary-wrap">
+          <div class="bin-weights t-mono" aria-hidden="true">
+            <span>8</span><span>4</span><span>2</span><span>1</span>
+          </div>
+          <div class="binary-stage" data-binary-grid aria-label="Live binary clock">
+            {
+              [0, 1, 2, 3].map((col) => (
+                <div class:list={['bin-col', col === 2 && 'is-min-start']} data-bin-col={col}>
+                  {[8, 4, 2, 1].map((bit) => (
+                    <span class="bin-dot" data-bin-bit={bit} />
+                  ))}
+                  <span class="bin-val t-mono" data-bin-val={col}>0</span>
+                </div>
+              ))
+            }
+          </div>
         </div>
         <div class="clock-foot">
           <span class="t-mono">Binary</span>
-          <span class="t-mono clock-sub">BCD</span>
+          <span class="t-mono clock-sub">BCD · 8·4·2·1</span>
         </div>
       </article>
 
-      <!-- 5. Fuzzy Text Clock -->
+      <!-- 5. Fuzzy Text Clock + Solar/Lunar Horizon Companion -->
       <article class="clock-card clock-card-wide" data-tilt-card>
-        <p class="fuzzy-text t-display" data-fuzzy-text>
-          <span data-fuzzy-top>quarter past</span><br />
-          <span class="accent" data-fuzzy-bottom>nine-ish.</span>
-        </p>
+        <div class="fuzzy-layout">
+          <p class="fuzzy-text t-display" data-fuzzy-text>
+            <span data-fuzzy-top>quarter past</span><br />
+            <span class="accent" data-fuzzy-bottom>nine-ish.</span>
+          </p>
+
+          <div class="horizon-widget" aria-hidden="true">
+            <svg viewBox="0 0 160 88" class="horizon-svg">
+              <line x1="12" y1="74" x2="148" y2="74" stroke="var(--hairline)" stroke-width="1" stroke-dasharray="3 4" />
+              <path d="M 18 74 A 62 62 0 0 1 142 74" fill="none" stroke="var(--hairline)" stroke-width="2" />
+              <path data-horizon-progress d="M 18 74 A 62 62 0 0 1 142 74" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" />
+              <circle data-horizon-orb cx="80" cy="12" r="6" fill="var(--accent)" />
+              <circle data-horizon-orb-ring cx="80" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1" opacity="0.35" />
+            </svg>
+            <div class="horizon-meta t-mono">
+              <span data-horizon-phase>DAYLIGHT · 50%</span>
+            </div>
+          </div>
+        </div>
         <div class="clock-foot">
           <span class="t-mono">Fuzzy Text</span>
-          <span class="t-mono clock-sub">Live</span>
+          <span class="t-mono clock-sub" data-fuzzy-exact>Live · 24H Arc</span>
         </div>
       </article>
     </div>
@@ -173,9 +217,9 @@
     inset: 0;
     border-radius: inherit;
     background: radial-gradient(
-      260px circle at var(--mx, 50%) var(--my, 50%),
-      color-mix(in srgb, var(--accent) 16%, transparent),
-      transparent 70%
+      240px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 72%
     );
     opacity: 0;
     pointer-events: none;
@@ -183,7 +227,7 @@
   }
 
   .clock-card:hover::before {
-    opacity: 1;
+    opacity: 0.78;
   }
 
   .clock-card:hover {
@@ -221,7 +265,7 @@
     width: 48px;
     height: 76px;
     border-radius: 14px;
-    background: linear-gradient(to bottom, var(--surface-3) 0%, var(--surface-2) 49%, var(--surface-1) 51%, var(--surface-2) 100%);
+    background: linear-gradient(to bottom, var(--surface-3) 0%, var(--surface-2) 50%, color-mix(in srgb, var(--surface-3) 65%, var(--surface-1)) 100%);
     color: var(--text);
     font-family: var(--font-display);
     font-variation-settings: 'opsz' 64, 'wdth' 80, 'wght' 800;
@@ -229,19 +273,32 @@
     display: grid;
     place-items: center;
     position: relative;
-    box-shadow: inset 0 1px 0 var(--inner-highlight);
+    border: 1px solid color-mix(in srgb, var(--hairline) 75%, transparent);
+    box-shadow: inset 0 1px 0 var(--inner-highlight), 0 4px 10px -6px rgba(0, 0, 0, 0.25);
     transform-origin: center center;
+  }
+
+  .flip-tile::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% - 3px);
+    height: 6px;
+    border-left: 3px solid var(--surface-1);
+    border-right: 3px solid var(--surface-1);
+    pointer-events: none;
   }
 
   .flip-tile::after {
     content: '';
     position: absolute;
-    left: 2px;
-    right: 2px;
+    left: 4px;
+    right: 4px;
     top: 50%;
-    height: 2px;
-    background: var(--bg);
-    opacity: 0.78;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.22);
+    pointer-events: none;
   }
 
   .flip-tile.is-accent {
@@ -285,9 +342,39 @@
 
   .analog-stage,
   .rings-stage {
+    position: relative;
     display: grid;
     place-items: center;
     margin: auto 0;
+  }
+
+  .dial-num {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 600;
+    fill: var(--text-mute);
+  }
+
+  .rings-readout {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .rings-hm {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.02em;
+  }
+
+  .rings-sec {
+    font-size: 9.5px;
+    color: var(--accent);
+    margin-top: 2px;
   }
 
   .analog-svg,
@@ -296,23 +383,50 @@
     height: 136px;
   }
 
+  .binary-wrap {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 14px;
+    margin: auto 0;
+  }
+
+  .bin-weights {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 9px;
+    color: var(--text-mute);
+    opacity: 0.65;
+  }
+
+  .bin-weights span {
+    height: 16px;
+    display: grid;
+    place-items: center;
+  }
+
   .binary-stage {
     display: flex;
     justify-content: center;
-    gap: 18px;
-    margin: auto 0;
+    gap: 14px;
   }
 
   .bin-col {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 10px;
   }
 
+  .bin-col.is-min-start {
+    margin-left: 8px;
+  }
+
   .bin-dot {
-    width: 18px;
-    height: 18px;
-    border-radius: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
     background: var(--surface-3);
     transition: background-color var(--fx-fast), transform var(--spring-fast);
   }
@@ -322,15 +436,55 @@
     transform: scale(1.08);
   }
 
-  .fuzzy-text {
+  .bin-val {
+    font-size: 10px;
+    color: var(--text-mute);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fuzzy-layout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
     margin: auto 0;
-    font-size: clamp(36px, 4.4vw, 62px);
+    flex-wrap: wrap;
+  }
+
+  .fuzzy-text {
+    margin: 0;
+    font-size: clamp(36px, 4.4vw, 60px);
     line-height: 0.94;
     color: var(--text);
   }
 
   .fuzzy-text .accent {
     color: var(--accent);
+  }
+
+  .horizon-widget {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 16px;
+    border-radius: var(--r-m);
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    min-width: 184px;
+  }
+
+  .horizon-svg {
+    width: 152px;
+    height: 82px;
+    overflow: visible;
+  }
+
+  .horizon-meta {
+    font-size: 10px;
+    color: var(--text-mute);
+    letter-spacing: 0.08em;
   }
 
   @media (max-width: 959px) {
@@ -404,6 +558,13 @@
   const rMin = document.querySelector<SVGCircleElement>('[data-ring-min]');
   const rSec = document.querySelector<SVGCircleElement>('[data-ring-sec]');
   const binCols = Array.from(document.querySelectorAll<HTMLElement>('[data-bin-col]'));
+  const binValEls = Array.from(document.querySelectorAll<HTMLElement>('[data-bin-val]'));
+  const ringsHm = document.querySelector<HTMLElement>('[data-rings-hm]');
+  const ringsSec = document.querySelector<HTMLElement>('[data-rings-sec]');
+  const horizonProg = document.querySelector<SVGPathElement>('[data-horizon-progress]');
+  const horizonOrb = document.querySelector<SVGCircleElement>('[data-horizon-orb]');
+  const horizonOrbRing = document.querySelector<SVGCircleElement>('[data-horizon-orb-ring]');
+  const horizonPhase = document.querySelector<HTMLElement>('[data-horizon-phase]');
   const fuzzyTop = document.querySelector<HTMLElement>('[data-fuzzy-top]');
   const fuzzyBottom = document.querySelector<HTMLElement>('[data-fuzzy-bottom]');
 
@@ -460,6 +621,7 @@
 
     setFlipDigit(fS1, ss[0]);
     setFlipDigit(fS2, ss[1]);
+    if (ringsSec) ringsSec.textContent = `:${ss}`;
 
     const minKey = `${hh}:${mm}`;
     if (minKey !== lastMinuteKey) {
@@ -469,6 +631,7 @@
       setFlipDigit(fM1, mm[0]);
       setFlipDigit(fM2, mm[1]);
       if (digEl) digEl.textContent = minKey;
+      if (ringsHm) ringsHm.textContent = minKey;
 
       const digits = [Number(hh[0]), Number(hh[1]), Number(mm[0]), Number(mm[1])];
       for (let ci = 0; ci < binColDots.length; ci++) {
@@ -477,12 +640,33 @@
         for (let di = 0; di < colDots.length; di++) {
           colDots[di].el.classList.toggle('is-on', (val & colDots[di].bit) !== 0);
         }
+        if (binValEls[ci]) binValEls[ci].textContent = String(val);
       }
 
       if (fuzzyTop && fuzzyBottom) {
         const [top, bottom] = toFuzzy(h24, m);
         fuzzyTop.textContent = top;
         fuzzyBottom.textContent = bottom;
+      }
+
+      // 24h Day Horizon arc position (00:00 left -> 12:00 zenith -> 24:00 right)
+      const dayFrac = (h24 * 60 + m) / 1440;
+      const arcAngle = Math.PI * (1 - dayFrac);
+      const cx = 80 + 62 * Math.cos(arcAngle);
+      const cy = 74 - 62 * Math.sin(arcAngle);
+      horizonOrb?.setAttribute('cx', cx.toFixed(1));
+      horizonOrb?.setAttribute('cy', cy.toFixed(1));
+      horizonOrbRing?.setAttribute('cx', cx.toFixed(1));
+      horizonOrbRing?.setAttribute('cy', cy.toFixed(1));
+      if (horizonProg) {
+        const arcLen = Math.PI * 62;
+        horizonProg.style.strokeDasharray = arcLen.toFixed(1);
+        horizonProg.style.strokeDashoffset = (arcLen * (1 - dayFrac)).toFixed(1);
+      }
+      if (horizonPhase) {
+        const phase =
+          h24 < 6 ? 'NIGHT' : h24 < 12 ? 'MORNING' : h24 < 17 ? 'AFTERNOON' : h24 < 20 ? 'EVENING' : 'NIGHT';
+        horizonPhase.textContent = `${phase} · ${Math.round(dayFrac * 100)}% DAY`;
       }
     }
 
@@ -507,8 +691,8 @@
     sHand?.setAttribute('transform', `rotate(${secAng.toFixed(2)} 70 70)`);
 
     setRing(rSec, 56, Math.max(0.015, s / 60));
-    setRing(rMin, 42, Math.max(0.02, (m + s / 60) / 60));
-    setRing(rHour, 28, Math.max(0.04, ((h24 % 12) + m / 60) / 12));
+    setRing(rMin, 43, Math.max(0.02, (m + s / 60) / 60));
+    setRing(rHour, 30, Math.max(0.04, ((h24 % 12) + m / 60) / 12));
   }
 
   const initDate = new Date();

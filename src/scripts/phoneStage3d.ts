@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { APP_ICON_PATHS, DRAWER_ICON_ORDER } from '../data/appIcons';
+import { APP_BRAND_META, DRAWER_ICON_ORDER } from '../data/appIcons';
 import { getDrawerShotImages, preloadDrawerShots } from './assetCache';
+import { getBrandTileCanvas } from './brandTilesCanvas';
 
 /**
  * Lightweight procedural equirectangular studio map so metallic brushed titanium
@@ -385,18 +386,18 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   snowPoints.visible = isFestiveSkin();
   root.add(snowPoints);
 
-  // Reuse shared preloaded 4 drawer screenshots + Path2D icons for CanvasTexture drawing
+  // Reuse shared preloaded 4 drawer screenshots + pre-baked 16 Android brand tiles
   const shotImages: HTMLImageElement[] = getDrawerShotImages();
   let screenDirty = true;
   let lastPaintKey = '';
   preloadDrawerShots().then(() => {
     screenDirty = true;
   });
-
-  const iconPathCache = new Map<string, Path2D>();
-  for (const [k, d] of Object.entries(APP_ICON_PATHS)) {
-    iconPathCache.set(k, new Path2D(d));
-  }
+  const brandCanvases = DRAWER_ICON_ORDER.map((id) => ({
+    id,
+    label: APP_BRAND_META[id]?.label || id,
+    canvas: getBrandTileCanvas(id),
+  }));
 
   // External state driven by Hero, Transitions, & Shape
   let trIdx = 0;
@@ -571,67 +572,119 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     const H = 1080;
     sCtx.save();
     sCtx.globalAlpha = alpha;
-    sCtx.fillStyle = '#0D0E12';
-    sCtx.fillRect(0, 0, W, H);
 
-    // Status bar
-    sCtx.fillStyle = '#B9B6AE';
-    sCtx.font = '500 18px monospace';
+    // 1. Deep Obsidian Glass Wallpaper with subtle live accent aurora
+    sCtx.fillStyle = '#0A0B0F';
+    sCtx.fillRect(0, 0, W, H);
+    const glow = sCtx.createRadialGradient(W * 0.25, H * 0.22, 10, W * 0.35, H * 0.28, 340);
+    glow.addColorStop(0, accentCss);
+    glow.addColorStop(1, 'rgba(10,11,15,0)');
+    sCtx.save();
+    sCtx.globalAlpha = alpha * 0.16;
+    sCtx.fillStyle = glow;
+    sCtx.fillRect(0, 0, W, H);
+    sCtx.restore();
+
+    // 2. Authentic Android Status Bar (Clock left + Shape Pill + Cellular/Wi-Fi/Battery right)
+    sCtx.fillStyle = '#ECE9E1';
+    sCtx.font = '600 18px system-ui, -apple-system, sans-serif';
     sCtx.textBaseline = 'top';
     sCtx.textAlign = 'left';
-    sCtx.fillText('8:24', 32, 64);
-    sCtx.textAlign = 'right';
-    sCtx.fillText(shapeName.toUpperCase(), W - 32, 64);
+    sCtx.fillText('8:24', 30, 56);
 
-    // Responsive Grid area
-    const padX = 28;
+    // Shape readout pill centered gently below punch-hole camera
+    sCtx.font = '600 13px monospace';
+    sCtx.fillStyle = accentCss;
+    sCtx.textAlign = 'center';
+    sCtx.fillText(shapeName.toUpperCase(), W / 2, 100);
+
+    // Cellular bars + Battery indicator
+    sCtx.fillStyle = '#ECE9E1';
+    for (let b = 0; b < 4; b++) {
+      const bh = 5 + b * 2.5;
+      sCtx.fillRect(W - 86 + b * 5, 70 - bh, 3, bh);
+    }
+    // Battery capsule
+    sCtx.strokeStyle = 'rgba(236, 233, 225, 0.72)';
+    sCtx.lineWidth = 1.6;
+    sCtx.beginPath();
+    sCtx.roundRect(W - 58, 57, 26, 13, 3.5);
+    sCtx.stroke();
+    sCtx.fillStyle = '#34D399';
+    sCtx.fillRect(W - 55.5, 59.5, 19, 8);
+    sCtx.fillStyle = 'rgba(236, 233, 225, 0.72)';
+    sCtx.fillRect(W - 31.5, 61, 2, 5);
+
+    // 3. Adaptive Real Brand App Grid (up to 12x12, with crisp labels for cols <= 5)
+    const showLabels = shapeCols <= 5;
+    const padX = shapeCols >= 8 ? 22 : 28;
     const gridW = W - padX * 2;
-    const gap = Math.max(6, Math.round(52 / shapeCols));
-    const tileS = (gridW - gap * (shapeCols - 1)) / shapeCols;
-    const totalGridH = tileS * shapeCols + gap * (shapeCols - 1);
-    const startY = Math.round((H - 110 - totalGridH) / 2 + 50);
+    const colGap = Math.max(5, Math.round(52 / shapeCols));
+    const rowGap = showLabels ? Math.round(colGap * 1.45) : colGap;
+    const tileS = (gridW - colGap * (shapeCols - 1)) / shapeCols;
+    const cellH = tileS + (showLabels ? 18 : 0);
+    const totalGridH = cellH * shapeCols + rowGap * (shapeCols - 1);
+    const startY = Math.round((H - 130 - totalGridH) / 2 + 64);
 
     for (let i = 0; i < shapeCols * shapeCols; i++) {
       const r = Math.floor(i / shapeCols);
       const c = i % shapeCols;
-      const x = padX + c * (tileS + gap);
-      const y = startY + r * (tileS + gap);
-      const isAcc = i === 0 || i === 5;
+      const x = padX + c * (tileS + colGap);
+      const y = startY + r * (tileS + rowGap);
+      const entry = brandCanvases[i % brandCanvases.length];
 
+      sCtx.save();
       traceTileShape(sCtx, x, y, tileS, shapeName);
-      sCtx.fillStyle = isAcc ? accentCss : '#22242A';
-      sCtx.fill();
+      sCtx.clip();
+      sCtx.drawImage(entry.canvas, x, y, tileS, tileS);
+      sCtx.restore();
 
-      const iconName = DRAWER_ICON_ORDER[i % DRAWER_ICON_ORDER.length];
-      const path = iconPathCache.get(iconName);
-      if (path) {
-        sCtx.save();
-        const iconSize = tileS * 0.5;
-        sCtx.translate(x + (tileS - iconSize) / 2, y + (tileS - iconSize) / 2);
-        sCtx.scale(iconSize / 24, iconSize / 24);
-        sCtx.strokeStyle = isAcc ? '#0B0B0C' : '#F2EFE8';
-        sCtx.lineWidth = 2.1;
-        sCtx.lineCap = 'round';
-        sCtx.lineJoin = 'round';
-        sCtx.stroke(path);
-        sCtx.restore();
+      // Hairline rim polish on adaptive icon boundary
+      sCtx.save();
+      traceTileShape(sCtx, x, y, tileS, shapeName);
+      sCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      sCtx.lineWidth = shapeCols >= 8 ? 0.8 : 1.4;
+      sCtx.stroke();
+      sCtx.restore();
+
+      if (showLabels) {
+        sCtx.fillStyle = 'rgba(242, 239, 232, 0.82)';
+        sCtx.font = shapeCols === 3 ? '500 14px system-ui, sans-serif' : '500 12.5px system-ui, sans-serif';
+        sCtx.textAlign = 'center';
+        sCtx.textBaseline = 'top';
+        sCtx.fillText(entry.label, x + tileS / 2, y + tileS + 5);
       }
     }
 
-    // Bottom search dock pill
-    sCtx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-    sCtx.strokeStyle = '#2E2E33';
-    sCtx.lineWidth = 2;
+    // 4. Frosted Orion Bottom Search Dock with Lens Glyph & Accent Dot
+    sCtx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    sCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    sCtx.lineWidth = 1.6;
     sCtx.beginPath();
-    sCtx.roundRect(28, H - 108, W - 56, 68, 34);
+    sCtx.roundRect(26, H - 108, W - 52, 64, 32);
     sCtx.fill();
     sCtx.stroke();
 
-    sCtx.fillStyle = '#7C7A75';
-    sCtx.font = '500 17px monospace';
+    // Magnifying glass inside search dock
+    sCtx.strokeStyle = '#D8D4CC';
+    sCtx.lineWidth = 2.2;
+    sCtx.beginPath();
+    sCtx.arc(58, H - 77, 8, 0, Math.PI * 2);
+    sCtx.moveTo(64, H - 71);
+    sCtx.lineTo(69, H - 66);
+    sCtx.stroke();
+
+    sCtx.fillStyle = '#9E9B94';
+    sCtx.font = '500 16px system-ui, -apple-system, sans-serif';
     sCtx.textAlign = 'left';
     sCtx.textBaseline = 'middle';
-    sCtx.fillText('SEARCH APPS, CONTACTS...', 58, H - 74);
+    sCtx.fillText('Search apps, contacts…', 82, H - 75);
+
+    // Accent indicator pill on right end of search bar
+    sCtx.fillStyle = accentCss;
+    sCtx.beginPath();
+    sCtx.arc(W - 56, H - 76, 6.5, 0, Math.PI * 2);
+    sCtx.fill();
 
     sCtx.restore();
   }

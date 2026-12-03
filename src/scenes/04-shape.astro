@@ -37,15 +37,14 @@ const shapes = [
             {
               Array.from({ length: 144 }, (_, idx) => {
                 const iconName = DRAWER_ICON_ORDER[idx % DRAWER_ICON_ORDER.length];
-                const isAccent = idx === 0 || idx === 5;
                 return (
                   <div
-                    class:list={['icon-tile', isAccent && 'is-accent']}
+                    class="icon-tile"
                     data-tile-idx={idx}
                     aria-hidden="true"
                   >
                     <svg class="tile-svg" viewBox="0 0 24 24">
-                      <use href={`#icon-${iconName}`} />
+                      <use href={`#brand-${iconName}`} />
                     </svg>
                   </div>
                 );
@@ -73,7 +72,7 @@ const shapes = [
         Morph every icon across Squircle, Circle, Teardrop, Hexagon, and Square. Scale desktop and drawer grids from 3×3 to 12×12.
       </p>
 
-      <!-- Segmented Shape Picker with shared spring pill -->
+      <!-- Segmented Shape Picker with micro geometric glyphs & spring pill -->
       <div class="shape-picker" role="radiogroup" aria-label="Icon shape" data-shape-picker>
         <span class="picker-pill" data-picker-pill aria-hidden="true"></span>
         {
@@ -86,7 +85,8 @@ const shapes = [
               data-shape-btn={s.id}
               data-shape-label={s.label}
             >
-              {s.label}
+              <span class:list={['shape-mini-glyph', `is-${s.id}`]} aria-hidden="true"></span>
+              <span>{s.label}</span>
             </button>
           ))
         }
@@ -109,10 +109,10 @@ const shapes = [
           data-grid-slider
         />
         <div class="grid-ticks t-mono" aria-hidden="true">
-          <span>3×3</span>
-          <span>6×6</span>
-          <span>9×9</span>
-          <span>12×12</span>
+          <span><i></i>3×3</span>
+          <span><i></i>6×6</span>
+          <span><i></i>9×9</span>
+          <span><i></i>12×12</span>
         </div>
       </div>
 
@@ -361,15 +361,51 @@ const shapes = [
   .icon-tile {
     aspect-ratio: 1;
     width: 100%;
-    background: #22242a;
-    color: #f2efe8;
+    background: #1a1c22;
     display: grid;
     place-items: center;
-    padding: 22%;
+    padding: 0;
+    overflow: hidden;
     transition:
       clip-path var(--spring-default) calc((var(--row, 0) + var(--col, 0)) * 18ms),
-      transform var(--spring-fast) calc((var(--row, 0) + var(--col, 0)) * 18ms),
-      background-color var(--fx-slow);
+      transform var(--spring-fast) calc((var(--row, 0) + var(--col, 0)) * 18ms);
+  }
+
+  .shape-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .shape-mini-glyph {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    border: 1.5px solid currentColor;
+    opacity: 0.78;
+  }
+  .shape-mini-glyph.is-squircle { border-radius: 3.5px; }
+  .shape-mini-glyph.is-circle { border-radius: 9999px; }
+  .shape-mini-glyph.is-teardrop { border-radius: 9999px 9999px 2px 9999px; }
+  .shape-mini-glyph.is-hexagon {
+    border: none;
+    background: currentColor;
+    clip-path: polygon(50% 2%, 95% 26%, 95% 74%, 50% 98%, 5% 74%, 5% 26%);
+  }
+  .shape-mini-glyph.is-square { border-radius: 1.5px; }
+
+  .grid-ticks span {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .grid-ticks span i {
+    display: block;
+    width: 1px;
+    height: 5px;
+    background: var(--hairline);
   }
 
   .icon-grid.is-waving .icon-tile {

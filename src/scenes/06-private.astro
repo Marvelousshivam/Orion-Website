@@ -2,8 +2,23 @@
 const hiddenApps = [
   { icon: 'notes', name: 'Notes' },
   { icon: 'vault', name: 'Vault' },
-  { icon: 'bank', name: 'Banking' },
-  { icon: 'mail', name: 'Mail' },
+  { icon: 'banking', name: 'Wallet' },
+  { icon: 'gmail', name: 'Gmail' },
+];
+
+const pinKeys = [
+  { k: '1', sub: '·' },
+  { k: '2', sub: 'ABC' },
+  { k: '3', sub: 'DEF' },
+  { k: '4', sub: 'GHI' },
+  { k: '5', sub: 'JKL' },
+  { k: '6', sub: 'MNO' },
+  { k: '7', sub: 'PQRS' },
+  { k: '8', sub: 'TUV' },
+  { k: '9', sub: 'WXYZ' },
+  { k: 'FP', sub: '' },
+  { k: '0', sub: '+' },
+  { k: 'CLR', sub: '' },
 ];
 ---
 
@@ -15,10 +30,10 @@ const hiddenApps = [
       <p class="scene-lead">
         Lock any app behind fingerprint, face, or a 4-digit PIN. Tuck private apps off the drawer entirely.
       </p>
-      <div class="auth-badges t-mono">
-        <span>Fingerprint</span>
-        <span>Face</span>
-        <span>4-digit PIN</span>
+      <div class="auth-badges t-mono" role="group" aria-label="Authentication methods">
+        <button type="button" class="auth-pill" data-auth-method="fp">Fingerprint</button>
+        <button type="button" class="auth-pill" data-auth-method="face">Face</button>
+        <button type="button" class="auth-pill is-active" data-auth-method="pin">4-digit PIN</button>
       </div>
     </div>
 
@@ -44,11 +59,11 @@ const hiddenApps = [
         >
           <div class="hidden-row">
             {
-              hiddenApps.map((app) => (
-                <div class="hidden-app">
+              hiddenApps.map((app, i) => (
+                <div class="hidden-app" style={`--app-i: ${i};`}>
                   <span class="hidden-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                      <use href={`#icon-${app.icon}`} />
+                    <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
+                      <use href={`#brand-${app.icon}`} />
                     </svg>
                   </span>
                   <span class="hidden-name">{app.name}</span>
@@ -58,11 +73,11 @@ const hiddenApps = [
           </div>
 
           <div class="blur-veil" data-blur-veil>
-            <span class="veil-grip" aria-hidden="true">
-              <span class="grip-bars"><span></span><span></span></span>
-            </span>
             <span class="t-mono veil-hint" data-veil-hint>DRAG ACROSS TO REVEAL →</span>
           </div>
+          <span class="veil-grip" data-veil-grip aria-hidden="true">
+            <span class="grip-bars"><span></span><span></span></span>
+          </span>
         </div>
       </div>
 
@@ -70,7 +85,13 @@ const hiddenApps = [
 
       <div class="vault-pin">
         <div class="pin-head">
-          <span class="t-mono" data-pin-status>ENTER 4-DIGIT PIN</span>
+          <span class="pin-status-wrap">
+            <svg class="pin-lock-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="lock-shackle" d="M7 11V7.5a5 5 0 0 1 10 0V11" />
+              <rect x="4.5" y="11" width="15" height="10" rx="2.5" />
+            </svg>
+            <span class="t-mono" data-pin-status>ENTER 4-DIGIT PIN</span>
+          </span>
           <div class="pin-dots" aria-hidden="true">
             <span class="pin-dot" data-pin-dot></span>
             <span class="pin-dot" data-pin-dot></span>
@@ -81,9 +102,9 @@ const hiddenApps = [
 
         <div class="pin-pad" role="group" aria-label="App Lock PIN pad">
           {
-            ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'FP', '0', 'CLR'].map((key) => (
-              <button type="button" class:list={['pin-key', key === 'FP' && 'is-fp']} data-pin-key={key} aria-label={key === 'FP' ? 'Biometric unlock' : key === 'CLR' ? 'Backspace' : key}>
-                {key === 'FP' ? (
+            pinKeys.map(({ k, sub }) => (
+              <button type="button" class:list={['pin-key', k === 'FP' && 'is-fp']} data-pin-key={k} aria-label={k === 'FP' ? 'Biometric unlock' : k === 'CLR' ? 'Backspace' : k}>
+                {k === 'FP' ? (
                   <>
                     <span class="fp-ripple" data-fp-ripple aria-hidden="true"></span>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
@@ -98,7 +119,14 @@ const hiddenApps = [
                       <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
                     </svg>
                   </>
-                ) : key === 'CLR' ? '⌫' : key}
+                ) : k === 'CLR' ? (
+                  '⌫'
+                ) : (
+                  <span class="pin-digit-wrap">
+                    <span class="pin-num">{k}</span>
+                    {sub && <span class="pin-sub">{sub}</span>}
+                  </span>
+                )}
               </button>
             ))
           }
@@ -153,14 +181,23 @@ const hiddenApps = [
   .auth-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 14px;
-    color: var(--text-mute);
+    gap: 8px;
   }
 
-  .auth-badges span + span::before {
-    content: '·';
-    margin-right: 14px;
-    color: var(--hairline);
+  .auth-pill {
+    padding: 6px 12px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    color: var(--text-mute);
+    font-size: 11px;
+    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
+  }
+
+  .auth-pill:hover,
+  .auth-pill.is-active {
+    border-color: var(--accent);
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
 
   /* Unified single surface */
@@ -240,21 +277,28 @@ const hiddenApps = [
     flex-direction: column;
     align-items: center;
     gap: 6px;
+    transition: transform var(--spring-fast) calc(var(--app-i, 0) * 35ms);
+  }
+
+  .vault-unified.is-engaged .hidden-app {
+    transform: translateY(-1px);
   }
 
   .hidden-icon {
     width: 44px;
     height: 44px;
-    border-radius: 14px;
+    border-radius: 13px;
     background: var(--surface-2);
     border: 1px solid var(--hairline);
-    color: var(--text);
+    overflow: hidden;
     display: grid;
     place-items: center;
+    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.25);
   }
 
   .hidden-name {
-    font-size: 12px;
+    font-size: 11.5px;
+    font-weight: 500;
     color: var(--text-dim);
   }
 
@@ -272,13 +316,14 @@ const hiddenApps = [
     transition: left var(--spring-default);
   }
 
-  .blur-veil.is-dragging {
+  .blur-strip.is-dragging .blur-veil,
+  .blur-strip.is-dragging .veil-grip {
     transition: none;
   }
 
   .veil-grip {
     position: absolute;
-    left: -13px;
+    left: clamp(4px, calc(var(--reveal-x, 0%) - 12px), calc(100% - 28px));
     top: 50%;
     transform: translateY(-50%);
     width: 24px;
@@ -290,6 +335,32 @@ const hiddenApps = [
     place-items: center;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     pointer-events: none;
+    z-index: 4;
+    transition: left var(--spring-default);
+  }
+
+  .pin-status-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pin-lock-svg {
+    color: var(--text-mute);
+    transition: color var(--fx-fast);
+  }
+
+  .lock-shackle {
+    transform-origin: 17px 11px;
+    transition: transform 280ms var(--spring-fast);
+  }
+
+  .vault-unified.is-engaged .pin-lock-svg {
+    color: var(--accent);
+  }
+
+  .vault-unified.is-engaged .lock-shackle {
+    transform: translateY(-2.5px) rotate(-18deg);
   }
 
   .grip-bars {
@@ -356,7 +427,7 @@ const hiddenApps = [
   .pin-key {
     position: relative;
     overflow: hidden;
-    height: 48px;
+    height: 50px;
     border-radius: var(--r-s);
     background: var(--surface-2);
     border: 1px solid var(--hairline);
@@ -368,8 +439,29 @@ const hiddenApps = [
     justify-content: center;
     transition:
       background-color var(--fx-fast),
+      border-color var(--fx-fast),
       border-radius var(--spring-fast),
       transform var(--spring-fast);
+  }
+
+  .pin-digit-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    gap: 2px;
+  }
+
+  .pin-num {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .pin-sub {
+    font-size: 8.5px;
+    letter-spacing: 0.14em;
+    color: currentColor;
+    opacity: 0.58;
   }
 
   .pin-key.is-fp {
@@ -438,6 +530,7 @@ const hiddenApps = [
   const keys = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pin-key]'));
 
   const fpRipple = document.querySelector<HTMLElement>('[data-fp-ripple]');
+  const authPills = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-auth-method]'));
 
   let revealed = false;
   let dragging = false;
@@ -447,10 +540,8 @@ const hiddenApps = [
   function setRevealPct(pct: number, snap = false) {
     const clamped = Math.max(0, Math.min(100, pct));
     lastPct = clamped;
-    if (veil) {
-      veil.classList.toggle('is-dragging', !snap && dragging);
-      veil.style.setProperty('--reveal-x', `${clamped.toFixed(1)}%`);
-    }
+    strip?.classList.toggle('is-dragging', !snap && dragging);
+    strip?.style.setProperty('--reveal-x', `${clamped.toFixed(1)}%`);
     strip?.setAttribute('aria-valuenow', String(Math.round(clamped)));
     revealed = clamped > 45;
     if (pinCard) pinCard.classList.toggle('is-engaged', revealed);
@@ -507,6 +598,17 @@ const hiddenApps = [
     });
     requestAnimationFrame(() => dots.forEach((d) => d.classList.add('is-unlocking')));
   }
+
+  authPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      authPills.forEach((p) => p.classList.toggle('is-active', p === pill));
+      const m = pill.dataset.authMethod;
+      if (m === 'fp' || m === 'face') {
+        const fpKey = document.querySelector<HTMLButtonElement>('[data-pin-key="FP"]');
+        fpKey?.click();
+      }
+    });
+  });
 
   keys.forEach((btn) => {
     btn.addEventListener('click', () => {

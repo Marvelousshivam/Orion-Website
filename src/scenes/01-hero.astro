@@ -95,8 +95,8 @@ const quickGestures = [
       <!-- Snapped App Tile that springs out of the stroke -->
       <div class="snapped-tile squircle" data-snapped-tile aria-hidden="true">
         <span class="tile-glyph">
-          <svg width="22" height="22" viewBox="0 0 24 24" data-tile-svg>
-            <use href="#icon-youtube" />
+          <svg width="44" height="44" viewBox="0 0 24 24" data-tile-svg>
+            <use href="#brand-youtube" />
           </svg>
         </span>
         <span class="tile-meta">
@@ -394,12 +394,13 @@ const quickGestures = [
   .tile-glyph {
     width: 44px;
     height: 44px;
-    border-radius: 14px;
-    background: var(--accent);
-    color: var(--accent-ink);
+    border-radius: 13px;
+    overflow: hidden;
+    background: var(--surface-2);
     display: grid;
     place-items: center;
     flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
   }
 
   .tile-meta {
@@ -689,7 +690,7 @@ const quickGestures = [
       }
 
       if (snappedTile && tileApp && tileAction) {
-        tileUse?.setAttribute('href', `#icon-${meta.iconKey}`);
+        tileUse?.setAttribute('href', `#brand-${meta.iconKey}`);
         tileApp.textContent = meta.app;
         tileAction.textContent = meta.action;
         snappedTile.style.setProperty('--tile-x', `${Math.round(clampedX)}px`);

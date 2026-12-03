@@ -96,11 +96,11 @@ const wallpapers = [
         <div class="mini-home" data-wp-preview aria-hidden="true">
           <div class="mini-wp" data-mini-wp style="background: linear-gradient(155deg, #240D07 0%, #5B1E0D 52%, #F56A36 100%);"></div>
           <div class="mini-clock t-display">09:06</div>
-          <div class="mini-tiles">
-            <span class="mini-tile"></span>
-            <span class="mini-tile"></span>
-            <span class="mini-tile"></span>
-            <span class="mini-tile is-acc"></span>
+          <div class="mini-tiles" data-mini-tiles data-mini-shape="squircle">
+            <span class="mini-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#brand-youtube" /></svg></span>
+            <span class="mini-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#brand-spotify" /></svg></span>
+            <span class="mini-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#brand-camera" /></svg></span>
+            <span class="mini-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#brand-maps" /></svg></span>
           </div>
         </div>
 
@@ -347,12 +347,24 @@ const wallpapers = [
   .mini-tile {
     aspect-ratio: 1;
     border-radius: 7px;
-    background: rgba(242, 239, 232, 0.24);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: rgba(242, 239, 232, 0.14);
+    transition: clip-path var(--spring-fast);
   }
 
-  .mini-tile.is-acc {
-    background: var(--accent);
+  .mini-tile svg {
+    width: 100%;
+    height: 100%;
+    display: block;
   }
+
+  .mini-tiles[data-mini-shape='squircle'] .mini-tile { clip-path: url(#clip-squircle); }
+  .mini-tiles[data-mini-shape='circle'] .mini-tile { clip-path: circle(50% at 50% 50%); }
+  .mini-tiles[data-mini-shape='teardrop'] .mini-tile { clip-path: url(#clip-teardrop); }
+  .mini-tiles[data-mini-shape='hexagon'] .mini-tile { clip-path: polygon(50% 2%, 95% 26%, 95% 74%, 50% 98%, 5% 74%, 5% 26%); }
+  .mini-tiles[data-mini-shape='square'] .mini-tile { clip-path: inset(0 round 12%); }
 
   .export-meta {
     display: flex;
@@ -503,7 +515,12 @@ const wallpapers = [
     });
   });
 
-  // Update summary if Scene 4 grid or shape changes
+  // Update summary & mini-home icon shapes live if Scene 4 grid or shape changes
+  const miniTiles = document.querySelector<HTMLElement>('[data-mini-tiles]');
+  window.addEventListener('orion:shape-update', (e: Event) => {
+    const d = (e as CustomEvent<{ shape: string }>).detail;
+    if (d && miniTiles) miniTiles.setAttribute('data-mini-shape', d.shape);
+  });
   document.querySelector('[data-grid-slider]')?.addEventListener('input', refreshSummary);
   document.querySelectorAll('[data-shape-btn]').forEach((b) =>
     b.addEventListener('click', () => window.setTimeout(refreshSummary, 20))
