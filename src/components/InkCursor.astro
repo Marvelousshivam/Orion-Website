@@ -1,0 +1,167 @@
+---
+---
+
+<div class="ink-cursor" data-ink-cursor aria-hidden="true">
+  <span class="ink-ring" data-cursor-ring>
+    <span class="ink-label t-mono" data-cursor-label></span>
+  </span>
+  <span class="ink-dot" data-cursor-dot></span>
+</div>
+
+<style>
+  .ink-cursor {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    pointer-events: none;
+    display: none;
+  }
+
+  @media (pointer: fine) and (hover: hover) {
+    .ink-cursor {
+      display: block;
+    }
+  }
+
+  .ink-dot,
+  .ink-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    border-radius: 9999px;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .ink-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    transition: opacity 180ms ease;
+  }
+
+  .ink-ring {
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    background: transparent;
+    display: grid;
+    place-items: center;
+    transition:
+      width 220ms var(--spring-fast),
+      height 220ms var(--spring-fast),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      opacity 180ms ease;
+  }
+
+  .ink-label {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--accent-ink);
+    opacity: 0;
+    transform: scale(0.7);
+    transition: opacity 140ms ease, transform 180ms ease;
+    white-space: nowrap;
+  }
+
+  .ink-cursor.is-active .ink-dot,
+  .ink-cursor.is-active .ink-ring {
+    opacity: 1;
+  }
+
+  .ink-cursor.has-label .ink-ring {
+    width: 56px;
+    height: 56px;
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .ink-cursor.has-label .ink-dot {
+    opacity: 0;
+  }
+
+  .ink-cursor.has-label .ink-label {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ink-cursor {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  import { gsap } from '../scripts/scroll';
+
+  const cursor = document.querySelector<HTMLElement>('[data-ink-cursor]');
+  const dot = document.querySelector<HTMLElement>('[data-cursor-dot]');
+  const ring = document.querySelector<HTMLElement>('[data-cursor-ring]');
+  const label = document.querySelector<HTMLElement>('[data-cursor-label]');
+
+  const fine = window.matchMedia('(pointer: fine) and (hover: hover)').matches;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (cursor && dot && ring && label && fine && !reduced) {
+    const qDotX = gsap.quickTo(dot, 'x', { duration: 0.1, ease: 'power3.out' });
+    const qDotY = gsap.quickTo(dot, 'y', { duration: 0.1, ease: 'power3.out' });
+    const qRingX = gsap.quickTo(ring, 'x', { duration: 0.28, ease: 'power3.out' });
+    const qRingY = gsap.quickTo(ring, 'y', { duration: 0.28, ease: 'power3.out' });
+
+    let isActive = false;
+    let lastLabel = '';
+
+    const setZoneLabel = (text: string) => {
+      if (text === lastLabel) return;
+      lastLabel = text;
+      label.textContent = text;
+      cursor.classList.toggle('has-label', Boolean(text));
+    };
+
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!isActive) {
+          isActive = true;
+          cursor.classList.add('is-active');
+        }
+        qDotX(e.clientX);
+        qDotY(e.clientY);
+        qRingX(e.clientX);
+        qRingY(e.clientY);
+
+        const target = e.target as HTMLElement | null;
+        if (!target) return setZoneLabel('');
+        if (target.closest('[data-phone-slot]')) {
+          setZoneLabel('ORBIT');
+        } else if (target.closest('[data-canvas-stage]') && !target.closest('button, a')) {
+          setZoneLabel('DRAW');
+        } else if (target.closest('[data-vault-strip]')) {
+          setZoneLabel('DRAG');
+        } else if (target.closest('[data-shape-btn]')) {
+          setZoneLabel('MORPH');
+        } else {
+          setZoneLabel('');
+        }
+      },
+      { passive: true }
+    );
+
+    document.addEventListener('mouseleave', () => {
+      isActive = false;
+      cursor.classList.remove('is-active');
+      setZoneLabel('');
+    });
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        setZoneLabel('');
+      },
+      { passive: true }
+    );
+  }
+</script>

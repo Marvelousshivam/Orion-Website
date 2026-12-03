@@ -1,6 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import GrainOverlay from '../components/GrainOverlay.astro';
 import IntroCurtain from '../components/IntroCurtain.astro';
+import FluidInk from '../components/FluidInk.astro';
+import UnifiedPhoneStage from '../components/UnifiedPhoneStage.astro';
+import FestiveEnvironment from '../components/FestiveEnvironment.astro';
+import InkCursor from '../components/InkCursor.astro';
+import ChapterRail from '../components/ChapterRail.astro';
 import Nav from '../components/Nav.astro';
 import Hero from '../scenes/01-hero.astro';
 import Transitions from '../scenes/03-transitions.astro';
@@ -13,9 +19,15 @@ import Footer from '../components/Footer.astro';
 ---
 
 <BaseLayout>
+  <FluidInk />
+  <UnifiedPhoneStage />
+  <FestiveEnvironment />
+  <GrainOverlay />
   <IntroCurtain />
+  <InkCursor />
+  <ChapterRail />
   <Nav />
-  <main>
+  <main class="page-main">
     <Hero />
     <Transitions />
     <Shape />
@@ -26,3 +38,16 @@ import Footer from '../components/Footer.astro';
   </main>
   <Footer />
 </BaseLayout>
+
+<style>
+  .page-main {
+    position: relative;
+    z-index: 1;
+  }
+</style>
+
+<script>
+  import { initChoreography } from '../scripts/choreography';
+
+  initChoreography();
+</script>

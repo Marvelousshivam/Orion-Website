@@ -1,30 +1,79 @@
 ---
+import OrionMark from './OrionMark.astro';
 ---
 
 <div class="intro-curtain" data-intro aria-hidden="true">
-  <div class="intro-inner">
-    <svg class="intro-svg" width="88" height="88" viewBox="0 0 40 40" fill="none">
-      <path
-        class="intro-ring"
-        d="M 20 5 C 31 5, 35 9, 35 20 C 35 31, 31 35, 20 35 C 9 35, 5 31, 5 20 C 5 9, 9 5, 20 5 Z"
-        stroke="var(--text)"
-        stroke-width="3.6"
-        stroke-linecap="round"
-      />
-      <line
-        class="intro-slash"
-        x1="9"
-        y1="31"
-        x2="31"
-        y2="9"
-        stroke="var(--accent)"
-        stroke-width="3.6"
-        stroke-linecap="round"
-      />
-    </svg>
-    <button type="button" class="intro-skip t-mono" data-intro-skip>
-      Skip
-    </button>
+  <!-- Opposing diagonal blades matching exact slash geometry (61.5%,0 -> 38.5%,100) -->
+  <div class="curtain-blade blade-a" data-blade-a></div>
+  <div class="curtain-blade blade-b" data-blade-b></div>
+
+  <!-- Exact viewport-locked diagonal accent laser slash -->
+  <svg
+    class="loader-slash-svg"
+    viewBox="0 0 100 100"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <line
+      class="loader-slash-line"
+      x1="61.5"
+      y1="-2"
+      x2="38.5"
+      y2="102"
+      stroke="var(--accent)"
+      stroke-width="3"
+      vector-effect="non-scaling-stroke"
+    />
+  </svg>
+
+  <!-- Full-viewport architectural HUD & Kinetic Centerpiece -->
+  <div class="intro-stage" data-loader-stage>
+    <!-- Giant editorial background counter -->
+    <div class="loader-mega-pct t-display" data-loader-mega-pct>00</div>
+
+    <!-- Top corner headers -->
+    <div class="hud-corner hud-tl t-mono">
+      <span class="hud-dot"></span>
+      <span>ORION // LAUNCHER</span>
+    </div>
+    <div class="hud-corner hud-tr t-mono">
+      <span>ANDROID · SCRIBE ENGINE</span>
+    </div>
+
+    <!-- Interactive Centerpiece Logo Sculpture -->
+    <div class="loader-center" data-loader-tilt>
+      <div class="loader-halo" aria-hidden="true"></div>
+      <div class="loader-halo-dashed" aria-hidden="true"></div>
+      <div class="loader-shockwave" aria-hidden="true"></div>
+
+      <div class="loader-emblem-stack">
+        <!-- Base blueprint wireframe outlines -->
+        <OrionMark size={132} outline={true} idPrefix="loader-wire" class="loader-logo loader-wire" />
+        <!-- Liquid solid fill rising upward proportional to real load progress -->
+        <div class="loader-fill-clip">
+          <OrionMark size={132} idPrefix="loader-solid" class="loader-logo loader-solid" />
+        </div>
+      </div>
+
+      <div class="loader-telemetry t-mono">
+        <span class="loader-status" data-loader-status>HYDRATING TYPOGRAPHY</span>
+        <span class="loader-pct" data-loader-pct>00%</span>
+      </div>
+    </div>
+
+    <!-- Bottom corner subsystem status pills & Skip -->
+    <div class="hud-corner hud-bl t-mono" aria-label="Asset readiness telemetry">
+      <span class="asset-pill" data-asset-pill="fonts">FONTS</span>
+      <span class="asset-pill" data-asset-pill="shots">SHOTS</span>
+      <span class="asset-pill" data-asset-pill="video">VIDEO</span>
+      <span class="asset-pill" data-asset-pill="webgl">3D OPTICS</span>
+    </div>
+
+    <div class="hud-corner hud-br">
+      <button type="button" class="intro-skip t-mono" data-intro-skip>
+        SKIP [ESC]
+      </button>
+    </div>
   </div>
 </div>
 
@@ -33,39 +82,313 @@
     position: fixed;
     inset: 0;
     z-index: 100;
-    background: var(--bg);
-    display: grid;
-    place-items: center;
-    opacity: 1;
-    transition: opacity 280ms var(--ease-out-expo), visibility 280ms;
+    pointer-events: auto;
+    overflow: hidden;
+  }
+
+  .intro-curtain.is-splitting {
+    pointer-events: none;
   }
 
   .intro-curtain.is-done {
-    opacity: 0;
     visibility: hidden;
     pointer-events: none;
   }
 
-  .intro-inner {
+  .curtain-blade {
+    position: absolute;
+    inset: -3%;
+    background: var(--bg);
+    will-change: transform, opacity;
+    transition:
+      transform 840ms cubic-bezier(0.77, 0, 0.175, 1),
+      opacity 320ms ease 540ms;
+  }
+
+  .blade-a {
+    clip-path: polygon(0 0, 62% 0, 39% 100%, 0 100%);
+  }
+
+  .blade-b {
+    clip-path: polygon(61.5% 0, 100% 0, 100% 100%, 38.5% 100%);
+  }
+
+  .intro-curtain.is-splitting .blade-a {
+    transform: translate3d(-104%, -12%, 0);
+  }
+
+  .intro-curtain.is-splitting .blade-b {
+    transform: translate3d(104%, 12%, 0);
+  }
+
+  .intro-curtain.is-done .curtain-blade {
+    opacity: 0;
+  }
+
+  /* Viewport diagonal laser slash beam */
+  .loader-slash-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+
+  .loader-slash-line {
+    stroke-dasharray: 150;
+    stroke-dashoffset: 150;
+    filter: drop-shadow(0 0 8px var(--accent));
+    transition: stroke-dashoffset 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .intro-curtain.is-slashing .loader-slash-svg {
+    opacity: 1;
+  }
+
+  .intro-curtain.is-slashing .loader-slash-line {
+    stroke-dashoffset: 0;
+  }
+
+  .intro-curtain.is-splitting .loader-slash-svg {
+    opacity: 0;
+  }
+
+  .intro-stage {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    padding: clamp(20px, 4vw, 44px);
+    transition: opacity 260ms var(--ease-out-expo), transform 380ms var(--ease-out-expo);
+  }
+
+  .intro-curtain.is-splitting .intro-stage {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+
+  .loader-mega-pct {
+    position: absolute;
+    left: clamp(20px, 4vw, 48px);
+    bottom: clamp(56px, 9vh, 96px);
+    font-size: clamp(110px, 24vw, 280px);
+    line-height: 0.78;
+    letter-spacing: -0.04em;
+    color: var(--text);
+    opacity: 0.055;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .hud-corner {
+    position: absolute;
+    z-index: 4;
+    font-size: 11px;
+    color: var(--text-mute);
+    letter-spacing: 0.09em;
+  }
+
+  .hud-tl {
+    top: clamp(20px, 4vw, 40px);
+    left: clamp(20px, 4vw, 44px);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+  }
+
+  .hud-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--accent);
+    animation: pulseDot 1.4s ease-in-out infinite;
+  }
+
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.4); opacity: 0.55; }
+  }
+
+  .hud-tr {
+    top: clamp(20px, 4vw, 40px);
+    right: clamp(20px, 4vw, 44px);
+  }
+
+  .hud-bl {
+    bottom: clamp(20px, 4vw, 38px);
+    left: clamp(20px, 4vw, 44px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hud-br {
+    bottom: clamp(16px, 3.5vw, 32px);
+    right: clamp(20px, 4vw, 44px);
+  }
+
+  .asset-pill {
+    padding: 5px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    color: var(--text-mute);
+    font-size: 10px;
+    transition:
+      border-color 220ms ease,
+      color 220ms ease,
+      background-color 220ms ease;
+  }
+
+  .asset-pill.is-ready {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  /* Kinetic Centerpiece Sculpture */
+  .loader-center {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 24px;
+    gap: 28px;
+    transform-style: preserve-3d;
+    transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 200ms ease-out;
   }
 
-  .intro-ring {
-    stroke-dasharray: 120;
-    stroke-dashoffset: 120;
-    animation: intro-draw-ring 650ms var(--ease-out-expo) forwards;
+  .loader-halo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 196px;
+    height: 196px;
+    margin-top: -116px;
+    margin-left: -98px;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    animation: haloMorph 4.4s ease-in-out infinite;
+    pointer-events: none;
   }
 
-  .intro-slash {
-    stroke-dasharray: 40;
-    stroke-dashoffset: 40;
-    transform-origin: center;
-    animation:
-      intro-draw-slash 350ms var(--ease-out-expo) 420ms forwards,
-      intro-pop 420ms var(--spring-default) 740ms forwards;
+  .loader-halo-dashed {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 224px;
+    height: 224px;
+    margin-top: -130px;
+    margin-left: -112px;
+    border-radius: 50%;
+    border: 1px dashed var(--hairline);
+    animation: haloSpin 14s linear infinite;
+    pointer-events: none;
+  }
+
+  .loader-shockwave {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 148px;
+    height: 148px;
+    margin-top: -92px;
+    margin-left: -74px;
+    border-radius: 40px;
+    border: 2px solid var(--accent);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .intro-curtain.is-locked .loader-shockwave {
+    animation: emblemShockwave 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes haloMorph {
+    0%   { border-radius: 50%; transform: rotate(0deg) scale(1); }
+    25%  { border-radius: 34%; transform: rotate(45deg) scale(1.04); }
+    50%  { border-radius: 50% 50% 50% 10%; transform: rotate(90deg) scale(0.97); }
+    75%  { border-radius: 24%; transform: rotate(135deg) scale(1.03); }
+    100% { border-radius: 50%; transform: rotate(180deg) scale(1); }
+  }
+
+  @keyframes haloSpin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes emblemShockwave {
+    0%   { transform: scale(0.86); opacity: 0.95; }
+    100% { transform: scale(1.95); opacity: 0; }
+  }
+
+  .loader-emblem-stack {
+    position: relative;
+    width: 132px;
+    height: 132px;
+    display: grid;
+    place-items: center;
+    color: var(--text);
+  }
+
+  .loader-wire {
+    opacity: 0.34;
+    color: var(--text);
+  }
+
+  .loader-fill-clip {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    clip-path: inset(calc((1 - var(--load-p, 0)) * 100%) 0 0 0);
+  }
+
+  /* Two Orion halves glide along the diagonal slash axis into magnetic lock */
+  .loader-logo :global(.orion-half-a) {
+    transform: translate(
+      calc((1 - var(--load-p, 0)) * -15px),
+      calc((1 - var(--load-p, 0)) * -6px)
+    );
+  }
+
+  .loader-logo :global(.orion-half-b) {
+    transform: translate(
+      calc((1 - var(--load-p, 0)) * 15px),
+      calc((1 - var(--load-p, 0)) * 6px)
+    );
+    transition: color 240ms ease;
+  }
+
+  .intro-curtain.is-locked .loader-solid :global(.orion-half-b) {
+    color: var(--accent);
+  }
+
+  .intro-curtain.is-locked .loader-emblem-stack {
+    animation: emblemSnap 380ms var(--spring-fast) both;
+  }
+
+  @keyframes emblemSnap {
+    0%   { transform: scale(1); }
+    45%  { transform: scale(1.13); }
+    100% { transform: scale(1); }
+  }
+
+  .loader-telemetry {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  .loader-pct {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
   }
 
   .intro-skip {
@@ -74,69 +397,216 @@
     border-radius: var(--r-pill);
     border: 1px solid var(--hairline);
     min-height: 40px;
+    font-size: 11px;
     transition: color var(--fx-fast), border-color var(--fx-fast);
   }
 
   .intro-skip:hover {
     color: var(--text);
+    border-color: var(--text-mute);
   }
 
-  @keyframes intro-draw-ring {
-    to { stroke-dashoffset: 0; }
-  }
-
-  @keyframes intro-draw-slash {
-    to { stroke-dashoffset: 0; }
-  }
-
-  @keyframes intro-pop {
-    0% { transform: scale(1); }
-    45% { transform: scale(1.12); }
-    100% { transform: scale(1); }
+  @media (max-width: 640px) {
+    .hud-tr {
+      display: none;
+    }
+    .hud-bl {
+      left: 16px;
+      right: 16px;
+      bottom: 84px;
+      justify-content: center;
+      gap: 6px;
+    }
+    .hud-br {
+      left: 16px;
+      right: 16px;
+      bottom: 24px;
+      display: flex;
+      justify-content: center;
+    }
+    .loader-mega-pct {
+      bottom: 132px;
+      font-size: clamp(92px, 24vw, 150px);
+    }
+    .loader-halo {
+      width: 172px;
+      height: 172px;
+      margin-top: -104px;
+      margin-left: -86px;
+    }
+    .loader-halo-dashed {
+      width: 196px;
+      height: 196px;
+      margin-top: -116px;
+      margin-left: -98px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .intro-curtain {
-      display: none;
+      display: none !important;
     }
   }
 </style>
 
 <script>
+  import { preloadDrawerShots } from '../scripts/assetCache';
+
   const curtain = document.querySelector<HTMLElement>('[data-intro]');
   const skipBtn = document.querySelector<HTMLButtonElement>('[data-intro-skip]');
+  const pctEl = document.querySelector<HTMLElement>('[data-loader-pct]');
+  const megaPctEl = document.querySelector<HTMLElement>('[data-loader-mega-pct]');
+  const statusEl = document.querySelector<HTMLElement>('[data-loader-status]');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function dismiss() {
-    if (!curtain || curtain.classList.contains('is-done')) return;
-    curtain.classList.add('is-done');
-    try {
-      sessionStorage.setItem('orion-intro-seen', '1');
-    } catch {}
+  function fireDone() {
     window.dispatchEvent(new CustomEvent('orion:intro-done'));
   }
 
   if (curtain) {
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem('orion-intro-seen') === '1';
-    } catch {}
-
-    if (seen || reduced) {
+    if (reduced) {
       curtain.classList.add('is-done');
       curtain.style.display = 'none';
-      window.dispatchEvent(new CustomEvent('orion:intro-done'));
+      fireDone();
     } else {
-      const timer = window.setTimeout(dismiss, 1150);
-      const quickDismiss = () => {
-        window.clearTimeout(timer);
-        dismiss();
+      const startTime = performance.now();
+      const minShowcaseMs = 1100;
+
+      let currentPct = 0;
+      let targetPct = 12;
+      let dismissed = false;
+      let locked = false;
+      let raf = 0;
+      let maxTimer = 0;
+
+      // Subtle pointer parallax while loader is visible
+      const onPointerMove = (e: PointerEvent) => {
+        if (dismissed) return;
+        const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+        curtain.style.setProperty('--tilt-y', `${(nx * 10).toFixed(2)}deg`);
+        curtain.style.setProperty('--tilt-x', `${(-ny * 8).toFixed(2)}deg`);
       };
-      skipBtn?.addEventListener('click', quickDismiss);
-      curtain.addEventListener('click', quickDismiss);
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' || e.key === ' ') quickDismiss();
-      }, { once: true });
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+
+      function getStatusForPct(p: number): string {
+        if (p < 30) return 'HYDRATING TYPOGRAPHY';
+        if (p < 60) return 'DECODING SCREENS';
+        if (p < 90) return 'COMPILING 3D OPTICS';
+        if (p < 100) return 'CALIBRATING SCRIBE';
+        return 'LAUNCH READY';
+      }
+
+      function renderProgress() {
+        const elapsed = performance.now() - startTime;
+        const minAllowedPct = Math.min(99, (elapsed / minShowcaseMs) * 100);
+        const gatedTarget = targetPct >= 100 && elapsed >= minShowcaseMs ? 100 : Math.min(targetPct, minAllowedPct);
+
+        currentPct += (gatedTarget - currentPct) * 0.14;
+        if (targetPct >= 100 && elapsed >= minShowcaseMs && currentPct > 98.8) {
+          currentPct = 100;
+        }
+
+        const norm = Math.min(1, Math.max(0, currentPct / 100));
+        const rounded = Math.round(currentPct);
+        const pad = String(rounded).padStart(2, '0');
+
+        curtain!.style.setProperty('--load-p', norm.toFixed(3));
+        if (pctEl) pctEl.textContent = `${pad}%`;
+        if (megaPctEl) megaPctEl.textContent = pad;
+        if (statusEl) statusEl.textContent = getStatusForPct(rounded);
+
+        if (currentPct < 100) {
+          raf = requestAnimationFrame(renderProgress);
+        } else if (!locked) {
+          locked = true;
+          curtain!.classList.add('is-locked');
+          // Shoot diagonal laser slash across screen, then tear blades open
+          window.setTimeout(() => {
+            curtain!.classList.add('is-slashing');
+            window.setTimeout(splitOpen, 230);
+          }, 220);
+        }
+      }
+
+      function splitOpen() {
+        if (dismissed) return;
+        dismissed = true;
+        cancelAnimationFrame(raf);
+        window.clearTimeout(maxTimer);
+        window.removeEventListener('pointermove', onPointerMove);
+        curtain!.classList.add('is-splitting');
+        fireDone();
+        window.setTimeout(() => {
+          curtain!.classList.add('is-done');
+        }, 860);
+      }
+
+      function quickSkip() {
+        targetPct = 100;
+        currentPct = 100;
+        curtain!.style.setProperty('--load-p', '1');
+        if (pctEl) pctEl.textContent = '100%';
+        if (megaPctEl) megaPctEl.textContent = '100';
+        if (statusEl) statusEl.textContent = 'LAUNCH READY';
+        curtain!.classList.add('is-locked', 'is-slashing');
+        splitOpen();
+      }
+
+      raf = requestAnimationFrame(renderProgress);
+
+      skipBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        quickSkip();
+      });
+
+      window.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'Escape' && !dismissed) quickSkip();
+        },
+        { once: true }
+      );
+
+      let completed = 0;
+      const total = 4;
+      const markReady = (key: string) => {
+        document.querySelector(`[data-asset-pill="${key}"]`)?.classList.add('is-ready');
+        completed++;
+        targetPct = Math.max(targetPct, Math.round((completed / total) * 100));
+      };
+
+      // 1. Fonts
+      (document.fonts?.ready || Promise.resolve()).finally(() => markReady('fonts'));
+
+      // 2. Drawer WebPs (shared singleton decoder cache)
+      preloadDrawerShots().finally(() => markReady('shots'));
+
+      // 3. First Hero Video frame
+      const heroVid = document.querySelector<HTMLVideoElement>('[data-hero-video]');
+      new Promise<void>((res) => {
+        if (!heroVid || heroVid.readyState >= 2) return res();
+        const done = () => res();
+        heroVid.addEventListener('loadeddata', done, { once: true });
+        heroVid.addEventListener('canplay', done, { once: true });
+        heroVid.addEventListener('error', done, { once: true });
+        window.setTimeout(done, 2400);
+      }).finally(() => markReady('video'));
+
+      // 4. Three.js 3D Phone Stage
+      new Promise<void>((res) => {
+        if ((window as unknown as { __orionHero3DReady?: boolean }).__orionHero3DReady) return res();
+        window.addEventListener('orion:hero3d-ready', () => res(), { once: true });
+        window.setTimeout(res, 2600);
+      }).finally(() => markReady('webgl'));
+
+      // Hard safety fallback
+      maxTimer = window.setTimeout(() => {
+        targetPct = 100;
+        ['fonts', 'shots', 'video', 'webgl'].forEach((k) =>
+          document.querySelector(`[data-asset-pill="${k}"]`)?.classList.add('is-ready')
+        );
+      }, 3400);
     }
   }
 </script>

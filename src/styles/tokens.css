@@ -211,10 +211,18 @@
 [data-skin="velvet"]:not([data-accent]) {
   --accent: #C21E3A;
   --accent-ink: #F2EFE8;
+  --festive-gold: #F3D38C;
+  --festive-frost: rgba(216, 232, 248, 0.14);
+  --snow-fill: #F7FAFF;
+  --snow-edge: rgba(180, 206, 235, 0.45);
 }
 [data-theme="light"][data-skin="velvet"]:not([data-accent]) {
   --accent: #A8152F;
   --accent-ink: #F2EFE8;
+  --festive-gold: #C48A1E;
+  --festive-frost: rgba(160, 192, 224, 0.18);
+  --snow-fill: #FFFFFF;
+  --snow-edge: rgba(145, 174, 205, 0.58);
 }
 
 /* --------------------------------------------------------------------------

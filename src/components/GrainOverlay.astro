@@ -1,0 +1,55 @@
+---
+---
+
+<div class="grain-overlay" data-grain-overlay aria-hidden="true"></div>
+
+<style>
+  .grain-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.038;
+    mix-blend-mode: overlay;
+    background-repeat: repeat;
+    background-size: 96px 96px;
+  }
+
+  :global([data-theme='light']) .grain-overlay {
+    opacity: 0.045;
+    mix-blend-mode: multiply;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .grain-overlay {
+      opacity: 0.024;
+    }
+  }
+</style>
+
+<script>
+  // Generate a 96x96 seamless monochrome noise PNG tile once instead of running a fullscreen SVG feTurbulence filter.
+  const el = document.querySelector<HTMLElement>('[data-grain-overlay]');
+  if (el) {
+    const size = 96;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const img = ctx.createImageData(size, size);
+      const data = img.data;
+      let seed = 0x51a7f3;
+      for (let i = 0; i < data.length; i += 4) {
+        seed = (seed * 1664525 + 1013904223) | 0;
+        const v = (seed >>> 24) & 255;
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+        data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      el.style.backgroundImage = `url(${c.toDataURL('image/png')})`;
+    }
+  }
+</script>

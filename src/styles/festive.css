@@ -1,0 +1,122 @@
+/* ==========================================================================
+   Orion Festive Environment ("Midnight Velvet" & "Alpine Parchment")
+   Scoped strictly to html[data-skin="velvet"]:not([data-accent])
+   ========================================================================== */
+
+html[data-skin="velvet"]:not([data-accent]) body {
+  background-image:
+    radial-gradient(ellipse 90% 40% at 50% 0%, rgba(194, 30, 58, 0.08), transparent 65%),
+    radial-gradient(ellipse 75% 40% at 80% 100%, rgba(243, 211, 140, 0.05), transparent 60%);
+}
+
+html[data-theme="light"][data-skin="velvet"]:not([data-accent]) body {
+  background-image:
+    radial-gradient(ellipse 90% 40% at 50% 0%, rgba(168, 21, 47, 0.06), transparent 65%),
+    radial-gradient(ellipse 70% 45% at 20% 20%, rgba(168, 204, 236, 0.16), transparent 60%);
+}
+
+/* Snow caps perched on primary CTA pills, Play CTA, Nav CTA, Export button */
+html[data-skin="velvet"]:not([data-accent]) .btn-primary,
+html[data-skin="velvet"]:not([data-accent]) .nav-get,
+html[data-skin="velvet"]:not([data-accent]) .btn-quiet {
+  position: relative;
+  overflow: visible;
+}
+
+html[data-skin="velvet"]:not([data-accent]) .btn-primary::before,
+html[data-skin="velvet"]:not([data-accent]) .nav-get::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: -7px;
+  height: 15px;
+  pointer-events: none;
+  z-index: 4;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 26' preserveAspectRatio='none'%3E%3Cpath d='M4 17 C10 5, 28 3, 44 10 C56 15, 72 2, 96 6 C112 9, 128 2, 152 7 C170 11, 196 3, 214 14 C218 17, 214 23, 206 20 C194 15, 180 24, 166 19 C152 14, 134 25, 118 18 C100 12, 82 24, 66 18 C52 13, 32 24, 18 19 C10 16, 2 22, 4 17 Z' fill='%23F7FAFF' stroke='%239FBBD8' stroke-width='1.1'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28));
+  transform-origin: center bottom;
+  transition: transform 280ms var(--spring-fast);
+}
+
+html[data-skin="velvet"]:not([data-accent]) .btn-primary:hover::before,
+html[data-skin="velvet"]:not([data-accent]) .nav-get:hover::before {
+  transform: translateY(-1.5px) scaleX(1.03);
+}
+
+html[data-skin="velvet"]:not([data-accent]) .btn-primary:active::before,
+html[data-skin="velvet"]:not([data-accent]) .nav-get:active::before {
+  transform: translateY(1px) scaleY(0.84);
+}
+
+/* Lighter frost rim dusting on secondary pills, chips & cards */
+html[data-skin="velvet"]:not([data-accent]) .btn-quiet,
+html[data-skin="velvet"]:not([data-accent]) .gesture-chip,
+html[data-skin="velvet"]:not([data-accent]) .clock-card,
+html[data-skin="velvet"]:not([data-accent]) .vault-unified,
+html[data-skin="velvet"]:not([data-accent]) .yours-strip,
+html[data-skin="velvet"]:not([data-accent]) .shape-picker {
+  box-shadow:
+    inset 0 2px 0 0 rgba(244, 250, 255, 0.34),
+    inset 0 1px 12px var(--festive-frost);
+}
+
+html[data-theme="light"][data-skin="velvet"]:not([data-accent]) .btn-quiet,
+html[data-theme="light"][data-skin="velvet"]:not([data-accent]) .gesture-chip,
+html[data-theme="light"][data-skin="velvet"]:not([data-accent]) .clock-card,
+html[data-theme="light"][data-skin="velvet"]:not([data-accent]) .vault-unified,
+html[data-theme="light"][data-skin="velvet"]:not([data-accent]) .yours-strip,
+html[data-theme="light"][data-skin="velvet"]:not([data-accent]) .shape-picker {
+  box-shadow:
+    inset 0 2.5px 0 0 rgba(255, 255, 255, 0.92),
+    0 2px 10px -4px rgba(105, 135, 165, 0.16);
+}
+
+/* Corner snow drift cap on Clock cards & Vault console */
+html[data-skin="velvet"]:not([data-accent]) .vault-unified,
+html[data-skin="velvet"]:not([data-accent]) .yours-strip {
+  position: relative;
+}
+
+html[data-skin="velvet"]:not([data-accent]) .vault-unified::after,
+html[data-skin="velvet"]:not([data-accent]) .yours-strip::after {
+  content: '';
+  position: absolute;
+  left: 24px;
+  top: -8px;
+  width: min(240px, 46%);
+  height: 15px;
+  pointer-events: none;
+  z-index: 4;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 24' preserveAspectRatio='none'%3E%3Cpath d='M3 16 C18 4, 52 5, 76 11 C102 17, 134 2, 168 8 C194 13, 218 5, 236 14 C238 17, 230 22, 216 19 C190 13, 158 23, 126 17 C96 11, 56 22, 28 17 C14 14, 5 20, 3 16 Z' fill='%23F7FAFF' stroke='%239FBBD8' stroke-width='1.1'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.22));
+}
+
+/* Festive Footer frost crest along the top border & ORION snow sheen */
+html[data-skin="velvet"]:not([data-accent]) .site-footer {
+  border-top-color: color-mix(in srgb, var(--festive-gold) 32%, var(--hairline));
+  background-image: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(194, 30, 58, 0.12), transparent 68%);
+}
+
+html[data-skin="velvet"]:not([data-accent]) .footer-wordmark {
+  background: linear-gradient(
+    to bottom,
+    #ffffff 0%,
+    #f2efe8 42%,
+    color-mix(in srgb, var(--accent) 45%, #f2efe8) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="velvet"]:not([data-accent]) .btn-primary::before,
+  html[data-skin="velvet"]:not([data-accent]) .nav-get::before {
+    transition: none;
+  }
+}

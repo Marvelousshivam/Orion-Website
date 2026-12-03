@@ -1,53 +1,59 @@
 ---
-import FluidInk from '../components/FluidInk.astro';
-
 const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=download';
 
 const faqs = [
   {
     q: 'Who makes Orion?',
-    a: 'GxDevs, an independent Android developer.',
+    a: 'GxDevs, an independent Android developer crafting tactile utilities focused on speed and restraint.',
   },
   {
     q: 'Is Orion free?',
-    a: 'Free on Google Play, with optional Prime features.',
+    a: 'Core Orion is free on Google Play with zero ads. Optional Prime features unlock additional customization packs.',
   },
   {
     q: 'Why does App Lock ask for the Accessibility Service?',
-    a: 'Android requires it to detect when a locked app opens; Orion never reads screen content.',
+    a: 'Android requires it to detect when a locked package opens so Orion can throw the vault screen instantly. Orion never reads screen content or keystrokes.',
   },
   {
     q: 'Do I need an account, or does it sync to a server?',
-    a: 'No account needed. Layouts, hidden apps, and gestures stay on your device.',
+    a: 'No account needed. Layouts, hidden apps, clocks, and Scribe gestures stay offline on your device.',
   },
   {
     q: 'Will my existing icon packs work?',
-    a: 'Yes — Nova, AOSP, and ADW icon packs work alongside built-in monochrome icons and 5 shapes.',
+    a: 'Yes — standard Nova, AOSP, and ADW icon packs work alongside Orion’s built-in monochrome icons and 5 live shapes.',
   },
   {
     q: 'How do I back up or move my setup?',
-    a: 'Export everything — grids, clocks, and Scribe gestures — into a single .orion file.',
+    a: 'Export your entire setup — grids, clock styles, accent palette, and Scribe bindings — into one portable .orion JSON file.',
   },
 ];
 ---
 
 <section class="get-scene" id="get" aria-label="Download Orion and FAQ">
-  <FluidInk />
-
   <div class="get-shell">
-    <div class="get-cta-block">
-      <div class="scene-kicker t-mono">08 / GET ORION · GOOGLE PLAY</div>
-
+    <!-- Centered editorial climax -->
+    <div class="get-climax">
       <h2 class="get-h2 t-display">
-        Make your phone<br /><span class="accent">yours.</span>
+        Make your phone
+        <span class="get-yours">
+          yours.
+          <svg class="get-scribe-underline" viewBox="0 0 220 22" fill="none" aria-hidden="true">
+            <path
+              data-get-stroke
+              d="M6 16 C 68 4, 148 5, 214 13"
+              stroke="currentColor"
+              stroke-width="4.5"
+              stroke-linecap="round"
+            />
+          </svg>
+        </span>
       </h2>
-
       <p class="get-lead">
-        Free on Google Play. Scribe gestures, 8 page transitions, grids up to 12×12, and one <code class="mono-inline">.orion</code> file for your whole setup.
+        Free on Google Play. Scribe gestures, 8 transitions, grids up to 12×12, and one <code class="mono-inline">.orion</code> file for your whole setup.
       </p>
 
       <div class="get-actions">
-        <a href={playUrl} target="_blank" rel="noopener noreferrer" class="btn-primary get-play-btn">
+        <a href={playUrl} target="_blank" rel="noopener noreferrer" class="btn-primary get-play-btn" data-magnetic>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M3.6 2.3L13.9 12 3.6 21.7c-.4-.4-.6-1-.6-1.7V4c0-.7.2-1.3.6-1.7zm11.4 10.8l2.9 2.7-11.2 6.4 8.3-9.1zm4-2.2l2.1 1.2c.8.5.8 1.3 0 1.8l-2.1 1.2-3.1-2.9 3.1-1.3zM6.7 1.8l11.2 6.4-2.9 2.7-8.3-9.1z" />
           </svg>
@@ -55,37 +61,95 @@ const faqs = [
         </a>
 
         <a
-          href="https://www.reddit.com/r/OrionLauncher/"
+          href="https://www.reddit.com/r/OrionLauncherApp/"
           target="_blank"
           rel="noopener noreferrer"
           class="btn-quiet"
         >
-          Join r/OrionLauncher
+          Join r/OrionLauncherApp
+        </a>
+
+        <a
+          href="https://t.me/GxDevs"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-quiet"
+        >
+          Telegram
         </a>
       </div>
-
-      <p class="get-meta t-mono">
-        <span>Android Launcher</span>
-        <span>Built by GxDevs</span>
-        <span>No account required</span>
-      </p>
     </div>
 
-    <div class="faq-block" aria-label="Frequently asked questions">
-      <div class="faq-head t-mono">QUESTIONS · STRAIGHT ANSWERS</div>
+    <!-- Editorial 2-column FAQ architecture -->
+    <div class="faq-block" id="faq" aria-label="Frequently asked questions">
+      <div class="faq-aside">
+        <div class="faq-kicker t-mono">QUESTIONS</div>
+        <h3 class="faq-intro-h3 t-display">Everything, answered.</h3>
+        <p class="faq-aside-lead">
+          No cloud lock-in, no clutter. Here’s how Orion handles privacy, icons, and setup portability.
+        </p>
 
-      <div class="faq-list">
+        <div class="faq-badges t-mono" aria-hidden="true">
+          <span>OFFLINE FIRST</span>
+          <span>NO ACCOUNT</span>
+          <span>.ORION BACKUP</span>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:14px;">
+          <a
+            href="https://www.reddit.com/r/OrionLauncherApp/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="faq-community t-mono"
+          >
+            r/OrionLauncherApp →
+          </a>
+          <a
+            href="https://t.me/GxDevs"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="faq-community t-mono"
+          >
+            Telegram →
+          </a>
+        </div>
+      </div>
+
+      <div class="faq-list" role="region" aria-label="FAQ items">
         {
-          faqs.map((item, i) => (
-            <details class="faq-row" open={i === 0}>
-              <summary class="faq-q">
-                <span class="faq-num t-mono">{String(i + 1).padStart(2, '0')}</span>
-                <span class="faq-title">{item.q}</span>
-                <span class="faq-plus" aria-hidden="true">+</span>
-              </summary>
-              <p class="faq-a">{item.a}</p>
-            </details>
-          ))
+          faqs.map((item, i) => {
+            const panelId = `faq-panel-${i}`;
+            const btnId = `faq-btn-${i}`;
+            return (
+              <div class:list={['faq-item', i === 0 && 'is-open']} data-faq-item>
+                <span class="faq-bar" aria-hidden="true"></span>
+                <button
+                  type="button"
+                  id={btnId}
+                  class="faq-trigger"
+                  aria-expanded={i === 0 ? 'true' : 'false'}
+                  aria-controls={panelId}
+                  data-faq-trigger
+                >
+                  <span class="faq-num t-mono">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="faq-title">{item.q}</span>
+                  <span class="faq-toggle" aria-hidden="true">
+                    <span class="faq-plus">+</span>
+                  </span>
+                </button>
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={btnId}
+                  class="faq-panel"
+                >
+                  <div class="faq-panel-inner">
+                    <p class="faq-a">{item.a}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })
         }
       </div>
     </div>
@@ -95,46 +159,55 @@ const faqs = [
 <style>
   .get-scene {
     position: relative;
-    padding: var(--section-py) 0;
-    background: var(--bg);
+    padding: clamp(96px, 10vw, 136px) 0 var(--section-py);
+    scroll-margin-top: 88px;
+    background: transparent;
     overflow: hidden;
   }
 
   .get-shell {
     position: relative;
     z-index: 2;
-    max-width: 1360px;
+    max-width: 1200px;
     margin: 0 auto;
     padding: 0 var(--gutter);
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: var(--space-12) var(--gutter);
-    align-items: start;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(64px, 8vw, 96px);
   }
 
-  .get-cta-block {
-    grid-column: 1 / 6;
-    min-width: 0;
-  }
-
-  .scene-kicker {
-    color: var(--text-mute);
-    margin-bottom: 16px;
+  .get-climax {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
 
   .get-h2 {
     margin: 0;
-    font-size: clamp(44px, 6.2vw, 84px);
+    font-size: clamp(44px, 7vw, 92px);
     color: var(--text);
   }
 
-  .get-h2 .accent {
+  .get-yours {
+    position: relative;
+    display: inline-block;
     color: var(--accent);
   }
 
+  .get-scribe-underline {
+    position: absolute;
+    left: -4%;
+    bottom: -0.06em;
+    width: 108%;
+    height: 0.24em;
+    color: var(--accent);
+    pointer-events: none;
+  }
+
   .get-lead {
-    margin: 22px 0 32px;
-    max-width: 38ch;
+    margin: 24px 0 32px;
+    max-width: 44ch;
     color: var(--text-dim);
   }
 
@@ -147,102 +220,267 @@ const faqs = [
   .get-actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 12px;
     align-items: center;
   }
 
-  .get-meta {
-    margin: 28px 0 0;
+  .get-play-btn {
+    white-space: nowrap;
+  }
+
+  /* 2-Column Editorial FAQ Architecture */
+  .faq-block {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(28px, 4vw, 56px);
+    align-items: start;
+    padding-top: 32px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .faq-aside {
+    grid-column: 1 / 5;
+    position: sticky;
+    top: 108px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .faq-kicker {
+    color: var(--accent);
+  }
+
+  .faq-intro-h3 {
+    margin: 0;
+    font-size: clamp(28px, 3.4vw, 44px);
+    color: var(--text);
+  }
+
+  .faq-aside-lead {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--text-dim);
+    max-width: 32ch;
+  }
+
+  .faq-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 14px;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .faq-badges span {
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    font-size: 10px;
     color: var(--text-mute);
   }
 
-  .get-meta span + span::before {
-    content: '·';
-    margin-right: 14px;
-    color: var(--hairline);
-  }
-
-  /* Plain disclosure FAQ rows */
-  .faq-block {
-    grid-column: 7 / 13;
-    min-width: 0;
-  }
-
-  .faq-head {
-    color: var(--text-mute);
-    padding-bottom: 14px;
+  .faq-community {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text);
+    padding-bottom: 2px;
     border-bottom: 1px solid var(--hairline);
+    transition: color var(--fx-fast), border-color var(--fx-fast);
+  }
+
+  .faq-community:hover {
+    color: var(--accent);
+    border-color: var(--accent);
   }
 
   .faq-list {
+    grid-column: 5 / 13;
+    border-top: 1px solid var(--hairline);
     display: flex;
     flex-direction: column;
   }
 
-  .faq-row {
+  .faq-item {
+    position: relative;
     border-bottom: 1px solid var(--hairline);
+    transition: background-color 220ms ease;
   }
 
-  .faq-q {
-    list-style: none;
-    min-height: 56px;
-    padding: 16px 0;
+  .faq-item:hover,
+  .faq-item.is-open {
+    background: color-mix(in srgb, var(--surface-1) 68%, transparent);
+  }
+
+  .faq-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transform-origin: center;
+    transition: transform 280ms var(--spring-fast);
+  }
+
+  .faq-item:hover .faq-bar,
+  .faq-item.is-open .faq-bar {
+    transform: scaleY(1);
+  }
+
+  .faq-trigger {
+    width: 100%;
+    text-align: left;
+    min-height: 64px;
+    padding: 18px 16px 18px 20px;
     display: grid;
-    grid-template-columns: 36px 1fr 24px;
+    grid-template-columns: 36px 1fr 34px;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     cursor: pointer;
-    user-select: none;
-  }
-
-  .faq-q::-webkit-details-marker {
-    display: none;
   }
 
   .faq-num {
     color: var(--accent);
+    font-size: 12px;
   }
 
   .faq-title {
     font-size: 17px;
     font-weight: 500;
     color: var(--text);
-    line-height: 1.35;
+    line-height: 1.38;
+  }
+
+  .faq-toggle {
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    border: 1px solid var(--hairline);
+    display: grid;
+    place-items: center;
+    transition: border-color var(--fx-fast), background-color var(--fx-fast);
   }
 
   .faq-plus {
     font-family: var(--font-mono);
-    font-size: 18px;
+    font-size: 17px;
+    line-height: 1;
     color: var(--text-mute);
-    text-align: right;
     transition: transform var(--spring-fast), color var(--fx-fast);
   }
 
-  .faq-row[open] .faq-plus {
+  .faq-item.is-open .faq-toggle {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .faq-item.is-open .faq-plus {
     transform: rotate(45deg);
-    color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .faq-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .faq-item.is-open .faq-panel {
+    grid-template-rows: 1fr;
+  }
+
+  .faq-panel-inner {
+    overflow: hidden;
   }
 
   .faq-a {
-    margin: 0 0 18px 48px;
+    margin: 0 20px 20px 70px;
     color: var(--text-dim);
-    font-size: 16px;
-    line-height: 1.5;
-    max-width: 52ch;
+    font-size: 15.5px;
+    line-height: 1.55;
+    max-width: 56ch;
   }
 
   @media (max-width: 959px) {
-    .get-shell {
+    .faq-block {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-12);
+      gap: 32px;
     }
 
-    .get-cta-block,
-    .faq-block {
+    .faq-aside {
       grid-column: 1;
+      position: static;
+    }
+
+    .faq-list {
+      grid-column: 1;
+    }
+
+    .faq-trigger {
+      padding: 16px 12px 16px 16px;
+    }
+
+    .faq-a {
+      margin: 0 16px 18px 52px;
     }
   }
 </style>
+
+<script>
+  import { gsap } from '../scripts/scroll';
+  import { playTickSfx } from '../scripts/soundfx';
+
+  const stroke = document.querySelector<SVGPathElement>('[data-get-stroke]');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (stroke && !reduced) {
+    const len = stroke.getTotalLength();
+    stroke.style.strokeDasharray = `${len}`;
+    stroke.style.strokeDashoffset = `${len}`;
+    gsap.to(stroke, {
+      strokeDashoffset: 0,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '#get',
+        start: 'top 76%',
+        end: 'top 38%',
+        scrub: 0.4,
+      },
+    });
+  }
+
+  const faqItems = Array.from(document.querySelectorAll<HTMLElement>('[data-faq-item]'));
+  const faqTriggers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-faq-trigger]'));
+
+  faqTriggers.forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      const parent = btn.closest<HTMLElement>('[data-faq-item]');
+      if (!parent) return;
+      const isOpen = parent.classList.contains('is-open');
+      playTickSfx(isOpen ? 420 : 620, 0.025);
+
+      faqItems.forEach((item) => {
+        item.classList.remove('is-open');
+        item.querySelector('[data-faq-trigger]')?.setAttribute('aria-expanded', 'false');
+      });
+
+      if (!isOpen) {
+        parent.classList.add('is-open');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        faqTriggers[(idx + 1) % faqTriggers.length]?.focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        faqTriggers[(idx - 1 + faqTriggers.length) % faqTriggers.length]?.focus();
+      }
+    });
+  });
+</script>

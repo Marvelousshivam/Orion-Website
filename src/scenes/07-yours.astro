@@ -1,58 +1,65 @@
 ---
-import FluidInk from '../components/FluidInk.astro';
-
 const wallpapers = [
   {
     id: 'orange',
     name: 'Ember Ink',
     hex: '#F56A36',
-    bg: 'radial-gradient(circle at 30% 30%, #F56A36 0%, #3E170B 52%, #0E0B0A 100%)',
+    tint: '#FFB899',
+    deep: '#240D07',
+    mid: '#5B1E0D',
   },
   {
     id: 'lime',
     name: 'Volt Moss',
     hex: '#C8F560',
-    bg: 'radial-gradient(circle at 70% 30%, #C8F560 0%, #24360E 54%, #0B0D09 100%)',
+    tint: '#E2FCA6',
+    deep: '#101809',
+    mid: '#2E4713',
   },
   {
     id: 'ice',
     name: 'Material Ice',
     hex: '#8FD3FF',
-    bg: 'radial-gradient(circle at 35% 65%, #8FD3FF 0%, #1C354D 54%, #090C10 100%)',
+    tint: '#C9EBFF',
+    deep: '#0A131C',
+    mid: '#1C3B57',
   },
   {
     id: 'orchid',
     name: 'Dusk Orchid',
     hex: '#D9A8FF',
-    bg: 'radial-gradient(circle at 65% 35%, #D9A8FF 0%, #2E1A42 54%, #0B090E 100%)',
+    tint: '#EED6FF',
+    deep: '#140B1C',
+    mid: '#391D54',
   },
   {
     id: 'amber',
     name: 'Solar Ochre',
     hex: '#FFC247',
-    bg: 'radial-gradient(circle at 40% 25%, #FFC247 0%, #442E0B 54%, #0D0B08 100%)',
+    tint: '#FFE1A3',
+    deep: '#191206',
+    mid: '#4D330B',
   },
 ];
 ---
 
 <section class="yours-scene" id="yours" data-yours-scene aria-label="Wallpaper theme and .orion backup">
-  <FluidInk />
-
   <div class="yours-shell">
-    <div class="yours-copy">
-      <div class="scene-kicker t-mono">07 / YOURS · LIVE THEME &amp; BACKUP</div>
-      <h2 class="scene-h2 t-display">
-        One file holds<br />your whole <span class="accent">setup.</span>
-      </h2>
+    <div class="yours-top">
+      <div class="yours-heading">
+        <div class="scene-kicker t-mono">MATERIAL YOU &amp; BACKUP</div>
+        <h2 class="scene-h2 t-display">One file holds your whole setup.</h2>
+      </div>
       <p class="scene-lead">
-        Pick a wallpaper and Orion shifts every surface, clock, and stroke to match. Export your grid, gestures, and clocks as a single <code class="mono-inline">.orion</code> file.
+        Pick a wallpaper and Orion re-themes every surface, clock, and stroke. Export your layout, shapes, and Scribe bindings as a single <code class="mono-inline">.orion</code> file.
       </p>
+    </div>
 
-      <!-- Wallpaper Picker -->
-      <div class="picker-block">
+    <div class="yours-strip frosted-panel">
+      <div class="picker-col">
         <div class="picker-head">
-          <span class="t-mono">PICK A WALLPAPER</span>
-          <span class="t-mono accent-readout" data-accent-readout>ORION ORANGE · #F56A36</span>
+          <span class="t-mono">WALLPAPER PALETTE</span>
+          <span class="t-mono accent-readout" data-accent-readout>EMBER INK · #F56A36</span>
         </div>
 
         <div class="wallpaper-row" role="radiogroup" aria-label="Wallpaper accent presets">
@@ -63,13 +70,21 @@ const wallpapers = [
                 role="radio"
                 aria-checked={i === 0 ? 'true' : 'false'}
                 class:list={['wp-thumb', i === 0 && 'is-selected']}
-                style={`background: ${wp.bg};`}
                 data-wp-accent={wp.id}
                 data-wp-name={wp.name}
                 data-wp-hex={wp.hex}
+                data-wp-tint={wp.tint}
+                data-wp-deep={wp.deep}
                 aria-label={`${wp.name} (${wp.hex})`}
                 title={wp.name}
               >
+                <svg class="wp-art" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect width="64" height="64" fill={wp.deep} />
+                  <path d="M0 44 C18 28, 38 56, 64 32 L64 64 L0 64 Z" fill={wp.mid} />
+                  <path d="M-4 54 C20 38, 44 58, 68 40 L68 68 L-4 68 Z" fill={wp.hex} fill-opacity="0.88" />
+                  <circle cx={18 + i * 7} cy={18 + (i % 2) * 8} r="14" fill={wp.hex} fill-opacity="0.72" />
+                  <circle cx={44 - i * 4} cy={14} r="7" fill={wp.tint} fill-opacity="0.65" />
+                </svg>
                 <span class="wp-check" aria-hidden="true">✓</span>
               </button>
             ))
@@ -77,40 +92,46 @@ const wallpapers = [
         </div>
       </div>
 
-      <p class="sr-only" data-yours-live aria-live="polite">
-        Active wallpaper accent: Ember Ink
-      </p>
-    </div>
-
-    <!-- Setup Share Card (inspired by Orion's Material You "My Setup" card) -->
-    <div class="yours-preview">
-      <div class="setup-card frosted-panel">
-        <div class="setup-top">
-          <span class="t-mono">MY SETUP · LIVE PREVIEW</span>
-          <span class="setup-badge t-mono">setup_dec.orion</span>
-        </div>
-
-        <div class="setup-grid">
-          <div class="setup-stat">
-            <span class="t-mono stat-k">ACCENT</span>
-            <strong class="stat-v" data-card-accent-name>Ember Ink</strong>
-          </div>
-          <div class="setup-stat">
-            <span class="t-mono stat-k">GRID</span>
-            <strong class="stat-v">4 × 4 · Squircle</strong>
-          </div>
-          <div class="setup-stat">
-            <span class="t-mono stat-k">BACKUP</span>
-            <strong class="stat-v">14.2 KB .orion</strong>
+      <div class="export-col">
+        <div class="mini-home" data-wp-preview aria-hidden="true">
+          <div class="mini-wp" data-mini-wp style="background: linear-gradient(155deg, #240D07 0%, #5B1E0D 52%, #F56A36 100%);"></div>
+          <div class="mini-clock t-display">09:06</div>
+          <div class="mini-tiles">
+            <span class="mini-tile"></span>
+            <span class="mini-tile"></span>
+            <span class="mini-tile"></span>
+            <span class="mini-tile is-acc"></span>
           </div>
         </div>
 
-        <div class="setup-bar">
-          <span class="setup-pill">Restore layout</span>
-          <span class="t-mono setup-note">Zero account needed</span>
+        <div class="export-meta">
+          <span class="t-mono export-label">ACTIVE PRESET</span>
+          <strong class="export-summary" data-export-summary>Ember Ink · 4 × 4 Squircle</strong>
+          <div class="palette-chips" aria-label="Extracted Material You palette">
+            <span class="palette-chip">
+              <span class="chip-swatch" data-swatch="accent" style="background: #F56A36;"></span>
+              <span class="t-mono" data-hex="accent">#F56A36</span>
+            </span>
+            <span class="palette-chip">
+              <span class="chip-swatch" data-swatch="tint" style="background: #FFB899;"></span>
+              <span class="t-mono" data-hex="tint">#FFB899</span>
+            </span>
+            <span class="palette-chip">
+              <span class="chip-swatch" data-swatch="deep" style="background: #240D07;"></span>
+              <span class="t-mono" data-hex="deep">#240D07</span>
+            </span>
+          </div>
         </div>
+
+        <button type="button" class="btn-primary export-btn" data-export-orion>
+          Download .orion
+        </button>
       </div>
     </div>
+
+    <p class="sr-only" data-yours-live aria-live="polite">
+      Active wallpaper accent: Ember Ink
+    </p>
   </div>
 </section>
 
@@ -118,7 +139,7 @@ const wallpapers = [
   .yours-scene {
     position: relative;
     padding: var(--section-py) 0;
-    background: var(--bg);
+    background: transparent;
     overflow: hidden;
   }
 
@@ -128,20 +149,26 @@ const wallpapers = [
     max-width: 1360px;
     margin: 0 auto;
     padding: 0 var(--gutter);
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: var(--gutter);
-    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
   }
 
-  .yours-copy {
-    grid-column: 1 / 7;
-    min-width: 0;
+  .yours-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .yours-heading {
+    max-width: 620px;
   }
 
   .scene-kicker {
     color: var(--text-mute);
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
 
   .scene-h2 {
@@ -150,12 +177,8 @@ const wallpapers = [
     color: var(--text);
   }
 
-  .scene-h2 .accent {
-    color: var(--accent);
-  }
-
   .scene-lead {
-    margin: 20px 0 28px;
+    margin: 0;
     max-width: 44ch;
     color: var(--text-dim);
   }
@@ -166,8 +189,12 @@ const wallpapers = [
     color: var(--accent);
   }
 
-  .picker-block {
-    max-width: 480px;
+  .yours-strip {
+    padding: 28px 32px;
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 32px;
+    align-items: center;
   }
 
   .picker-head {
@@ -175,8 +202,9 @@ const wallpapers = [
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
     color: var(--text-mute);
+    flex-wrap: wrap;
   }
 
   .accent-readout {
@@ -190,17 +218,28 @@ const wallpapers = [
   }
 
   .wp-thumb {
-    width: 64px;
-    height: 64px;
+    width: 68px;
+    height: 68px;
     border-radius: 20px;
     border: 2px solid transparent;
     position: relative;
+    overflow: hidden;
     display: grid;
     place-items: center;
+    padding: 0;
     transition:
       transform var(--spring-fast),
       border-color var(--fx-default),
       border-radius var(--spring-fast);
+  }
+
+  .wp-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
   }
 
   .wp-thumb:hover {
@@ -213,7 +252,30 @@ const wallpapers = [
     transform: scale(1.06);
   }
 
+  .wp-thumb.is-pulsing::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+    border: 2px solid var(--accent);
+    animation: wpRing 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    pointer-events: none;
+  }
+
+  @keyframes wpRing {
+    0% {
+      transform: scale(0.88);
+      opacity: 0.9;
+    }
+    100% {
+      transform: scale(1.22);
+      opacity: 0;
+    }
+  }
+
   .wp-check {
+    position: relative;
+    z-index: 2;
     width: 24px;
     height: 24px;
     border-radius: 9999px;
@@ -233,95 +295,125 @@ const wallpapers = [
     transform: scale(1);
   }
 
-  /* Setup Share Card */
-  .yours-preview {
-    grid-column: 8 / 13;
-    min-width: 0;
-  }
-
-  .setup-card {
-    padding: 26px 28px;
+  .export-col {
     display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-
-  .setup-top {
-    display: flex;
-    justify-content: space-between;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
-    gap: 12px;
-    color: var(--text-mute);
+    gap: 20px;
+    border-left: 1px solid var(--hairline);
+    padding-left: 32px;
   }
 
-  .setup-badge {
-    padding: 5px 10px;
-    border-radius: var(--r-pill);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .setup-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .setup-stat {
-    padding: 14px;
-    border-radius: var(--r-s);
-    background: var(--surface-1);
-    border: 1px solid var(--hairline);
+  .mini-home {
+    position: relative;
+    width: 78px;
+    height: 124px;
+    border-radius: 16px;
+    border: 2px solid var(--hairline);
+    overflow: hidden;
+    padding: 10px 8px;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
+    background: #0b0b0c;
+    flex-shrink: 0;
+  }
+
+  .mini-wp {
+    position: absolute;
+    inset: 0;
+    opacity: 0.72;
+    transition: background 320ms ease;
+  }
+
+  .mini-clock {
+    position: relative;
+    z-index: 1;
+    font-size: 16px;
+    color: #f2efe8;
+    text-align: center;
+  }
+
+  .mini-tiles {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+
+  .mini-tile {
+    aspect-ratio: 1;
+    border-radius: 7px;
+    background: rgba(242, 239, 232, 0.24);
+  }
+
+  .mini-tile.is-acc {
+    background: var(--accent);
+  }
+
+  .export-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     gap: 6px;
   }
 
-  .stat-k {
-    font-size: 11px;
-    color: var(--text-mute);
+  .palette-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
   }
 
-  .stat-v {
-    font-size: 14px;
+  .palette-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 9999px;
+    background: var(--surface-2);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .chip-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .export-label {
+    color: var(--text-mute);
+    font-size: 11px;
+  }
+
+  .export-summary {
+    font-size: 16px;
     font-weight: 600;
     color: var(--text);
   }
 
-  .setup-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .setup-pill {
-    padding: 10px 18px;
-    border-radius: var(--r-pill);
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-size: 14px;
-    font-weight: 600;
-    transition: background-color var(--fx-slow), color var(--fx-slow);
-  }
-
-  .setup-note {
-    color: var(--text-mute);
-  }
-
   @media (max-width: 959px) {
-    .yours-shell {
+    .yours-strip {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-8);
+      padding: 22px 20px;
+      gap: 24px;
     }
 
-    .yours-copy,
-    .yours-preview {
-      grid-column: 1;
+    .export-col {
+      align-items: flex-start;
+      border-left: none;
+      border-top: 1px solid var(--hairline);
+      padding-left: 0;
+      padding-top: 20px;
     }
 
-    .setup-grid {
-      grid-template-columns: 1fr;
+    .export-meta {
+      align-items: flex-start;
     }
   }
 </style>
@@ -329,14 +421,54 @@ const wallpapers = [
 <script>
   const wpBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-wp-accent]'));
   const readout = document.querySelector<HTMLElement>('[data-accent-readout]');
-  const cardName = document.querySelector<HTMLElement>('[data-card-accent-name]');
+  const summaryEl = document.querySelector<HTMLElement>('[data-export-summary]');
+  const exportBtn = document.querySelector<HTMLButtonElement>('[data-export-orion]');
   const live = document.querySelector<HTMLElement>('[data-yours-live]');
   const root = document.documentElement;
 
+  let activeName = 'Ember Ink';
+  let activeHex = '#F56A36';
+
+  function getShapeState() {
+    const gridEl = document.querySelector<HTMLElement>('[data-icon-grid]');
+    const slider = document.querySelector<HTMLInputElement>('[data-grid-slider]');
+    const shape = gridEl?.getAttribute('data-current-shape') || 'squircle';
+    const cols = Number(slider?.value || 4);
+    return { shape, cols };
+  }
+
+  function refreshSummary() {
+    const { shape, cols } = getShapeState();
+    const label = shape.charAt(0).toUpperCase() + shape.slice(1);
+    if (summaryEl) summaryEl.textContent = `${activeName} · ${cols} × ${cols} ${label}`;
+  }
+
+  const swAccent = document.querySelector<HTMLElement>('[data-swatch="accent"]');
+  const swTint = document.querySelector<HTMLElement>('[data-swatch="tint"]');
+  const swDeep = document.querySelector<HTMLElement>('[data-swatch="deep"]');
+  const hxAccent = document.querySelector<HTMLElement>('[data-hex="accent"]');
+  const hxTint = document.querySelector<HTMLElement>('[data-hex="tint"]');
+  const hxDeep = document.querySelector<HTMLElement>('[data-hex="deep"]');
+  const miniWp = document.querySelector<HTMLElement>('[data-mini-wp]');
+
+  function syncChips(accent: string, tint: string, deep: string) {
+    if (swAccent) swAccent.style.background = accent;
+    if (swTint) swTint.style.background = tint;
+    if (swDeep) swDeep.style.background = deep;
+    if (hxAccent) hxAccent.textContent = accent;
+    if (hxTint) hxTint.textContent = tint;
+    if (hxDeep) hxDeep.textContent = deep;
+    if (miniWp) {
+      miniWp.style.background = `linear-gradient(155deg, ${deep} 0%, ${accent} 100%)`;
+    }
+  }
+
   function applyWallpaper(btn: HTMLButtonElement) {
     const id = btn.dataset.wpAccent || 'orange';
-    const name = btn.dataset.wpName || 'Ember Ink';
-    const hex = btn.dataset.wpHex || '#F56A36';
+    activeName = btn.dataset.wpName || 'Ember Ink';
+    activeHex = btn.dataset.wpHex || '#F56A36';
+    const activeTint = btn.dataset.wpTint || '#FFB899';
+    const activeDeep = btn.dataset.wpDeep || '#240D07';
 
     root.setAttribute('data-accent', id);
 
@@ -344,11 +476,14 @@ const wallpapers = [
       const selected = b === btn;
       b.classList.toggle('is-selected', selected);
       b.setAttribute('aria-checked', String(selected));
+      b.classList.remove('is-pulsing');
     });
+    requestAnimationFrame(() => btn.classList.add('is-pulsing'));
 
-    if (readout) readout.textContent = `${name.toUpperCase()} · ${hex}`;
-    if (cardName) cardName.textContent = name;
-    if (live) live.textContent = `Active wallpaper accent: ${name}`;
+    syncChips(activeHex, activeTint, activeDeep);
+    if (readout) readout.textContent = `${activeName.toUpperCase()} · ${activeHex}`;
+    refreshSummary();
+    if (live) live.textContent = `Active wallpaper accent: ${activeName}`;
   }
 
   wpBtns.forEach((btn, i) => {
@@ -368,16 +503,53 @@ const wallpapers = [
     });
   });
 
-  // Sync if user toggles Festive Velvet in footer
+  // Update summary if Scene 4 grid or shape changes
+  document.querySelector('[data-grid-slider]')?.addEventListener('input', refreshSummary);
+  document.querySelectorAll('[data-shape-btn]').forEach((b) =>
+    b.addEventListener('click', () => window.setTimeout(refreshSummary, 20))
+  );
+
+  // Real .orion JSON export
+  exportBtn?.addEventListener('click', () => {
+    const { shape, cols } = getShapeState();
+    const payload = {
+      app: 'com.gxdevs.orion',
+      format: 'orion-backup-v1',
+      exportedAt: new Date().toISOString(),
+      theme: root.getAttribute('data-theme') || 'dark',
+      accent: { name: activeName, hex: activeHex },
+      desktop: { gridColumns: cols, gridRows: cols, iconShape: shape },
+      scribeGestures: ['Y', 'S', 'O', 'Triangle', 'Z', 'Check', 'Star'],
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'orion-setup.orion';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    const prev = exportBtn.textContent;
+    exportBtn.textContent = 'Saved orion-setup.orion';
+    window.setTimeout(() => {
+      exportBtn.textContent = prev;
+    }, 2000);
+  });
+
   const mo = new MutationObserver(() => {
     const isVelvet = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
     if (isVelvet) {
+      activeName = 'Festive Velvet';
+      activeHex = '#C21E3A';
       wpBtns.forEach((b) => {
         b.classList.remove('is-selected');
         b.setAttribute('aria-checked', 'false');
       });
+      syncChips('#C21E3A', '#F499A9', '#23070D');
       if (readout) readout.textContent = 'FESTIVE VELVET · #C21E3A';
-      if (cardName) cardName.textContent = 'Festive Velvet';
+      refreshSummary();
     }
   });
   mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-accent'] });

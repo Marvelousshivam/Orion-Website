@@ -1,0 +1,67 @@
+---
+---
+
+<div class="unified-3d-stage" data-unified-3d-stage aria-hidden="true">
+  <canvas class="unified-3d-canvas" data-unified-3d-canvas></canvas>
+</div>
+
+<style>
+  .unified-3d-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 16;
+    pointer-events: none;
+  }
+
+  .unified-3d-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* When single 3D phone is active, DOM slots keep layout size while hiding duplicate 2D fallback bezels */
+  :global(html.has-3d-phone [data-phone-slot] .hw-fallback) {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  :global(html.has-3d-phone [data-phone-slot]) {
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  :global(html.has-3d-phone [data-phone-slot].is-grabbing) {
+    cursor: grabbing;
+  }
+
+  :global(html.has-3d-fallback) .unified-3d-stage {
+    display: none;
+  }
+</style>
+
+<script>
+  const stage = document.querySelector<HTMLElement>('[data-unified-3d-stage]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-unified-3d-canvas]');
+  const root = document.documentElement;
+
+  const fallback = () => {
+    root.classList.add('has-3d-fallback');
+    root.classList.remove('has-3d-phone');
+    (window as unknown as { __orionHero3DReady?: boolean }).__orionHero3DReady = true;
+    window.dispatchEvent(new CustomEvent('orion:hero3d-ready'));
+  };
+
+  if (stage && canvas) {
+    root.classList.add('has-3d-phone');
+    import('../scripts/phoneStage3d')
+      .then(({ initUnifiedPhoneStage }) => {
+        if (!initUnifiedPhoneStage(stage, canvas)) {
+          fallback();
+        }
+      })
+      .catch(fallback);
+  } else {
+    fallback();
+  }
+</script>

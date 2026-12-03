@@ -1,0 +1,93 @@
+---
+interface Props {
+  size?: number;
+  class?: string;
+  idPrefix?: string;
+  outline?: boolean;
+}
+
+const {
+  size = 32,
+  class: className = '',
+  idPrefix = 'orion-mark-' + Math.random().toString(36).slice(2, 7),
+  outline = false,
+} = Astro.props;
+---
+
+<svg
+  class:list={['orion-emblem', outline && 'is-outline', className]}
+  width={size}
+  height={size}
+  viewBox="0 0 100 100"
+  fill="none"
+  aria-hidden="true"
+>
+  <defs>
+    <clipPath id={`${idPrefix}-a`}>
+      <polygon points="-10,-10 56,-10 32,110 -10,110" />
+    </clipPath>
+    <clipPath id={`${idPrefix}-b`}>
+      <polygon points="68,-10 110,-10 110,110 44,110" />
+    </clipPath>
+  </defs>
+
+  {
+    outline ? (
+      <>
+        <g class="orion-half orion-half-a" data-orion-half="a">
+          <g clip-path={`url(#${idPrefix}-a)`}>
+            <rect x="12" y="12" width="76" height="76" rx="29" stroke="currentColor" stroke-width="1.5" />
+            <rect x="30" y="30" width="40" height="40" rx="11" stroke="currentColor" stroke-width="1.5" />
+          </g>
+        </g>
+        <g class="orion-half orion-half-b" data-orion-half="b">
+          <g clip-path={`url(#${idPrefix}-b)`}>
+            <rect x="12" y="12" width="76" height="76" rx="29" stroke="currentColor" stroke-width="1.5" />
+            <rect x="30" y="30" width="40" height="40" rx="11" stroke="currentColor" stroke-width="1.5" />
+          </g>
+        </g>
+      </>
+    ) : (
+      <>
+        <g class="orion-half orion-half-a" data-orion-half="a">
+          <rect
+            x="21"
+            y="21"
+            width="58"
+            height="58"
+            rx="20"
+            stroke="currentColor"
+            stroke-width="18"
+            clip-path={`url(#${idPrefix}-a)`}
+          />
+        </g>
+        <g class="orion-half orion-half-b" data-orion-half="b">
+          <rect
+            x="21"
+            y="21"
+            width="58"
+            height="58"
+            rx="20"
+            stroke="currentColor"
+            stroke-width="18"
+            clip-path={`url(#${idPrefix}-b)`}
+          />
+        </g>
+      </>
+    )
+  }
+</svg>
+
+<style>
+  .orion-emblem {
+    display: block;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+
+  .orion-half {
+    transform-box: fill-box;
+    transform-origin: center;
+    will-change: transform;
+  }
+</style>

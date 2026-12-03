@@ -1,6 +1,6 @@
 /**
- * Raw WebGL domain-warped marbled-ink background shader (~60 lines GLSL).
- * Pauses off-screen via IntersectionObserver; adapts to dark/light theme & reduced motion.
+ * Single shared WebGL domain-warped marbled-ink background shader (~60 lines GLSL).
+ * Fades in once the visitor scrolls past the pure-black/bone Hero; pauses when hidden or idle.
  */
 
 const VERT = `
@@ -54,7 +54,6 @@ void main() {
   float edgeMask = smoothstep(1.25, 0.15, length(uv * vec2(0.8, 1.0)));
   float ink = smoothstep(0.28, 0.82, f) * edgeMask;
 
-  // Dark mode: dark-biased marbled ink for AA text. Light mode: pale pigment wash.
   float strength = mix(0.22, 0.16, u_light);
   vec3 col = mix(u_bg, u_tint, ink * strength);
   float rib = smoothstep(0.62, 0.78, f) * (1.0 - smoothstep(0.78, 0.92, f)) * edgeMask;
@@ -74,7 +73,7 @@ function parseHex(hex: string): [number, number, number] {
   return [0.96, 0.42, 0.21];
 }
 
-export function initFluidInk(canvas: HTMLCanvasElement, defaultTint = '#F56A36') {
+export function initFluidInk(canvas: HTMLCanvasElement, wrapper: HTMLElement) {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
   if (!gl) return;
 
@@ -112,80 +111,96 @@ export function initFluidInk(canvas: HTMLCanvasElement, defaultTint = '#F56A36')
   const uLight = gl.getUniformLocation(prog, 'u_light');
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let visible = false;
+  const heroEl = document.querySelector<HTMLElement>('[data-hero]');
+  let scrollThreshold = 400;
+  let active = false;
   let raf: number | null = null;
   let time = 1.8;
   let last = 0;
 
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = Math.max(2, Math.round(rect.width * dpr));
-    canvas.height = Math.max(2, Math.round(rect.height * dpr));
+  const resize = () => {
+    // Render ambient low-frequency marbled ink at 0.5x scale (6.25x fewer shader pixels; bilinear upscaling makes it silkier)
+    canvas.width = Math.max(2, Math.round(window.innerWidth * 0.5));
+    canvas.height = Math.max(2, Math.round(window.innerHeight * 0.5));
     gl.viewport(0, 0, canvas.width, canvas.height);
-  }
+    scrollThreshold = heroEl ? heroEl.offsetTop + heroEl.offsetHeight * 0.55 : 400;
+  };
 
-  function syncColors() {
+  const syncColors = () => {
     const cs = getComputedStyle(document.documentElement);
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const accent = cs.getPropertyValue('--accent').trim() || defaultTint;
+    const accent = cs.getPropertyValue('--accent').trim() || '#F56A36';
     const bgHex = cs.getPropertyValue('--bg').trim() || (isLight ? '#F2EFE8' : '#0B0B0C');
-    const customTint = canvas.dataset.tint || accent;
-    const tint = parseHex(customTint);
+    const tint = parseHex(accent);
     const bg = parseHex(bgHex);
     gl.uniform3f(uTint, tint[0], tint[1], tint[2]);
     gl.uniform3f(uBg, bg[0], bg[1], bg[2]);
     gl.uniform1f(uLight, isLight ? 1.0 : 0.0);
-  }
+  };
 
-  function drawFrame() {
+  const drawFrame = () => {
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform1f(uTime, time);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  }
+  };
 
   function tick(now: number) {
     raf = null;
-    if (!visible) return;
+    if (!active || document.hidden) return;
     if (last) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      time += dt;
+      const elapsed = now - last;
+      if (elapsed < 31) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      time += Math.min(0.05, elapsed / 1000);
     }
     last = now;
-    syncColors();
     drawFrame();
     if (!reduced) {
       raf = requestAnimationFrame(tick);
     }
   }
 
-  resize();
-  syncColors();
-  drawFrame();
-
-  const ro = new ResizeObserver(() => {
-    resize();
-    syncColors();
-    drawFrame();
-  });
-  ro.observe(canvas);
-
-  const io = new IntersectionObserver(
-    (entries) => {
-      visible = entries[0]?.isIntersecting ?? false;
-      if (visible && !reduced && raf === null) {
+  function updateVisibility() {
+    const shouldShow = window.scrollY > scrollThreshold;
+    wrapper.classList.toggle('is-visible', shouldShow);
+    if (shouldShow && !active) {
+      active = true;
+      syncColors();
+      drawFrame();
+      if (!reduced && raf === null) {
         last = 0;
         raf = requestAnimationFrame(tick);
-      } else if (!visible && raf !== null) {
+      }
+    } else if (!shouldShow && active) {
+      active = false;
+      if (raf !== null) {
         cancelAnimationFrame(raf);
         raf = null;
       }
-    },
-    { threshold: 0.01 }
-  );
-  io.observe(canvas);
+    }
+  }
 
-  // Redraw immediately on theme / skin change
+  resize();
+  syncColors();
+  drawFrame();
+  updateVisibility();
+
+  window.addEventListener('resize', () => {
+    resize();
+    syncColors();
+    drawFrame();
+  }, { passive: true });
+
+  window.addEventListener('scroll', updateVisibility, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && active && !reduced && raf === null) {
+      last = 0;
+      raf = requestAnimationFrame(tick);
+    }
+  });
+
   const mo = new MutationObserver(() => {
     syncColors();
     drawFrame();

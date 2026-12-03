@@ -1,6 +1,5 @@
 ---
-import Phone from '../components/Phone.astro';
-import { APP_ICON_PATHS } from '../data/appIcons';
+import Hero3DPhone from '../components/Hero3DPhone.astro';
 
 const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=hero';
 
@@ -11,20 +10,20 @@ const quickGestures = [
   { id: 'triangle', label: '△', title: 'Draw triangle to launch Maps' },
   { id: 'zigzag', label: 'Z', title: 'Draw zigzag to toggle Flashlight' },
   { id: 'check', label: '✓', title: 'Draw check to open Reminders' },
-  { id: 'star', label: '★', title: 'Draw star (Festive skin)', festive: true },
+  { id: 'star', label: '★', title: 'Draw star to open Flip Clock' },
 ];
 ---
 
 <section class="hero" id="top" data-hero>
-  <!-- Background mega word cropping quietly behind the phone -->
-  <div class="hero-bg-word t-display" aria-hidden="true">SCRIBE</div>
+  <div class="hero-bg-clip" aria-hidden="true">
+    <div class="hero-bg-word t-display">SCRIBE</div>
+  </div>
 
-  <!-- Desktop: full-bleed Scribe canvas. Mobile: framed draw pad below CTAs -->
   <div class="hero-shell">
     <div class="hero-copy-col">
       <div class="hero-kicker t-mono">
         <span class="kicker-dot" aria-hidden="true"></span>
-        <span>01 / SCRIBE · ANDROID LAUNCHER</span>
+        <span>ANDROID LAUNCHER</span>
       </div>
 
       <h1 class="hero-h1 t-display">
@@ -36,19 +35,15 @@ const quickGestures = [
       </p>
 
       <div class="hero-actions">
-        <a href={playUrl} target="_blank" rel="noopener noreferrer" class="btn-primary">
+        <a href={playUrl} target="_blank" rel="noopener noreferrer" class="btn-primary" data-magnetic>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M3.6 2.3L13.9 12 3.6 21.7c-.4-.4-.6-1-.6-1.7V4c0-.7.2-1.3.6-1.7zm11.4 10.8l2.9 2.7-11.2 6.4 8.3-9.1zm4-2.2l2.1 1.2c.8.5.8 1.3 0 1.8l-2.1 1.2-3.1-2.9 3.1-1.3zM6.7 1.8l11.2 6.4-2.9 2.7-8.3-9.1z" />
           </svg>
           Get it on Google Play
         </a>
-
-        <button type="button" class="btn-quiet" data-replay-demo>
-          Replay Scribe
-        </button>
       </div>
 
-      <!-- Keyboard-accessible & quick-try gesture triggers -->
+      <!-- Accessible gesture selector -->
       <div class="gesture-strip" role="group" aria-label="Try Scribe gestures">
         <span class="strip-label t-mono">Draw or tap:</span>
         <div class="strip-chips">
@@ -56,7 +51,7 @@ const quickGestures = [
             quickGestures.map((g) => (
               <button
                 type="button"
-                class:list={['gesture-chip', g.festive && 'is-festive-only']}
+                class="gesture-chip"
                 data-gesture-trigger={g.id}
                 aria-label={g.title}
                 title={g.title}
@@ -69,22 +64,39 @@ const quickGestures = [
       </div>
 
       <p class="scribe-status t-mono" data-scribe-status aria-live="polite">
-        Draw anywhere on the canvas — or wait 2s for a demo
+        Scribe · Draw in the open space
       </p>
     </div>
 
-    <!-- Mobile Draw Pad wrapper / Desktop Full-Bleed Canvas -->
+    <!-- Desktop Full-Bleed Canvas / Mobile Scribe Pad -->
     <div class="canvas-stage" data-canvas-stage>
+      <!-- Animated subtle dotted guide until user draws -->
+      <svg class="scribe-guide" data-scribe-guide viewBox="0 0 200 240" fill="none" aria-hidden="true">
+        <path
+          class="guide-path"
+          d="M 42 36 L 100 118 L 158 36 M 100 118 L 96 206"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-dasharray="5 9"
+        />
+      </svg>
+
       <canvas class="scribe-canvas" data-scribe-canvas aria-label="Interactive Scribe drawing canvas"></canvas>
+
       <div class="mobile-pad-hint t-mono" aria-hidden="true">
-        <span>Draw Y, S, O, △, Z, or ✓ here</span>
+        <span>Draw Y, S, O, △, Z, ✓, or ★</span>
       </div>
+
+      <!-- Spring snap ripple ring -->
+      <span class="snap-ripple" data-snap-ripple aria-hidden="true"></span>
 
       <!-- Snapped App Tile that springs out of the stroke -->
       <div class="snapped-tile squircle" data-snapped-tile aria-hidden="true">
-        <span class="tile-glyph" data-tile-glyph>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-tile-svg>
-            <path d={APP_ICON_PATHS.youtube} />
+        <span class="tile-glyph">
+          <svg width="22" height="22" viewBox="0 0 24 24" data-tile-svg>
+            <use href="#icon-youtube" />
           </svg>
         </span>
         <span class="tile-meta">
@@ -95,7 +107,7 @@ const quickGestures = [
     </div>
 
     <div class="hero-phone-col">
-      <Phone />
+      <Hero3DPhone />
     </div>
   </div>
 </section>
@@ -103,11 +115,22 @@ const quickGestures = [
 <style>
   .hero {
     position: relative;
-    min-height: calc(100dvh - 88px);
+    min-height: max(740px, calc(100dvh - 80px));
+    background: transparent;
     display: flex;
     align-items: center;
+    overflow: visible;
+    padding: var(--space-4) 0 var(--space-8);
+    z-index: 12;
+  }
+
+  .hero-bg-clip {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
     overflow: hidden;
-    padding: var(--space-6) 0 var(--space-12);
+    pointer-events: none;
+    z-index: 0;
   }
 
   .hero-bg-word {
@@ -117,7 +140,7 @@ const quickGestures = [
     font-size: var(--t-mega);
     line-height: 0.8;
     color: var(--text);
-    opacity: 0.045;
+    opacity: 0.04;
     pointer-events: none;
     user-select: none;
     z-index: 0;
@@ -137,7 +160,7 @@ const quickGestures = [
   }
 
   .hero-copy-col {
-    grid-column: 1 / 8;
+    grid-column: 1 / 7;
     position: relative;
     z-index: 4;
     display: flex;
@@ -157,7 +180,7 @@ const quickGestures = [
     align-items: center;
     gap: 10px;
     color: var(--text-mute);
-    margin-bottom: 20px;
+    margin-bottom: 18px;
   }
 
   .kicker-dot {
@@ -169,7 +192,7 @@ const quickGestures = [
 
   .hero-h1 {
     margin: 0;
-    font-size: var(--t-h1);
+    font-size: clamp(44px, 7.8vw, 114px);
     color: var(--text);
   }
 
@@ -178,10 +201,10 @@ const quickGestures = [
   }
 
   .hero-lead {
-    margin: 24px 0 32px;
-    max-width: 44ch;
+    margin: 22px 0 28px;
+    max-width: 42ch;
     color: var(--text-dim);
-    font-size: clamp(17px, 1.4vw, 20px);
+    font-size: clamp(17px, 1.35vw, 19px);
     line-height: 1.5;
   }
 
@@ -193,11 +216,11 @@ const quickGestures = [
   }
 
   .gesture-strip {
-    margin-top: 28px;
+    margin-top: 24px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 14px;
+    gap: 10px 12px;
   }
 
   .strip-label {
@@ -207,13 +230,13 @@ const quickGestures = [
   .strip-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 7px;
   }
 
   .gesture-chip {
     min-width: 44px;
     height: 44px;
-    padding: 0 12px;
+    padding: 0 11px;
     border-radius: var(--r-s);
     border: 1px solid var(--hairline);
     background: var(--surface-1);
@@ -243,16 +266,8 @@ const quickGestures = [
     border-radius: var(--r-m);
   }
 
-  .gesture-chip.is-festive-only {
-    display: none;
-  }
-
-  :global([data-skin='velvet']:not([data-accent])) .gesture-chip.is-festive-only {
-    display: grid;
-  }
-
   .scribe-status {
-    margin: 16px 0 0;
+    margin: 14px 0 0;
     color: var(--text-mute);
     min-height: 1.4em;
   }
@@ -260,16 +275,42 @@ const quickGestures = [
   .hero-phone-col {
     grid-column: 9 / 13;
     position: relative;
-    z-index: 4;
+    z-index: 18;
     pointer-events: auto;
   }
 
-  /* Desktop: canvas spans full hero behind copy & phone */
   .canvas-stage {
     position: absolute;
     inset: -24px 0;
     z-index: 3;
     pointer-events: none;
+  }
+
+  .scribe-guide {
+    position: absolute;
+    left: 58%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 170px;
+    height: 204px;
+    color: var(--text-mute);
+    opacity: 0.26;
+    pointer-events: none;
+    transition: opacity var(--fx-slow);
+  }
+
+  .guide-path {
+    animation: guide-march 2.4s linear infinite;
+  }
+
+  @keyframes guide-march {
+    to {
+      stroke-dashoffset: -28;
+    }
+  }
+
+  .scribe-guide.is-hidden {
+    opacity: 0;
   }
 
   .scribe-canvas {
@@ -289,6 +330,36 @@ const quickGestures = [
 
   .mobile-pad-hint {
     display: none;
+  }
+
+  /* Snap ripple at stroke center */
+  .snap-ripple {
+    position: absolute;
+    left: var(--rip-x, 58%);
+    top: var(--rip-y, 50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    border: 2px solid var(--accent);
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .snap-ripple.is-popping {
+    animation: snap-ripple 520ms var(--ease-out-expo) forwards;
+  }
+
+  @keyframes snap-ripple {
+    0% {
+      opacity: 0.85;
+      transform: translate(-50%, -50%) scale(0.4);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(4.2);
+    }
   }
 
   /* Snapped Tile */
@@ -328,9 +399,6 @@ const quickGestures = [
     color: var(--accent-ink);
     display: grid;
     place-items: center;
-    font-family: var(--font-display);
-    font-variation-settings: 'opsz' 32, 'wdth' 85, 'wght' 800;
-    font-size: 20px;
     flex-shrink: 0;
   }
 
@@ -356,7 +424,6 @@ const quickGestures = [
     color: var(--text-mute);
   }
 
-  /* Mobile Primary Layout (< 960px): keep page scrollable, dedicated draw pad */
   @media (max-width: 959px) {
     .hero {
       min-height: auto;
@@ -385,12 +452,19 @@ const quickGestures = [
       inset: auto;
       width: 100%;
       min-width: 0;
-      height: 240px;
+      height: 232px;
       border-radius: var(--r-m);
       border: 1px dashed var(--hairline);
       background: var(--surface-1);
       overflow: hidden;
       pointer-events: auto;
+    }
+
+    .scribe-guide {
+      left: 50%;
+      top: 46%;
+      width: 106px;
+      height: 128px;
     }
 
     .mobile-pad-hint {
@@ -413,6 +487,10 @@ const quickGestures = [
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .guide-path,
+    .snap-ripple.is-popping {
+      animation: none;
+    }
     .snapped-tile {
       transform: translate(-50%, -50%) scale(1);
       transition: opacity 200ms linear;
@@ -428,25 +506,19 @@ const quickGestures = [
     type GestureId,
     type Point,
   } from '../components/ScribeRecognizer';
-  import { APP_ICON_PATHS } from '../data/appIcons';
+  import { playSnapSfx } from '../scripts/soundfx';
 
   const stage = document.querySelector<HTMLElement>('[data-canvas-stage]');
   const canvas = document.querySelector<HTMLCanvasElement>('[data-scribe-canvas]');
+  const guide = document.querySelector<HTMLElement>('[data-scribe-guide]');
+  const rippleEl = document.querySelector<HTMLElement>('[data-snap-ripple]');
   const statusEl = document.querySelector<HTMLElement>('[data-scribe-status]');
   const snappedTile = document.querySelector<HTMLElement>('[data-snapped-tile]');
-  const tileSvgPath = document.querySelector<SVGPathElement>('[data-tile-svg] path');
+  const tileUse = document.querySelector<SVGUseElement>('[data-tile-svg] use');
   const tileApp = document.querySelector<HTMLElement>('[data-tile-app]');
   const tileAction = document.querySelector<HTMLElement>('[data-tile-action]');
-  const replayBtn = document.querySelector<HTMLButtonElement>('[data-replay-demo]');
   const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gesture-trigger]'));
-
-  const phoneApps = Array.from(document.querySelectorAll<HTMLElement>('[data-phone-app]'));
   const heroVideo = document.querySelector<HTMLVideoElement>('[data-hero-video]');
-  const backVideoBtn = document.querySelector<HTMLButtonElement>('[data-back-video]');
-  const phoneToast = document.querySelector<HTMLElement>('[data-phone-toast]');
-  const toastSvgPath = document.querySelector<SVGPathElement>('[data-toast-svg] path');
-  const toastApp = document.querySelector<HTMLElement>('[data-toast-app]');
-  const toastSub = document.querySelector<HTMLElement>('[data-toast-sub]');
 
   if (canvas && stage) {
     const ctx = canvas.getContext('2d');
@@ -465,20 +537,25 @@ const quickGestures = [
     let ghostTimer: number | null = null;
     let ghostRaf: number | null = null;
     let tileTimer: number | null = null;
-    let toastTimer: number | null = null;
+    let currentVideoSrc = '/video/scribe-hero.mp4';
+    let lastTrailMove = 0;
 
-    const getAccent = () =>
+    let cachedAccent =
       getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#F56A36';
-
-    const isVelvet = () =>
-      document.documentElement.getAttribute('data-skin') === 'velvet' &&
-      !document.documentElement.hasAttribute('data-accent');
+    const accentMo = new MutationObserver(() => {
+      cachedAccent =
+        getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#F56A36';
+    });
+    accentMo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-accent', 'data-skin', 'data-theme'],
+    });
 
     function resize() {
       const rect = stage!.getBoundingClientRect();
       width = Math.max(1, Math.round(rect.width));
       height = Math.max(1, Math.round(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas!.width = width * dpr;
       canvas!.height = height * dpr;
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -490,7 +567,7 @@ const quickGestures = [
 
     function drawTaperingStroke(points: Point[], alpha = 1, blurMode = false) {
       if (!ctx || points.length < 2) return;
-      const accent = getAccent();
+      const accent = cachedAccent;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.lineCap = 'round';
@@ -502,7 +579,6 @@ const quickGestures = [
       const total = points.length - 1;
       for (let i = 0; i < total; i++) {
         const t = i / total;
-        // 10px at start tapering down to 3px at tip
         ctx.lineWidth = 10 - t * 7;
         ctx.beginPath();
         ctx.moveTo(points[i].x, points[i].y);
@@ -514,7 +590,7 @@ const quickGestures = [
 
     function drawHoverTrail() {
       if (!ctx || !finePointer || drawing || hoverTrail.length < 2 || reduced) return;
-      const accent = getAccent();
+      const accent = cachedAccent;
       ctx.save();
       ctx.lineCap = 'round';
       const n = hoverTrail.length;
@@ -550,6 +626,10 @@ const quickGestures = [
       if (!ctx) return;
       ctx.clearRect(0, 0, width, height);
 
+      if (!drawing && hoverTrail.length > 0 && now - lastTrailMove > 180) {
+        hoverTrail.shift();
+      }
+
       drawHoverTrail();
 
       if (fadingStroke) {
@@ -574,27 +654,48 @@ const quickGestures = [
       }
     }
 
+    function switchHeroVideo(src: string) {
+      if (!heroVideo) return;
+      if (currentVideoSrc !== src) {
+        currentVideoSrc = src;
+        heroVideo.classList.add('is-switching');
+        heroVideo.src = src;
+        heroVideo.load();
+        heroVideo.play().catch(() => {});
+        window.setTimeout(() => heroVideo.classList.remove('is-switching'), 160);
+      } else {
+        try {
+          heroVideo.currentTime = 0;
+          heroVideo.play().catch(() => {});
+        } catch {}
+      }
+    }
+
     function triggerLaunch(id: GestureId, anchor?: Point) {
       const meta = GESTURE_META[id];
+      guide?.classList.add('is-hidden');
       chips.forEach((c) => c.classList.toggle('is-active', c.dataset.gestureTrigger === id));
 
-      // Clamp tile position safely inside canvas stage
-      const rawX = anchor ? anchor.x : width > 720 ? width * 0.56 : width * 0.5;
-      const rawY = anchor ? anchor.y : height * 0.38;
+      const rawX = anchor ? anchor.x : width > 720 ? width * 0.58 : width * 0.5;
+      const rawY = anchor ? anchor.y : height * 0.36;
       const clampedX = Math.min(Math.max(rawX, 110), Math.max(110, width - 110));
       const clampedY = Math.min(Math.max(rawY, 42), Math.max(42, height - 48));
 
+      if (rippleEl && !reduced) {
+        rippleEl.style.setProperty('--rip-x', `${Math.round(clampedX)}px`);
+        rippleEl.style.setProperty('--rip-y', `${Math.round(clampedY + 24)}px`);
+        rippleEl.classList.remove('is-popping');
+        requestAnimationFrame(() => rippleEl.classList.add('is-popping'));
+      }
+
       if (snappedTile && tileApp && tileAction) {
-        if (tileSvgPath && APP_ICON_PATHS[meta.iconKey]) {
-          tileSvgPath.setAttribute('d', APP_ICON_PATHS[meta.iconKey]);
-        }
+        tileUse?.setAttribute('href', `#icon-${meta.iconKey}`);
         tileApp.textContent = meta.app;
         tileAction.textContent = meta.action;
         snappedTile.style.setProperty('--tile-x', `${Math.round(clampedX)}px`);
         snappedTile.style.setProperty('--tile-y', `${Math.round(clampedY)}px`);
         snappedTile.classList.remove('is-visible');
-        void snappedTile.offsetWidth;
-        snappedTile.classList.add('is-visible');
+        requestAnimationFrame(() => snappedTile.classList.add('is-visible'));
 
         if (tileTimer) window.clearTimeout(tileTimer);
         tileTimer = window.setTimeout(() => {
@@ -602,35 +703,20 @@ const quickGestures = [
         }, 4200);
       }
 
-      // Update Phone app view (Y plays real Orion Scribe video; other gestures open matching app screens)
-      phoneApps.forEach((el) => {
-        el.classList.toggle('is-active', el.dataset.phoneApp === id);
-      });
-      if (id === 'y' && heroVideo) {
-        try {
-          heroVideo.currentTime = 0;
-          heroVideo.play().catch(() => {});
-        } catch {}
-      }
-      if (backVideoBtn) {
-        backVideoBtn.classList.toggle('is-visible', id !== 'y');
-      }
-
-      if (phoneToast && toastApp && toastSub) {
-        if (toastSvgPath && APP_ICON_PATHS[meta.iconKey]) {
-          toastSvgPath.setAttribute('d', APP_ICON_PATHS[meta.iconKey]);
-        }
-        toastApp.textContent = meta.app;
-        toastSub.textContent = meta.action;
-        phoneToast.classList.add('is-visible');
-        if (toastTimer) window.clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => {
-          phoneToast.classList.remove('is-visible');
-        }, 4200);
+      switchHeroVideo(meta.videoSrc);
+      window.dispatchEvent(new CustomEvent('orion:scribe-match', { detail: { id } }));
+      playSnapSfx();
+      if (canvas && rippleEl) {
+        const sr = stage!.getBoundingClientRect();
+        window.dispatchEvent(
+          new CustomEvent('orion:snow-burst', {
+            detail: { x: sr.left + clampedX, y: sr.top + clampedY, count: 22 },
+          })
+        );
       }
 
       if (statusEl) {
-        statusEl.textContent = `${meta.action} → Opening ${meta.app}`;
+        statusEl.textContent = `${meta.action} → ${meta.app}`;
       }
     }
 
@@ -638,13 +724,11 @@ const quickGestures = [
       if (ghostRaf) cancelAnimationFrame(ghostRaf);
       const norm = DEMO_STROKES[id];
 
-      // On wide desktop, draw in the open center gap between headline and phone
       const isDesktop = width >= 900;
       const boxSize = isDesktop ? Math.min(220, height * 0.42) : Math.min(120, height * 0.52);
-      const originX = isDesktop ? width * 0.56 - boxSize * 0.5 : width * 0.5 - boxSize * 0.5;
+      const originX = isDesktop ? width * 0.58 - boxSize * 0.5 : width * 0.5 - boxSize * 0.5;
       const originY = isDesktop ? height * 0.48 - boxSize * 0.5 : height * 0.56 - boxSize * 0.5;
 
-      // Densify stroke for smooth animation
       const dense: Point[] = [];
       for (let i = 0; i < norm.length - 1; i++) {
         const a = norm[i];
@@ -679,7 +763,6 @@ const quickGestures = [
       const step = (now: number) => {
         if (drawing) return;
         const p = Math.min(1, (now - start) / duration);
-        // Ease-out-expo
         const eased = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
         const count = Math.max(2, Math.floor(eased * dense.length));
         activeStroke = dense.slice(0, count);
@@ -703,12 +786,15 @@ const quickGestures = [
       if (reduced || userHasInteracted) return;
       ghostTimer = window.setTimeout(() => {
         if (!userHasInteracted && !drawing) {
-          playDemoStroke(isVelvet() ? 'star' : 'y', true);
+          playDemoStroke('y', true);
         }
       }, 2500);
     }
 
     function toCanvasPoint(e: PointerEvent): Point {
+      if (e.target === canvas && e.offsetX >= 0) {
+        return { x: e.offsetX, y: e.offsetY };
+      }
       const rect = canvas!.getBoundingClientRect();
       return {
         x: e.clientX - rect.left,
@@ -719,6 +805,7 @@ const quickGestures = [
     canvas.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       userHasInteracted = true;
+      guide?.classList.add('is-hidden');
       if (ghostTimer) window.clearTimeout(ghostTimer);
       if (ghostRaf) cancelAnimationFrame(ghostRaf);
 
@@ -733,6 +820,7 @@ const quickGestures = [
       const pt = toCanvasPoint(e);
       if (!drawing) {
         if (finePointer) {
+          lastTrailMove = performance.now();
           hoverTrail.push(pt);
           if (hoverTrail.length > 18) hoverTrail.shift();
           ensureRenderLoop();
@@ -762,19 +850,18 @@ const quickGestures = [
         return;
       }
 
-      const match = recognizeGesture(pts, isVelvet());
+      const match = recognizeGesture(pts);
       if (match) {
         fadingStroke = { points: pts, start: performance.now(), duration: 1200, dissolve: false };
         ensureRenderLoop();
         triggerLaunch(match.id, match.center);
       } else {
-        // Soft blur & dissolve when unrecognised
         fadingStroke = { points: pts, start: performance.now(), duration: 480, dissolve: true };
         ensureRenderLoop();
         canvas!.classList.add('is-dissolving');
         window.setTimeout(() => canvas!.classList.remove('is-dissolving'), 480);
         if (statusEl) {
-          statusEl.textContent = 'Stroke dissolved — try Y, S, O, △, Z, or ✓';
+          statusEl.textContent = 'Stroke dissolved — try Y, S, O, △, Z, ✓, or ★';
         }
       }
     }
@@ -785,24 +872,36 @@ const quickGestures = [
     chips.forEach((btn) => {
       btn.addEventListener('click', () => {
         userHasInteracted = true;
+        guide?.classList.add('is-hidden');
         if (ghostTimer) window.clearTimeout(ghostTimer);
         const id = btn.dataset.gestureTrigger as GestureId;
         if (id) playDemoStroke(id, false);
       });
     });
 
-    replayBtn?.addEventListener('click', () => {
-      userHasInteracted = true;
-      if (ghostTimer) window.clearTimeout(ghostTimer);
-      playDemoStroke(isVelvet() ? 'star' : 'y', false);
-    });
-
-    backVideoBtn?.addEventListener('click', () => {
-      triggerLaunch('y');
-    });
-
-    // Wait for intro curtain (or immediate if already seen) before 2.5s ghost timer
-    window.addEventListener('orion:intro-done', scheduleGhost, { once: true });
-    scheduleGhost();
+    window.addEventListener(
+      'orion:intro-done',
+      () => {
+        if (!reduced) {
+          const items = document.querySelectorAll('.hero-kicker, .hero-h1, .hero-lead, .hero-actions, .gesture-strip');
+          items.forEach((el, idx) => {
+            (el as HTMLElement).animate(
+              [
+                { opacity: 0.15, transform: 'translateY(18px)' },
+                { opacity: 1, transform: 'translateY(0)' },
+              ],
+              {
+                duration: 580,
+                delay: idx * 55,
+                easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                fill: 'both',
+              }
+            );
+          });
+        }
+        scheduleGhost();
+      },
+      { once: true }
+    );
   }
 </script>

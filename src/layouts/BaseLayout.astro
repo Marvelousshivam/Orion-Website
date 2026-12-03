@@ -2,6 +2,8 @@
 import '../styles/fonts.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
+import '../styles/festive.css';
+import AppSprite from '../components/AppSprite.astro';
 
 interface Props {
   title?: string;
@@ -91,6 +93,7 @@ const jsonLd = {
     </script>
   </head>
   <body>
+    <AppSprite />
     <slot />
   </body>
 </html>

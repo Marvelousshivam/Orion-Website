@@ -1,0 +1,144 @@
+---
+const chapters = [
+  { id: '#top', num: '01', label: 'Scribe' },
+  { id: '#transitions', num: '02', label: 'Motion' },
+  { id: '#shape', num: '03', label: 'Geometry' },
+  { id: '#time', num: '04', label: 'Clocks' },
+  { id: '#private', num: '05', label: 'Private' },
+  { id: '#yours', num: '06', label: 'Theme' },
+  { id: '#get', num: '07', label: 'Get' },
+];
+---
+
+<aside class="chapter-rail" aria-label="Section index">
+  <ol class="chapter-list">
+    {
+      chapters.map((c, i) => (
+        <li class="chapter-item">
+          <a
+            href={c.id}
+            class:list={['chapter-link', i === 0 && 'is-active']}
+            data-chapter-link={c.id}
+            aria-label={`Jump to ${c.num} ${c.label}`}
+          >
+            <span class="chapter-label t-mono">{c.label}</span>
+            <span class="chapter-tick" aria-hidden="true"></span>
+            <span class="chapter-num t-mono">{c.num}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</aside>
+
+<style>
+  .chapter-rail {
+    position: fixed;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 25;
+    display: none;
+  }
+
+  @media (min-width: 1520px) {
+    .chapter-rail {
+      display: block;
+    }
+  }
+
+  .chapter-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .chapter-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    color: var(--text-mute);
+    transition: color var(--fx-fast);
+  }
+
+  .chapter-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    opacity: 0;
+    transform: translateX(6px);
+    transition: opacity 180ms ease, transform 220ms var(--spring-fast);
+    pointer-events: none;
+  }
+
+  .chapter-link:hover .chapter-label,
+  .chapter-link.is-active .chapter-label {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .chapter-tick {
+    width: 10px;
+    height: 1.5px;
+    border-radius: 9999px;
+    background: var(--hairline);
+    transition:
+      width var(--spring-fast),
+      background-color var(--fx-fast);
+  }
+
+  .chapter-num {
+    font-size: 10px;
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chapter-link:hover,
+  .chapter-link.is-active {
+    color: var(--text);
+  }
+
+  .chapter-link.is-active .chapter-tick {
+    width: 22px;
+    background: var(--accent);
+  }
+
+  .chapter-link.is-active .chapter-num {
+    color: var(--accent);
+    opacity: 1;
+  }
+</style>
+
+<script>
+  import { ScrollTrigger, scrollToY } from '../scripts/scroll';
+
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-chapter-link]'));
+
+  function setActive(sel: string) {
+    links.forEach((l) => l.classList.toggle('is-active', l.dataset.chapterLink === sel));
+  }
+
+  links.forEach((link) => {
+    const sel = link.dataset.chapterLink;
+    if (!sel) return;
+    const section = document.querySelector<HTMLElement>(sel);
+    if (!section) return;
+
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollToY(sel === '#top' ? 0 : section.offsetTop - 72);
+    });
+
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'top 45%',
+      end: 'bottom 45%',
+      onEnter: () => setActive(sel),
+      onEnterBack: () => setActive(sel),
+    });
+  });
+</script>

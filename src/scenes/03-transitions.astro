@@ -1,5 +1,5 @@
 ---
-import FluidInk from '../components/FluidInk.astro';
+import PhoneFrame from '../components/PhoneFrame.astro';
 
 const transitions = [
   { id: 'slide', name: 'Slide', mega: 'SLIDE', desc: 'Clean horizontal push across pages.' },
@@ -13,10 +13,10 @@ const transitions = [
 ];
 
 const shots = [
-  '/shots/drawer-folders.jpg',
-  '/shots/drawer-grid.jpg',
-  '/shots/drawer-list-az.jpg',
-  '/shots/drawer-minimal.jpg',
+  '/shots/drawer-folders.webp',
+  '/shots/drawer-grid.webp',
+  '/shots/drawer-list-az.webp',
+  '/shots/drawer-minimal.webp',
 ];
 ---
 
@@ -27,67 +27,27 @@ const shots = [
   aria-label="Orion 8 page transitions"
 >
   <div class="transitions-pin" data-transitions-pin>
-    <FluidInk />
-
-    <!-- Huge --t-mega transition name cropping behind the phone -->
+    <!-- Full-width --t-mega transition name behind centered Phone -->
     <div class="mega-backdrop t-display" data-mega-word aria-hidden="true">SLIDE</div>
 
-    <div class="transitions-shell">
-      <div class="transitions-copy">
-        <div class="scene-kicker t-mono">
-          <span>03 / TRANSITIONS</span>
-          <span class="kicker-sep" aria-hidden="true">·</span>
-          <span data-transition-counter>01 / 08</span>
+    <div class="transitions-stage">
+      <!-- Top header row -->
+      <div class="tr-head">
+        <div class="tr-title-group">
+          <div class="scene-kicker t-mono">
+            <span data-transition-counter>01 / 08</span>
+          </div>
+          <h2 class="scene-h2 t-display">Eight ways to turn a page.</h2>
         </div>
-
-        <h2 class="scene-h2 t-display">
-          Eight ways to<br />turn a <span class="accent">page.</span>
-        </h2>
-
-        <p class="scene-desc" data-transition-desc>
-          Clean horizontal push across pages.
-        </p>
-
-        <div
-          class="transition-list"
-          role="tablist"
-          aria-label="Choose page transition"
-          data-transition-list
-        >
-          {
-            transitions.map((tr, i) => (
-              <button
-                type="button"
-                role="tab"
-                class:list={['tr-chip', i === 0 && 'is-active']}
-                aria-selected={i === 0 ? 'true' : 'false'}
-                data-tr-index={i}
-                data-tr-id={tr.id}
-                data-tr-mega={tr.mega}
-                data-tr-desc={tr.desc}
-              >
-                <span class="tr-num t-mono">{String(i + 1).padStart(2, '0')}</span>
-                <span class="tr-name">{tr.name}</span>
-              </button>
-            ))
-          }
-        </div>
-
-        <div class="progress-track" aria-hidden="true">
-          <div class="progress-fill" data-progress-fill></div>
-        </div>
-
-        <p class="sr-only" data-tr-live aria-live="polite">
-          Transition 1 of 8: Slide
-        </p>
+        <p class="scene-desc" data-transition-desc>Clean horizontal push across pages.</p>
       </div>
 
-      <div class="transitions-phone-col">
-        <div class="tr-phone-frame">
-          <div class="tr-phone-screen" data-tr-screen>
-            <div class="tr-phone-camera" aria-hidden="true"></div>
-
-            <!-- CSS 3D Stage -->
+      <!-- Centered Phone over mega word (serves as 3D anchor + WebGL fallback) -->
+      <div class="tr-phone-wrap">
+        <div class="tr-phone-slot" data-phone-slot="transitions">
+          <div class="hw-fallback">
+            <PhoneFrame width="clamp(224px, min(20vw, 29.5vh), 268px)">
+          <div class="tr-screen" data-tr-screen>
             <div class="stage-3d" data-stage-3d>
               <div class="page-face page-a" data-page-a>
                 <img
@@ -110,14 +70,46 @@ const shots = [
                 />
               </div>
             </div>
-
-            <!-- Floating live transition pill inside the screen -->
-            <div class="screen-badge t-mono" data-screen-badge>
-              01 · SLIDE
-            </div>
+          </div>
+            </PhoneFrame>
           </div>
         </div>
       </div>
+
+      <!-- Bottom 8-tab dock -->
+      <div class="tr-dock-wrap">
+        <div
+          class="transition-dock"
+          role="tablist"
+          aria-label="Choose page transition"
+          data-transition-list
+        >
+          {
+            transitions.map((tr, i) => (
+              <button
+                type="button"
+                role="tab"
+                class:list={['tr-chip', i === 0 && 'is-active']}
+                aria-selected={i === 0 ? 'true' : 'false'}
+                data-tr-index={i}
+                data-tr-id={tr.id}
+                data-tr-mega={tr.mega}
+                data-tr-desc={tr.desc}
+              >
+                <span class="tr-num t-mono">{String(i + 1).padStart(2, '0')}</span>
+                <span class="tr-name">{tr.name}</span>
+              </button>
+            ))
+          }
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" data-progress-fill></div>
+        </div>
+      </div>
+
+      <p class="sr-only" data-tr-live aria-live="polite">
+        Transition 1 of 8: Slide
+      </p>
     </div>
   </div>
 </section>
@@ -126,53 +118,68 @@ const shots = [
   .transitions-scene {
     position: relative;
     height: 280vh;
-    background: var(--bg);
+    background: transparent;
+    z-index: 10;
   }
 
   .transitions-pin {
     position: relative;
     height: 100dvh;
     width: 100%;
-    overflow: hidden;
+    overflow: visible;
     display: flex;
-    align-items: center;
+    align-items: stretch;
   }
 
   .mega-backdrop {
     position: absolute;
     left: 50%;
-    top: 50%;
-    transform: translate(-18%, -50%);
-    font-size: clamp(92px, 16vw, 240px);
-    line-height: 0.84;
+    top: 52%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(96px, 21vw, 290px);
+    line-height: 0.82;
     color: var(--text);
-    opacity: 0.08;
+    opacity: 0.065;
     white-space: nowrap;
     pointer-events: none;
     user-select: none;
     z-index: 1;
-    transition: opacity var(--fx-default);
   }
 
-  .transitions-shell {
+  .mega-backdrop.is-popping {
+    animation: mega-pop 280ms var(--spring-fast) both;
+  }
+
+  @keyframes mega-pop {
+    from {
+      opacity: 0.02;
+      transform: translate(-50%, -44%) scale(0.96);
+    }
+    to {
+      opacity: 0.065;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+
+  .transitions-stage {
     position: relative;
     z-index: 2;
     width: 100%;
     max-width: 1360px;
     margin: 0 auto;
-    padding: 0 var(--gutter);
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: var(--gutter);
-    align-items: center;
-  }
-
-  .transitions-copy {
-    grid-column: 1 / 7;
-    min-width: 0;
+    padding: 94px var(--gutter) 24px;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .tr-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    flex-wrap: wrap;
   }
 
   .scene-kicker {
@@ -180,7 +187,7 @@ const shots = [
     align-items: center;
     gap: 10px;
     color: var(--text-mute);
-    margin-bottom: 16px;
+    margin-bottom: 10px;
   }
 
   .scene-kicker [data-transition-counter] {
@@ -189,135 +196,45 @@ const shots = [
 
   .scene-h2 {
     margin: 0;
-    font-size: var(--t-h2);
+    font-size: clamp(30px, 4vw, 52px);
     color: var(--text);
-  }
-
-  .scene-h2 .accent {
-    color: var(--accent);
   }
 
   .scene-desc {
-    margin: 18px 0 24px;
-    font-size: clamp(17px, 1.3vw, 19px);
+    margin: 0;
+    font-size: 16px;
     color: var(--text-dim);
-    min-height: 1.5em;
   }
 
-  .transition-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    width: 100%;
-    max-width: 480px;
-  }
-
-  .tr-chip {
-    min-height: 48px;
-    padding: 10px 14px;
-    border-radius: var(--r-s);
-    border: 1px solid var(--hairline);
-    background: var(--glass-bg);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    color: var(--text-dim);
+  .tr-phone-wrap {
+    position: relative;
+    z-index: 6;
+    flex: 1;
+    min-height: 0;
     display: flex;
     align-items: center;
-    gap: 10px;
-    text-align: left;
-    transition:
-      background-color var(--fx-fast),
-      border-color var(--fx-fast),
-      border-radius var(--spring-fast),
-      color var(--fx-fast),
-      transform var(--spring-fast);
-  }
-
-  .tr-chip:hover {
-    border-color: var(--accent);
-    color: var(--text);
-    border-radius: var(--r-m);
-  }
-
-  .tr-chip.is-active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
-    border-radius: var(--r-m);
-    transform: translateX(3px);
-  }
-
-  .tr-num {
-    font-size: 11px;
-    opacity: 0.72;
-  }
-
-  .tr-name {
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.1;
-  }
-
-  .progress-track {
-    margin-top: 18px;
-    width: 100%;
-    max-width: 480px;
-    height: 3px;
-    border-radius: 9999px;
-    background: var(--hairline);
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    width: 100%;
-    height: 100%;
-    background: var(--accent);
-    transform-origin: left center;
-    transform: scaleX(0.125);
-  }
-
-  /* Phone Column */
-  .transitions-phone-col {
-    grid-column: 8 / 13;
-    min-width: 0;
-    display: flex;
     justify-content: center;
-    position: relative;
-    z-index: 3;
   }
 
-  .tr-phone-frame {
-    position: relative;
-    width: clamp(244px, 23vw, 306px);
+  .tr-phone-slot {
+    width: clamp(224px, min(20vw, 29.5vh), 268px);
     aspect-ratio: 9 / 19.5;
-    padding: 10px;
-    border-radius: 44px;
-    background: var(--bezel);
-    border: 1px solid var(--bezel-edge);
-    box-shadow: inset 0 1px 0 rgba(242, 239, 232, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .tr-phone-screen {
+  .hw-fallback {
+    width: 100%;
+    height: 100%;
+  }
+
+  .tr-screen {
     position: relative;
     width: 100%;
     height: 100%;
-    border-radius: var(--r-l);
-    overflow: hidden;
-    background: #0b0b0c;
     perspective: 1200px;
-  }
-
-  .tr-phone-camera {
-    position: absolute;
-    top: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 10px;
-    height: 10px;
-    border-radius: 9999px;
-    background: #050506;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    z-index: 6;
+    overflow: hidden;
   }
 
   .stage-3d {
@@ -347,94 +264,112 @@ const shots = [
     opacity: 0;
   }
 
-  .screen-badge {
-    position: absolute;
-    bottom: 18px;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 6px 12px;
-    border-radius: var(--r-pill);
-    background: rgba(14, 14, 16, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: #f2efe8;
-    font-size: 11px;
-    white-space: nowrap;
-    z-index: 6;
+  .tr-dock-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
   }
 
-  /* Mobile Primary Layout */
+  .transition-dock {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  .tr-chip {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--glass-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: var(--text-dim);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition:
+      background-color var(--fx-fast),
+      border-color var(--fx-fast),
+      border-radius var(--spring-fast),
+      color var(--fx-fast);
+  }
+
+  .tr-chip:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    border-radius: var(--r-m);
+  }
+
+  .tr-chip.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    border-radius: var(--r-m);
+  }
+
+  .tr-num {
+    font-size: 11px;
+    opacity: 0.72;
+  }
+
+  .tr-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .progress-track {
+    width: min(520px, 100%);
+    height: 3px;
+    border-radius: 9999px;
+    background: var(--hairline);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    width: 100%;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left center;
+    transform: scaleX(0.125);
+  }
+
   @media (max-width: 959px) {
     .transitions-scene {
-      height: 260vh;
+      height: 250vh;
     }
 
-    .transitions-pin {
+    .transitions-stage {
+      padding: 20px var(--gutter) 16px;
+      gap: 10px;
+    }
+
+    .tr-head {
+      flex-direction: column;
       align-items: flex-start;
-      padding-top: var(--space-6);
+      gap: 6px;
     }
 
-    .mega-backdrop {
-      left: 50%;
-      top: 66%;
-      transform: translate(-50%, -50%);
-      font-size: clamp(72px, 24vw, 130px);
-      opacity: 0.07;
-    }
-
-    .transitions-shell {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-4);
-    }
-
-    .transitions-copy {
-      grid-column: 1;
-    }
-
-    .scene-h2 {
-      font-size: clamp(28px, 7.5vw, 40px);
-    }
-
-    .scene-desc {
-      margin: 8px 0 12px;
-      font-size: 15px;
-    }
-
-    .transition-list {
-      display: flex;
+    .transition-dock {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
       overflow-x: auto;
       scrollbar-width: none;
-      gap: 6px;
-      padding-bottom: 4px;
-      max-width: 100%;
+      width: 100%;
+      padding-bottom: 2px;
     }
 
-    .transition-list::-webkit-scrollbar {
+    .transition-dock::-webkit-scrollbar {
       display: none;
     }
 
     .tr-chip {
       flex: 0 0 auto;
-      min-height: 44px;
-      padding: 8px 12px;
-    }
-
-    .progress-track {
-      margin-top: 10px;
-      max-width: 100%;
-    }
-
-    .transitions-phone-col {
-      grid-column: 1;
-    }
-
-    .tr-phone-frame {
-      width: min(226px, 58vw);
-      padding: 8px;
-      border-radius: 36px;
-    }
-
-    .tr-phone-screen {
-      border-radius: 28px;
     }
   }
 
@@ -468,15 +403,14 @@ const shots = [
   const stage3d = document.querySelector<HTMLElement>('[data-stage-3d]');
   const pageA = document.querySelector<HTMLElement>('[data-page-a]');
   const pageB = document.querySelector<HTMLElement>('[data-page-b]');
-  const badgeEl = document.querySelector<HTMLElement>('[data-screen-badge]');
   const liveEl = document.querySelector<HTMLElement>('[data-tr-live]');
   const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tr-index]'));
 
   const SHOTS = [
-    '/shots/drawer-folders.jpg',
-    '/shots/drawer-grid.jpg',
-    '/shots/drawer-list-az.jpg',
-    '/shots/drawer-minimal.jpg',
+    '/shots/drawer-folders.webp',
+    '/shots/drawer-grid.webp',
+    '/shots/drawer-list-az.webp',
+    '/shots/drawer-minimal.webp',
   ];
 
   if (scene && pinEl && stage3d && pageA && pageB && screenEl) {
@@ -485,14 +419,16 @@ const shots = [
     const imgB = pageB.querySelector('img')!;
 
     let currentIdx = -1;
-    let screenWidth = screenEl.clientWidth || 280;
+    let screenWidth = screenEl.clientWidth || 260;
     let manualTween: gsap.core.Tween | null = null;
     let st: ScrollTrigger | null = null;
 
     const ro = new ResizeObserver(() => {
-      screenWidth = screenEl.clientWidth || 280;
+      screenWidth = screenEl.clientWidth || 260;
     });
     ro.observe(screenEl);
+
+    const phoneWrap = document.querySelector<HTMLElement>('.tr-phone-wrap');
 
     function setActiveMeta(idx: number) {
       if (idx === currentIdx) return;
@@ -504,10 +440,15 @@ const shots = [
       const desc = chip.dataset.trDesc || '';
       const name = chip.querySelector('.tr-name')?.textContent || mega;
 
-      if (megaWord) megaWord.textContent = mega;
+      if (megaWord && megaWord.textContent !== mega) {
+        megaWord.textContent = mega;
+        if (!reduced) {
+          megaWord.classList.remove('is-popping');
+          requestAnimationFrame(() => megaWord.classList.add('is-popping'));
+        }
+      }
       if (counterEl) counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / 08`;
       if (descEl) descEl.textContent = desc;
-      if (badgeEl) badgeEl.textContent = `${String(idx + 1).padStart(2, '0')} · ${mega}`;
       if (liveEl) liveEl.textContent = `Transition ${idx + 1} of 8: ${name}`;
 
       chips.forEach((c, i) => {
@@ -516,11 +457,12 @@ const shots = [
         c.setAttribute('aria-selected', String(active));
       });
 
-      // Alternate real Orion drawer screenshots cleanly per pair
-      const srcA = SHOTS[idx % SHOTS.length];
-      const srcB = SHOTS[(idx + 1) % SHOTS.length];
-      if (imgA.getAttribute('src') !== srcA) imgA.setAttribute('src', srcA);
-      if (imgB.getAttribute('src') !== srcB) imgB.setAttribute('src', srcB);
+      if (!document.documentElement.classList.contains('has-3d-phone')) {
+        const srcA = SHOTS[idx % SHOTS.length];
+        const srcB = SHOTS[(idx + 1) % SHOTS.length];
+        if (imgA.getAttribute('src') !== srcA) imgA.setAttribute('src', srcA);
+        if (imgB.getAttribute('src') !== srcB) imgB.setAttribute('src', srcB);
+      }
     }
 
     function resetFaces() {
@@ -537,6 +479,10 @@ const shots = [
 
     function applyTransition(idx: number, t: number) {
       setActiveMeta(idx);
+      window.dispatchEvent(new CustomEvent('orion:transition-update', { detail: { idx, t } }));
+      if (document.documentElement.classList.contains('has-3d-phone')) {
+        return;
+      }
       resetFaces();
 
       if (reduced) {
@@ -545,28 +491,31 @@ const shots = [
         return;
       }
 
+      if (phoneWrap) {
+        const lean = Math.sin(t * Math.PI);
+        const dir = idx % 2 === 0 ? -1 : 1;
+        phoneWrap.style.transform = `perspective(1400px) rotateY(${(lean * dir * 4.5).toFixed(2)}deg) rotateX(${(lean * 2.2).toFixed(2)}deg)`;
+      }
+
       const halfW = screenWidth * 0.5;
 
       switch (idx) {
-        case 0: // Slide
+        case 0:
           pageA!.style.transform = `translate3d(${(-t * 100).toFixed(2)}%, 0, 0)`;
           pageB!.style.transform = `translate3d(${((1 - t) * 100).toFixed(2)}%, 0, 0)`;
           break;
-
-        case 1: // Cube (true 90deg 3D prism)
+        case 1:
           stage3d!.style.transform = `translateZ(${-halfW}px) rotateY(${(-t * 90).toFixed(2)}deg)`;
           pageA!.style.transform = `rotateY(0deg) translateZ(${halfW}px)`;
           pageB!.style.transform = `rotateY(90deg) translateZ(${halfW}px)`;
           break;
-
-        case 2: // Flip
+        case 2:
           pageA!.style.transform = `rotateY(${(-t * 180).toFixed(2)}deg)`;
           pageA!.style.opacity = t < 0.5 ? '1' : '0';
           pageB!.style.transform = `rotateY(${(180 - t * 180).toFixed(2)}deg)`;
           pageB!.style.opacity = t >= 0.5 ? '1' : '0';
           break;
-
-        case 3: // Fold
+        case 3:
           pageA!.style.transformOrigin = '0% 50%';
           pageA!.style.transform = `translate3d(${(-t * 48).toFixed(2)}%, 0, 0) rotateY(${(t * 82).toFixed(2)}deg) scaleX(${(1 - 0.14 * t).toFixed(3)})`;
           pageA!.style.opacity = (1 - t * 0.35).toFixed(3);
@@ -574,21 +523,18 @@ const shots = [
           pageB!.style.transform = `translate3d(${((1 - t) * 48).toFixed(2)}%, 0, 0) rotateY(${(-(1 - t) * 82).toFixed(2)}deg) scaleX(${(0.86 + 0.14 * t).toFixed(3)})`;
           pageB!.style.opacity = (0.65 + 0.35 * t).toFixed(3);
           break;
-
-        case 4: // Card Stack
+        case 4:
           pageA!.style.transform = `translate3d(0, 0, ${(-t * 90).toFixed(1)}px) scale(${(1 - t * 0.12).toFixed(3)})`;
           pageA!.style.opacity = (1 - t * 0.42).toFixed(3);
           pageB!.style.transform = `translate3d(${((1 - t) * 104).toFixed(2)}%, 0, 20px)`;
           break;
-
-        case 5: // Accordion
+        case 5:
           pageA!.style.transformOrigin = '0% 50%';
           pageA!.style.transform = `scaleX(${Math.max(0.001, 1 - t).toFixed(4)})`;
           pageB!.style.transformOrigin = '100% 50%';
           pageB!.style.transform = `scaleX(${Math.max(0.001, t).toFixed(4)})`;
           break;
-
-        case 6: // Fan
+        case 6:
           pageA!.style.transformOrigin = '50% 125%';
           pageA!.style.transform = `rotateZ(${(-t * 32).toFixed(2)}deg) translate3d(${(-t * 24).toFixed(2)}%, ${(t * 6).toFixed(2)}%, 0)`;
           pageA!.style.opacity = (1 - t * 0.5).toFixed(3);
@@ -596,8 +542,7 @@ const shots = [
           pageB!.style.transform = `rotateZ(${((1 - t) * 32).toFixed(2)}deg) translate3d(${((1 - t) * 24).toFixed(2)}%, ${((1 - t) * 6).toFixed(2)}%, 0)`;
           pageB!.style.opacity = (0.4 + 0.6 * t).toFixed(3);
           break;
-
-        case 7: // Blur Dissolve (blur capped <= 18px)
+        case 7:
         default:
           pageA!.style.opacity = (1 - t).toFixed(3);
           pageA!.style.filter = `blur(${(t * 18).toFixed(1)}px)`;
@@ -631,7 +576,6 @@ const shots = [
       }
     }
 
-    // Initial state: show Slide mid-motion slightly settled at 0.35 on load so 3D depth is tangible
     applyTransition(0, 0.36);
 
     if (!reduced) {

@@ -1,24 +1,17 @@
 ---
-import FluidInk from '../components/FluidInk.astro';
-import { APP_ICON_PATHS } from '../data/appIcons';
-
 const hiddenApps = [
-  { icon: APP_ICON_PATHS.notes, name: 'Notes' },
-  { icon: APP_ICON_PATHS.vault, name: 'Vault' },
-  { icon: APP_ICON_PATHS.bank, name: 'Banking' },
-  { icon: APP_ICON_PATHS.mail, name: 'Mail' },
+  { icon: 'notes', name: 'Notes' },
+  { icon: 'vault', name: 'Vault' },
+  { icon: 'bank', name: 'Banking' },
+  { icon: 'mail', name: 'Mail' },
 ];
 ---
 
 <section class="private-scene" id="private" data-private-scene aria-label="App Lock and hidden apps">
-  <FluidInk />
-
   <div class="private-shell">
     <div class="private-copy">
-      <div class="scene-kicker t-mono">06 / PRIVATE · APP LOCK</div>
-      <h2 class="scene-h2 t-display">
-        Hidden means <span class="accent">hidden.</span>
-      </h2>
+      <div class="scene-kicker t-mono">APP LOCK</div>
+      <h2 class="scene-h2 t-display">Hidden means hidden.</h2>
       <p class="scene-lead">
         Lock any app behind fingerprint, face, or a 4-digit PIN. Tuck private apps off the drawer entirely.
       </p>
@@ -29,24 +22,33 @@ const hiddenApps = [
       </div>
     </div>
 
-    <div class="private-interactive">
-      <!-- Drag across blurred strip to reveal hidden apps -->
-      <div class="vault-card frosted-panel" data-vault-card>
+    <!-- Single unified Vault surface (no stacked frosted cards) -->
+    <div class="vault-unified" data-pin-card>
+      <div class="vault-top">
         <div class="vault-head">
           <span class="t-mono">HIDDEN APPS</span>
           <button type="button" class="vault-btn t-mono" data-vault-toggle>
-            Hold or drag to reveal
+            Drag or tap to reveal
           </button>
         </div>
 
-        <div class="blur-strip" data-blur-strip tabindex="0" role="slider" aria-label="Drag to reveal hidden apps" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div
+          class="blur-strip"
+          data-blur-strip
+          tabindex="0"
+          role="slider"
+          aria-label="Drag to reveal hidden apps"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
           <div class="hidden-row">
             {
               hiddenApps.map((app) => (
                 <div class="hidden-app">
                   <span class="hidden-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d={app.icon} />
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                      <use href={`#icon-${app.icon}`} />
                     </svg>
                   </span>
                   <span class="hidden-name">{app.name}</span>
@@ -56,13 +58,17 @@ const hiddenApps = [
           </div>
 
           <div class="blur-veil" data-blur-veil>
+            <span class="veil-grip" aria-hidden="true">
+              <span class="grip-bars"><span></span><span></span></span>
+            </span>
             <span class="t-mono veil-hint" data-veil-hint>DRAG ACROSS TO REVEAL →</span>
           </div>
         </div>
       </div>
 
-      <!-- 4-digit PIN pad springs in when revealed -->
-      <div class="pin-card frosted-panel" data-pin-card>
+      <div class="vault-divider" aria-hidden="true"></div>
+
+      <div class="vault-pin">
         <div class="pin-head">
           <span class="t-mono" data-pin-status>ENTER 4-DIGIT PIN</span>
           <div class="pin-dots" aria-hidden="true">
@@ -76,8 +82,23 @@ const hiddenApps = [
         <div class="pin-pad" role="group" aria-label="App Lock PIN pad">
           {
             ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'FP', '0', 'CLR'].map((key) => (
-              <button type="button" class="pin-key" data-pin-key={key}>
-                {key === 'FP' ? '◎' : key === 'CLR' ? '⌫' : key}
+              <button type="button" class:list={['pin-key', key === 'FP' && 'is-fp']} data-pin-key={key} aria-label={key === 'FP' ? 'Biometric unlock' : key === 'CLR' ? 'Backspace' : key}>
+                {key === 'FP' ? (
+                  <>
+                    <span class="fp-ripple" data-fp-ripple aria-hidden="true"></span>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                      <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+                      <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+                      <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+                      <path d="M2 12a10 10 0 0 1 18-6" />
+                      <path d="M2 16h.01" />
+                      <path d="M21.8 16c.2-2 .13-5.2-.3-7" />
+                      <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+                      <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+                      <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+                    </svg>
+                  </>
+                ) : key === 'CLR' ? '⌫' : key}
               </button>
             ))
           }
@@ -91,7 +112,7 @@ const hiddenApps = [
   .private-scene {
     position: relative;
     padding: var(--section-py) 0;
-    background: var(--bg);
+    background: transparent;
     overflow: hidden;
   }
 
@@ -114,7 +135,7 @@ const hiddenApps = [
 
   .scene-kicker {
     color: var(--text-mute);
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
 
   .scene-h2 {
@@ -123,12 +144,8 @@ const hiddenApps = [
     color: var(--text);
   }
 
-  .scene-h2 .accent {
-    color: var(--accent);
-  }
-
   .scene-lead {
-    margin: 20px 0 24px;
+    margin: 18px 0 22px;
     max-width: 38ch;
     color: var(--text-dim);
   }
@@ -146,17 +163,31 @@ const hiddenApps = [
     color: var(--hairline);
   }
 
-  .private-interactive {
+  /* Unified single surface */
+  .vault-unified {
     grid-column: 7 / 13;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+    border-radius: var(--r-m);
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    box-shadow: inset 0 1px 0 var(--inner-highlight);
+    overflow: hidden;
+    transition: border-color var(--fx-default), border-radius var(--spring-default);
   }
 
-  .vault-card,
-  .pin-card {
+  .vault-unified.is-engaged {
+    border-color: var(--accent);
+    border-radius: var(--r-l);
+  }
+
+  .vault-top,
+  .vault-pin {
     padding: 22px 24px;
+  }
+
+  .vault-divider {
+    height: 1px;
+    background: var(--hairline);
   }
 
   .vault-head,
@@ -165,7 +196,7 @@ const hiddenApps = [
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     color: var(--text-mute);
   }
 
@@ -185,9 +216,9 @@ const hiddenApps = [
 
   .blur-strip {
     position: relative;
-    height: 98px;
+    height: 92px;
     border-radius: var(--r-m);
-    background: var(--surface-1);
+    background: var(--bg);
     border: 1px solid var(--hairline);
     overflow: hidden;
     touch-action: none;
@@ -215,11 +246,9 @@ const hiddenApps = [
     width: 44px;
     height: 44px;
     border-radius: 14px;
-    background: var(--surface-3);
+    background: var(--surface-2);
     border: 1px solid var(--hairline);
     color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 12px;
     display: grid;
     place-items: center;
   }
@@ -240,28 +269,44 @@ const hiddenApps = [
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: left var(--fx-fast);
+    transition: left var(--spring-default);
+  }
+
+  .blur-veil.is-dragging {
+    transition: none;
+  }
+
+  .veil-grip {
+    position: absolute;
+    left: -13px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 44px;
+    border-radius: 9999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+
+  .grip-bars {
+    display: flex;
+    gap: 3px;
+  }
+
+  .grip-bars span {
+    width: 2px;
+    height: 14px;
+    border-radius: 9999px;
+    background: currentColor;
   }
 
   .veil-hint {
     color: #f2efe8;
     white-space: nowrap;
-  }
-
-  /* PIN Pad */
-  .pin-card {
-    transform: translateY(8px) scale(0.98);
-    opacity: 0.78;
-    transition:
-      transform var(--spring-default),
-      opacity var(--fx-default),
-      border-color var(--fx-default);
-  }
-
-  .pin-card.is-engaged {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-    border-color: var(--accent);
   }
 
   .pin-dots {
@@ -284,6 +329,24 @@ const hiddenApps = [
     transform: scale(1.2);
   }
 
+  .pin-dot.is-unlocking {
+    animation: pinCascade 420ms var(--ease-spring) calc(var(--dot-i, 0) * 55ms) both;
+  }
+
+  @keyframes pinCascade {
+    0% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(1.55);
+      box-shadow: 0 0 0 4px rgba(245, 106, 54, 0.25);
+    }
+    100% {
+      transform: scale(1.2);
+      box-shadow: 0 0 0 0 rgba(245, 106, 54, 0);
+    }
+  }
+
   .pin-pad {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -291,6 +354,8 @@ const hiddenApps = [
   }
 
   .pin-key {
+    position: relative;
+    overflow: hidden;
     height: 48px;
     border-radius: var(--r-s);
     background: var(--surface-2);
@@ -298,10 +363,42 @@ const hiddenApps = [
     font-family: var(--font-mono);
     font-size: 16px;
     color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     transition:
       background-color var(--fx-fast),
       border-radius var(--spring-fast),
       transform var(--spring-fast);
+  }
+
+  .pin-key.is-fp {
+    color: var(--accent);
+  }
+
+  .fp-ripple {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    border: 2px solid var(--accent);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .fp-ripple.is-pulsing {
+    animation: fpRippleOut 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes fpRippleOut {
+    0% {
+      transform: scale(0.5);
+      opacity: 0.9;
+    }
+    100% {
+      transform: scale(2.1);
+      opacity: 0;
+    }
   }
 
   .pin-key:hover {
@@ -322,13 +419,15 @@ const hiddenApps = [
     }
 
     .private-copy,
-    .private-interactive {
+    .vault-unified {
       grid-column: 1;
     }
   }
 </style>
 
 <script>
+  import { playTickSfx, playUnlockSfx } from '../scripts/soundfx';
+
   const strip = document.querySelector<HTMLElement>('[data-blur-strip]');
   const veil = document.querySelector<HTMLElement>('[data-blur-veil]');
   const veilHint = document.querySelector<HTMLElement>('[data-veil-hint]');
@@ -338,25 +437,32 @@ const hiddenApps = [
   const dots = Array.from(document.querySelectorAll<HTMLElement>('[data-pin-dot]'));
   const keys = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pin-key]'));
 
+  const fpRipple = document.querySelector<HTMLElement>('[data-fp-ripple]');
+
   let revealed = false;
   let dragging = false;
+  let lastPct = 0;
   let pin = '';
 
-  function setRevealPct(pct: number) {
+  function setRevealPct(pct: number, snap = false) {
     const clamped = Math.max(0, Math.min(100, pct));
-    if (veil) veil.style.setProperty('--reveal-x', `${clamped.toFixed(1)}%`);
+    lastPct = clamped;
+    if (veil) {
+      veil.classList.toggle('is-dragging', !snap && dragging);
+      veil.style.setProperty('--reveal-x', `${clamped.toFixed(1)}%`);
+    }
     strip?.setAttribute('aria-valuenow', String(Math.round(clamped)));
-    revealed = clamped > 65;
+    revealed = clamped > 45;
     if (pinCard) pinCard.classList.toggle('is-engaged', revealed);
-    if (veilHint) veilHint.style.opacity = clamped > 25 ? '0' : '1';
-    if (toggleBtn) toggleBtn.textContent = revealed ? 'Lock again' : 'Hold or drag to reveal';
+    if (veilHint) veilHint.style.opacity = clamped > 20 ? '0' : '1';
+    if (toggleBtn) toggleBtn.textContent = revealed ? 'Lock again' : 'Drag or tap to reveal';
   }
 
   if (strip) {
     const updateFromPointer = (e: PointerEvent) => {
       const r = strip.getBoundingClientRect();
       const pct = ((e.clientX - r.left) / r.width) * 100;
-      setRevealPct(pct);
+      setRevealPct(pct, false);
     };
 
     strip.addEventListener('pointerdown', (e) => {
@@ -369,25 +475,37 @@ const hiddenApps = [
     });
     strip.addEventListener('pointerup', () => {
       dragging = false;
-      setRevealPct(revealed ? 100 : 0);
+      setRevealPct(lastPct > 45 ? 100 : 0, true);
+    });
+    strip.addEventListener('pointercancel', () => {
+      dragging = false;
+      setRevealPct(lastPct > 45 ? 100 : 0, true);
     });
     strip.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        setRevealPct(100);
+        setRevealPct(100, true);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        setRevealPct(0);
+        setRevealPct(0, true);
       }
     });
   }
 
   toggleBtn?.addEventListener('click', () => {
-    setRevealPct(revealed ? 0 : 100);
+    setRevealPct(revealed ? 0 : 100, true);
   });
 
   function renderPin() {
     dots.forEach((d, i) => d.classList.toggle('is-filled', i < pin.length));
+  }
+
+  function triggerUnlockCascade() {
+    dots.forEach((d, i) => {
+      d.style.setProperty('--dot-i', String(i));
+      d.classList.remove('is-unlocking');
+    });
+    requestAnimationFrame(() => dots.forEach((d) => d.classList.add('is-unlocking')));
   }
 
   keys.forEach((btn) => {
@@ -399,25 +517,36 @@ const hiddenApps = [
         return;
       }
       if (k === 'FP') {
+        if (fpRipple) {
+          fpRipple.classList.remove('is-pulsing');
+          requestAnimationFrame(() => fpRipple.classList.add('is-pulsing'));
+        }
+        playUnlockSfx();
         pin = '••••';
         renderPin();
-        setRevealPct(100);
+        triggerUnlockCascade();
+        setRevealPct(100, true);
         if (pinStatus) pinStatus.textContent = 'UNLOCKED WITH BIOMETRICS';
         window.setTimeout(() => {
           pin = '';
+          dots.forEach((d) => d.classList.remove('is-unlocking'));
           renderPin();
           if (pinStatus) pinStatus.textContent = 'ENTER 4-DIGIT PIN';
         }, 1800);
         return;
       }
       if (pin.length < 4) {
+        playTickSfx(480 + pin.length * 60, 0.022);
         pin += k;
         renderPin();
         if (pin.length === 4) {
-          setRevealPct(100);
+          playUnlockSfx();
+          triggerUnlockCascade();
+          setRevealPct(100, true);
           if (pinStatus) pinStatus.textContent = 'APP UNLOCKED';
           window.setTimeout(() => {
             pin = '';
+            dots.forEach((d) => d.classList.remove('is-unlocking'));
             renderPin();
             if (pinStatus) pinStatus.textContent = 'ENTER 4-DIGIT PIN';
           }, 1600);

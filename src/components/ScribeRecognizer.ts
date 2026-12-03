@@ -17,7 +17,7 @@ export interface GestureResult {
   action: string;
   glyph: string;
   iconKey: string;
-  shotIndex: number;
+  videoSrc: string;
   score: number;
   center: Point;
 }
@@ -25,7 +25,6 @@ export interface GestureResult {
 interface Template {
   id: GestureId;
   points: Point[];
-  festiveOnly?: boolean;
 }
 
 const NUM_POINTS = 48;
@@ -36,15 +35,15 @@ const PHI = 0.5 * (-1 + Math.sqrt(5));
 
 export const GESTURE_META: Record<
   GestureId,
-  { app: string; action: string; glyph: string; iconKey: string; shotIndex: number; label: string }
+  { app: string; action: string; glyph: string; iconKey: string; videoSrc: string; label: string }
 > = {
-  y: { app: 'YouTube', action: 'Scribe · "Y" matched', glyph: 'Y', iconKey: 'youtube', shotIndex: 0, label: 'Draw Y' },
-  s: { app: 'Spotify', action: 'Scribe · "S" matched', glyph: 'S', iconKey: 'spotify', shotIndex: 1, label: 'Draw S' },
-  circle: { app: 'Camera', action: 'Scribe · Circle matched', glyph: 'O', iconKey: 'camera', shotIndex: 2, label: 'Draw ○' },
-  triangle: { app: 'Maps', action: 'Scribe · Triangle matched', glyph: '△', iconKey: 'maps', shotIndex: 3, label: 'Draw △' },
-  zigzag: { app: 'Flashlight', action: 'Scribe · Zigzag matched', glyph: 'Z', iconKey: 'flashlight', shotIndex: 0, label: 'Draw Z' },
-  check: { app: 'Reminders', action: 'Scribe · Check matched', glyph: '✓', iconKey: 'reminders', shotIndex: 2, label: 'Draw ✓' },
-  star: { app: 'Flip Clock', action: 'Scribe · Star matched', glyph: '★', iconKey: 'star', shotIndex: 1, label: 'Draw ★' },
+  y: { app: 'YouTube', action: 'Scribe · "Y" matched', glyph: 'Y', iconKey: 'youtube', videoSrc: '/video/scribe-hero.mp4', label: 'Draw Y' },
+  s: { app: 'Spotify', action: 'Scribe · "S" matched', glyph: 'S', iconKey: 'spotify', videoSrc: '/video/scribe-spotify.mp4', label: 'Draw S' },
+  circle: { app: 'Camera', action: 'Scribe · Circle matched', glyph: 'O', iconKey: 'camera', videoSrc: '/video/scribe-camera.mp4', label: 'Draw ○' },
+  triangle: { app: 'Maps', action: 'Scribe · Triangle matched', glyph: '△', iconKey: 'maps', videoSrc: '/video/scribe-maps.mp4', label: 'Draw △' },
+  zigzag: { app: 'Flashlight', action: 'Scribe · Zigzag matched', glyph: 'Z', iconKey: 'flashlight', videoSrc: '/video/scribe-flashlight.mp4', label: 'Draw Z' },
+  check: { app: 'Reminders', action: 'Scribe · Check matched', glyph: '✓', iconKey: 'reminders', videoSrc: '/video/scribe-reminders.mp4', label: 'Draw ✓' },
+  star: { app: 'Flip Clock', action: 'Scribe · Star matched', glyph: '★', iconKey: 'star', videoSrc: '/video/scribe-clock.mp4', label: 'Draw ★' },
 };
 
 /**Normalized 0..1 reference strokes (also used by ghost hand & keyboard triggers) */
@@ -214,11 +213,11 @@ const TEMPLATES: Template[] = [
   { id: 'triangle', points: normalize([...DEMO_STROKES.triangle].reverse()) },
   { id: 'zigzag', points: normalize(DEMO_STROKES.zigzag) },
   { id: 'check', points: normalize(DEMO_STROKES.check) },
-  { id: 'star', points: normalize(DEMO_STROKES.star), festiveOnly: true },
-  { id: 'star', points: normalize([...DEMO_STROKES.star].reverse()), festiveOnly: true },
+  { id: 'star', points: normalize(DEMO_STROKES.star) },
+  { id: 'star', points: normalize([...DEMO_STROKES.star].reverse()) },
 ];
 
-export function recognizeGesture(rawPoints: Point[], allowStar = false): GestureResult | null {
+export function recognizeGesture(rawPoints: Point[]): GestureResult | null {
   if (rawPoints.length < 3 || pathLength(rawPoints) < 52) return null;
 
   // Reject nearly flat horizontal/vertical single lines
@@ -240,7 +239,6 @@ export function recognizeGesture(rawPoints: Point[], allowStar = false): Gesture
   let bestId: GestureId | null = null;
 
   for (const tmpl of TEMPLATES) {
-    if (tmpl.festiveOnly && !allowStar) continue;
     const d = distanceAtBestAngle(candidate, tmpl.points);
     if (d < bestDist) {
       bestDist = d;
@@ -258,7 +256,7 @@ export function recognizeGesture(rawPoints: Point[], allowStar = false): Gesture
     action: meta.action,
     glyph: meta.glyph,
     iconKey: meta.iconKey,
-    shotIndex: meta.shotIndex,
+    videoSrc: meta.videoSrc,
     score,
     center: centroid(rawPoints),
   };

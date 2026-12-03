@@ -1,0 +1,55 @@
+---
+---
+
+<div class="festive-env" data-festive-env aria-hidden="true">
+  <div class="frost-vignette"></div>
+  <canvas class="snow-canvas" data-snow-canvas></canvas>
+</div>
+
+<style>
+  .festive-env {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    pointer-events: none;
+    display: none;
+  }
+
+  .festive-env.is-active {
+    display: block;
+  }
+
+  .frost-vignette {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 90px rgba(190, 218, 245, 0.08);
+    pointer-events: none;
+  }
+
+  :global([data-theme='light']) .frost-vignette {
+    box-shadow: inset 0 0 90px rgba(145, 180, 215, 0.14);
+  }
+
+  .snow-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .snow-canvas {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { initSnowEngine } from '../scripts/snowEngine';
+
+  const env = document.querySelector<HTMLElement>('[data-festive-env]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-snow-canvas]');
+
+  if (env && canvas) {
+    initSnowEngine(env, canvas);
+  }
+</script>

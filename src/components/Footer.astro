@@ -1,32 +1,122 @@
 ---
+import OrionMark from './OrionMark.astro';
+
 const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=footer';
+
+const sceneLinks = [
+  { href: '#top', label: '01 · Scribe' },
+  { href: '#transitions', label: '02 · Transitions' },
+  { href: '#shape', label: '03 · Shapes' },
+  { href: '#time', label: '04 · Time' },
+  { href: '#private', label: '05 · App Lock' },
+  { href: '#yours', label: '06 · Wallpapers' },
+  { href: '#faq', label: '07 · FAQ' },
+];
 ---
 
-<footer class="site-footer">
+<footer class="site-footer" data-site-footer>
   <div class="footer-inner">
-    <div class="footer-bar">
-      <nav class="footer-links" aria-label="Footer">
-        <a href={playUrl} target="_blank" rel="noopener noreferrer">Google Play</a>
-        <a href="https://www.reddit.com/r/OrionLauncher/" target="_blank" rel="noopener noreferrer">Reddit community</a>
-        <a href="https://play.google.com/store/apps/dev?id=GxDevs" target="_blank" rel="noopener noreferrer">
-          Built by GxDevs
-        </a>
-      </nav>
+    <div class="footer-grid">
+      <!-- Brand identity column -->
+      <div class="footer-brand-col">
+        <div class="footer-lockup">
+          <OrionMark size={34} idPrefix="footer-orion" />
+          <span class="footer-brand-name t-display">ORION</span>
+        </div>
+        <p class="footer-tagline">
+          Draw it. Launch it. An Android launcher engineered for immediate physical control.
+        </p>
+        <span class="footer-status t-mono">
+          <span class="status-dot" aria-hidden="true"></span>
+          ANDROID · FREE CORE · V1.0
+        </span>
+      </div>
 
-      <div class="footer-controls">
-        <button
-          type="button"
-          class="festive-toggle t-mono"
-          data-festive-toggle
-          aria-pressed="false"
-        >
-          <span class="festive-dot" aria-hidden="true"></span>
-          Festive
-        </button>
+      <!-- Structured index columns -->
+      <div class="footer-nav-cols">
+        <div class="footer-col">
+          <div class="col-heading t-mono">CHAPTERS</div>
+          <ul class="col-list">
+            {
+              sceneLinks.map((s) => (
+                <li>
+                  <a href={s.href} class="col-link" data-footer-jump={s.href}>
+                    {s.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <div class="col-heading t-mono">COMMUNITY</div>
+          <ul class="col-list">
+            <li>
+              <a href={playUrl} target="_blank" rel="noopener noreferrer" class="col-link">
+                Google Play ↗
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://www.reddit.com/r/OrionLauncherApp/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="col-link"
+              >
+                r/OrionLauncherApp ↗
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://t.me/GxDevs"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="col-link"
+              >
+                Telegram ↗
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://play.google.com/store/apps/developer?id=GxDevs"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="col-link"
+              >
+                Built by GxDevs ↗
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Actions & skin controls -->
+      <div class="footer-controls-col">
+        <div class="col-heading t-mono">CONTROLS</div>
+        <div class="controls-stack">
+          <button
+            type="button"
+            class="footer-pill t-mono"
+            data-festive-toggle
+            aria-pressed="false"
+          >
+            <span class="festive-dot" aria-hidden="true"></span>
+            Festive Velvet
+          </button>
+
+          <button type="button" class="footer-pill footer-top-btn t-mono" data-back-to-top>
+            Back to top ↑
+          </button>
+        </div>
+        <p class="footer-legal t-mono">
+          OFFLINE · ZERO TRACKING · © 2026 GXDEVS
+        </p>
       </div>
     </div>
 
-    <div class="footer-wordmark-wrap" aria-hidden="true">
+    <!-- Edge-to-edge full-width giant wordmark -->
+    <div class="footer-wordmark-wrap" data-footer-wordmark-wrap aria-hidden="true">
       <span class="footer-wordmark t-display">ORION</span>
     </div>
   </div>
@@ -34,9 +124,11 @@ const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&
 
 <style>
   .site-footer {
+    position: relative;
+    z-index: 1;
     border-top: 1px solid var(--hairline);
     background: var(--bg);
-    padding: 36px var(--gutter) 0;
+    padding: clamp(48px, 6vw, 72px) var(--gutter) 0;
     overflow: hidden;
   }
 
@@ -45,60 +137,139 @@ const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: clamp(36px, 5vw, 56px);
   }
 
-  .footer-bar {
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1.2fr 0.8fr;
+    gap: clamp(28px, 4vw, 48px);
+    align-items: start;
+  }
+
+  .footer-brand-col {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
   }
 
-  .footer-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 28px;
-    font-size: 16px;
-    color: var(--text-dim);
-  }
-
-  .footer-links a {
-    min-height: 48px;
+  .footer-lockup {
     display: inline-flex;
     align-items: center;
-    transition: color var(--fx-fast);
+    gap: 12px;
   }
 
-  .footer-links a:hover {
+  .footer-brand-name {
+    font-size: 26px;
+    line-height: 1;
+    letter-spacing: -0.02em;
     color: var(--text);
   }
 
-  .festive-toggle {
-    min-height: 48px;
-    padding: 0 18px;
+  .footer-tagline {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-dim);
+    max-width: 34ch;
+  }
+
+  .footer-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-mute);
+    margin-top: 4px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--accent);
+  }
+
+  .footer-nav-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .col-heading {
+    color: var(--text-mute);
+    font-size: 11px;
+    margin-bottom: 14px;
+  }
+
+  .col-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .col-link {
+    font-size: 14px;
+    color: var(--text-dim);
+    transition: color var(--fx-fast), transform var(--fx-fast);
+    display: inline-block;
+  }
+
+  .col-link:hover {
+    color: var(--accent);
+    transform: translateX(3px);
+  }
+
+  .footer-controls-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .controls-stack {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .footer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
     border-radius: var(--r-pill);
     border: 1px solid var(--hairline);
     background: var(--surface-1);
     color: var(--text-dim);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+    font-size: 11px;
     transition:
       border-color var(--fx-fast),
       color var(--fx-fast),
-      border-radius var(--spring-fast);
+      border-radius var(--spring-fast),
+      background-color var(--fx-fast);
   }
 
-  .festive-toggle:hover {
+  .footer-pill:hover {
     color: var(--text);
+    border-color: var(--text-mute);
     border-radius: var(--r-m);
   }
 
-  .festive-toggle[aria-pressed='true'] {
+  .footer-pill[aria-pressed='true'] {
     border-color: var(--accent);
     color: var(--text);
+  }
+
+  .footer-top-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   .festive-dot {
@@ -108,54 +279,132 @@ const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&
     background: #c21e3a;
   }
 
-  /* Huge bone wordmark cropped at the bottom edge */
+  .footer-legal {
+    margin: 6px 0 0;
+    font-size: 10px;
+    color: var(--text-mute);
+    text-align: right;
+  }
+
+  /* Full-width bone/ink giant ORION wordmark spanning entire width */
   .footer-wordmark-wrap {
-    height: clamp(72px, 14vw, 178px);
+    position: relative;
+    width: 100%;
+    height: clamp(84px, 16.5vw, 226px);
     overflow: hidden;
     display: flex;
     align-items: flex-start;
+    justify-content: center;
     user-select: none;
     pointer-events: none;
   }
 
   .footer-wordmark {
-    font-size: clamp(110px, 23vw, 310px);
-    font-variation-settings: 'opsz' 96, 'wdth' 75, 'wght' 800;
+    display: block;
+    width: 100%;
+    text-align: center;
+    font-size: clamp(118px, 28vw, 398px);
+    font-variation-settings: 'opsz' 96, 'wdth' 86, 'wght' 800;
     line-height: 0.78;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.045em;
     color: var(--text);
     opacity: 0.94;
+    will-change: transform;
+  }
+
+  @media (max-width: 959px) {
+    .footer-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+
+    .footer-controls-col {
+      align-items: flex-start;
+    }
+
+    .controls-stack {
+      justify-content: flex-start;
+    }
+
+    .footer-legal {
+      text-align: left;
+    }
   }
 </style>
 
 <script>
-  const btn = document.querySelector<HTMLButtonElement>('[data-festive-toggle]');
+  import { gsap, scrollToY } from '../scripts/scroll';
+
+  const festiveBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-festive-toggle]'));
+  const topBtn = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
+  const jumpLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-footer-jump]'));
   const root = document.documentElement;
+  const wordmark = document.querySelector<HTMLElement>('.footer-wordmark');
+
+  if (wordmark && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    gsap.fromTo(
+      wordmark,
+      { y: 40 },
+      {
+        y: 0,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.site-footer',
+          start: 'top bottom',
+          end: 'bottom bottom',
+          scrub: 0.5,
+        },
+      }
+    );
+  }
+
+  topBtn?.addEventListener('click', () => {
+    scrollToY(0);
+  });
+
+  jumpLinks.forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const sel = a.dataset.footerJump;
+      if (!sel) return;
+      const target = document.querySelector<HTMLElement>(sel);
+      if (target) {
+        e.preventDefault();
+        scrollToY(sel === '#top' ? 0 : target.offsetTop - 76);
+      }
+    });
+  });
 
   function syncFestive() {
-    if (!btn) return;
     const active = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
-    btn.setAttribute('aria-pressed', String(active));
+    festiveBtns.forEach((b) => b.setAttribute('aria-pressed', String(active)));
   }
 
   syncFestive();
 
-  btn?.addEventListener('click', () => {
-    const active = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
-    if (active) {
-      root.removeAttribute('data-skin');
-      root.setAttribute('data-accent', 'orange');
-      try {
-        localStorage.removeItem('orion-skin');
-      } catch {}
-    } else {
-      root.setAttribute('data-skin', 'velvet');
-      root.removeAttribute('data-accent');
-      try {
-        localStorage.setItem('orion-skin', 'velvet');
-      } catch {}
-    }
-    syncFestive();
+  festiveBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const active = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
+      if (active) {
+        root.removeAttribute('data-skin');
+        root.setAttribute('data-accent', 'orange');
+        try {
+          localStorage.removeItem('orion-skin');
+        } catch {}
+      } else {
+        root.setAttribute('data-skin', 'velvet');
+        root.removeAttribute('data-accent');
+        try {
+          localStorage.setItem('orion-skin', 'velvet');
+        } catch {}
+        const r = btn.getBoundingClientRect();
+        window.dispatchEvent(
+          new CustomEvent('orion:snow-burst', {
+            detail: { x: r.left + r.width / 2, y: r.top + r.height / 2, count: 24 },
+          })
+        );
+      }
+      syncFestive();
+    });
   });
 
   const mo = new MutationObserver(syncFestive);

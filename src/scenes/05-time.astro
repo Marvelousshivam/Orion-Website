@@ -1,43 +1,37 @@
 ---
-import FluidInk from '../components/FluidInk.astro';
 ---
 
 <section class="time-scene" id="time" data-time-scene aria-label="Live Orion clocks">
-  <FluidInk />
-
   <div class="time-shell">
     <div class="time-header">
-      <div class="scene-kicker t-mono">05 / TIME · LIVE CLOCKS</div>
-      <h2 class="scene-h2 t-display">
-        Time, your <span class="accent">way.</span>
-      </h2>
+      <h2 class="scene-h2 t-display">Time, your way.</h2>
       <p class="scene-lead">
-        Flip, analog, binary, minimal rings, and fuzzy text — running live inside cards that answer your pointer.
+        Flip, analog, binary, minimal rings, and fuzzy text — live inside cards that answer your pointer.
       </p>
     </div>
 
     <div class="clocks-grid">
-      <!-- 1. Flip Clock -->
-      <article class="clock-card frosted-panel" data-tilt-card>
-        <div class="clock-card-head">
-          <span class="t-mono">01 · FLIP</span>
-          <span class="t-mono clock-sub" data-clock-date>WED 2 DEC · 24°</span>
-        </div>
+      <!-- 1. Flip Clock with live seconds & real 3D split-flap animation -->
+      <article class="clock-card" data-tilt-card>
         <div class="flip-stage" aria-label="Live flip clock">
           <div class="flip-tile" data-flip-h1>0</div>
           <div class="flip-tile is-accent" data-flip-h2>9</div>
           <span class="flip-colon" aria-hidden="true">:</span>
           <div class="flip-tile" data-flip-m1>1</div>
           <div class="flip-tile" data-flip-m2>5</div>
+          <div class="flip-secs">
+            <div class="flip-tile is-sm" data-flip-s1>0</div>
+            <div class="flip-tile is-sm" data-flip-s2>0</div>
+          </div>
+        </div>
+        <div class="clock-foot">
+          <span class="t-mono">Flip</span>
+          <span class="t-mono clock-sub" data-clock-date>WED 2 DEC</span>
         </div>
       </article>
 
-      <!-- 2. Analog Clock -->
-      <article class="clock-card frosted-panel" data-tilt-card>
-        <div class="clock-card-head">
-          <span class="t-mono">02 · ANALOG</span>
-          <span class="t-mono clock-sub" data-clock-digital>09:15</span>
-        </div>
+      <!-- 2. Analog Clock (60fps continuous sweep) -->
+      <article class="clock-card" data-tilt-card>
         <div class="analog-stage">
           <svg viewBox="0 0 140 140" class="analog-svg" aria-label="Live analog clock">
             <circle cx="70" cy="70" r="62" stroke="var(--hairline)" stroke-width="1.5" fill="none" />
@@ -57,14 +51,14 @@ import FluidInk from '../components/FluidInk.astro';
             <circle cx="70" cy="70" r="4" fill="var(--accent)" />
           </svg>
         </div>
+        <div class="clock-foot">
+          <span class="t-mono">Analog</span>
+          <span class="t-mono clock-sub" data-clock-digital>09:15</span>
+        </div>
       </article>
 
-      <!-- 3. Minimal Rings -->
-      <article class="clock-card frosted-panel" data-tilt-card>
-        <div class="clock-card-head">
-          <span class="t-mono">03 · RINGS</span>
-          <span class="t-mono clock-sub">H · M · S</span>
-        </div>
+      <!-- 3. Minimal Rings (60fps smooth ring sweep) -->
+      <article class="clock-card" data-tilt-card>
         <div class="rings-stage">
           <svg viewBox="0 0 140 140" class="rings-svg" aria-label="Minimal rings clock">
             <circle cx="70" cy="70" r="56" stroke="var(--hairline)" stroke-width="6" fill="none" />
@@ -75,14 +69,14 @@ import FluidInk from '../components/FluidInk.astro';
             <circle data-ring-hour cx="70" cy="70" r="28" stroke="var(--text-dim)" stroke-width="6" stroke-linecap="round" fill="none" transform="rotate(-90 70 70)" />
           </svg>
         </div>
+        <div class="clock-foot">
+          <span class="t-mono">Minimal Rings</span>
+          <span class="t-mono clock-sub">H · M · S</span>
+        </div>
       </article>
 
       <!-- 4. Binary Clock -->
-      <article class="clock-card frosted-panel" data-tilt-card>
-        <div class="clock-card-head">
-          <span class="t-mono">04 · BINARY</span>
-          <span class="t-mono clock-sub">BCD 8·4·2·1</span>
-        </div>
+      <article class="clock-card" data-tilt-card>
         <div class="binary-stage" data-binary-grid aria-label="Live binary clock">
           {
             [0, 1, 2, 3].map((col) => (
@@ -94,18 +88,22 @@ import FluidInk from '../components/FluidInk.astro';
             ))
           }
         </div>
+        <div class="clock-foot">
+          <span class="t-mono">Binary</span>
+          <span class="t-mono clock-sub">BCD</span>
+        </div>
       </article>
 
       <!-- 5. Fuzzy Text Clock -->
-      <article class="clock-card clock-card-wide frosted-panel" data-tilt-card>
-        <div class="clock-card-head">
-          <span class="t-mono">05 · FUZZY TEXT</span>
-          <span class="t-mono clock-sub">CONVERSATIONAL</span>
-        </div>
+      <article class="clock-card clock-card-wide" data-tilt-card>
         <p class="fuzzy-text t-display" data-fuzzy-text>
           <span data-fuzzy-top>quarter past</span><br />
           <span class="accent" data-fuzzy-bottom>nine-ish.</span>
         </p>
+        <div class="clock-foot">
+          <span class="t-mono">Fuzzy Text</span>
+          <span class="t-mono clock-sub">Live</span>
+        </div>
       </article>
     </div>
   </div>
@@ -115,7 +113,7 @@ import FluidInk from '../components/FluidInk.astro';
   .time-scene {
     position: relative;
     padding: var(--section-py) 0;
-    background: var(--bg);
+    background: transparent;
     overflow: hidden;
   }
 
@@ -128,13 +126,8 @@ import FluidInk from '../components/FluidInk.astro';
   }
 
   .time-header {
-    max-width: 620px;
-    margin-bottom: 44px;
-  }
-
-  .scene-kicker {
-    color: var(--text-mute);
-    margin-bottom: 16px;
+    max-width: 600px;
+    margin-bottom: 40px;
   }
 
   .scene-h2 {
@@ -143,26 +136,27 @@ import FluidInk from '../components/FluidInk.astro';
     color: var(--text);
   }
 
-  .scene-h2 .accent {
-    color: var(--accent);
-  }
-
   .scene-lead {
-    margin: 18px 0 0;
+    margin: 16px 0 0;
     color: var(--text-dim);
   }
 
   .clocks-grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 20px;
+    gap: 16px;
     perspective: 1200px;
   }
 
+  /* Pure tonal surface with spotlight border glow */
   .clock-card {
+    position: relative;
     grid-column: span 4;
-    min-height: 230px;
-    padding: 22px 24px;
+    min-height: 236px;
+    padding: 24px;
+    border-radius: var(--r-m);
+    background: var(--surface-1);
+    box-shadow: inset 0 1px 0 var(--inner-highlight);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -170,6 +164,26 @@ import FluidInk from '../components/FluidInk.astro';
     transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform var(--fx-default), border-radius var(--spring-fast);
     will-change: transform;
+    overflow: hidden;
+  }
+
+  .clock-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      transparent 70%
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+
+  .clock-card:hover::before {
+    opacity: 1;
   }
 
   .clock-card:hover {
@@ -180,41 +194,43 @@ import FluidInk from '../components/FluidInk.astro';
     grid-column: span 8;
   }
 
-  .clock-card-head {
+  .clock-foot {
     display: flex;
     justify-content: space-between;
     align-items: center;
     color: var(--text-mute);
+    padding-top: 12px;
   }
 
   .clock-sub {
     font-size: 11px;
   }
 
-  /* Flip clock */
+  /* Flip clock with real 3D hinge flip */
   .flip-stage {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     margin: auto 0;
-    padding: 12px 0;
+    padding: 8px 0;
+    perspective: 500px;
   }
 
   .flip-tile {
-    width: 54px;
-    height: 82px;
-    border-radius: 16px;
+    width: 48px;
+    height: 76px;
+    border-radius: 14px;
     background: linear-gradient(to bottom, var(--surface-3) 0%, var(--surface-2) 49%, var(--surface-1) 51%, var(--surface-2) 100%);
-    border: 1px solid var(--hairline);
     color: var(--text);
     font-family: var(--font-display);
     font-variation-settings: 'opsz' 64, 'wdth' 80, 'wght' 800;
-    font-size: 48px;
+    font-size: 44px;
     display: grid;
     place-items: center;
     position: relative;
     box-shadow: inset 0 1px 0 var(--inner-highlight);
+    transform-origin: center center;
   }
 
   .flip-tile::after {
@@ -230,17 +246,43 @@ import FluidInk from '../components/FluidInk.astro';
 
   .flip-tile.is-accent {
     background: var(--accent);
-    border-color: var(--accent);
     color: var(--accent-ink);
+  }
+
+  .flip-secs {
+    display: flex;
+    gap: 4px;
+    margin-left: 6px;
+  }
+
+  .flip-tile.is-sm {
+    width: 30px;
+    height: 46px;
+    border-radius: 9px;
+    font-size: 24px;
+    color: var(--text-dim);
+  }
+
+  .flip-tile.is-flipping {
+    animation: card-flap 320ms var(--spring-fast);
+  }
+
+  @keyframes card-flap {
+    0% {
+      transform: rotateX(-75deg);
+    }
+    100% {
+      transform: rotateX(0deg);
+    }
   }
 
   .flip-colon {
     font-family: var(--font-mono);
-    font-size: 28px;
+    font-size: 26px;
+    line-height: 76px;
     color: var(--text-mute);
   }
 
-  /* Analog & Rings */
   .analog-stage,
   .rings-stage {
     display: grid;
@@ -254,7 +296,6 @@ import FluidInk from '../components/FluidInk.astro';
     height: 136px;
   }
 
-  /* Binary */
   .binary-stage {
     display: flex;
     justify-content: center;
@@ -273,17 +314,14 @@ import FluidInk from '../components/FluidInk.astro';
     height: 18px;
     border-radius: 6px;
     background: var(--surface-3);
-    border: 1px solid var(--hairline);
     transition: background-color var(--fx-fast), transform var(--spring-fast);
   }
 
   .bin-dot.is-on {
     background: var(--accent);
-    border-color: var(--accent);
     transform: scale(1.08);
   }
 
-  /* Fuzzy text */
   .fuzzy-text {
     margin: auto 0;
     font-size: clamp(36px, 4.4vw, 62px);
@@ -312,24 +350,39 @@ import FluidInk from '../components/FluidInk.astro';
     .clock-card {
       transform: none;
     }
+    .flip-tile.is-flipping {
+      animation: none;
+    }
   }
 </style>
 
 <script>
+  import { gsap } from '../scripts/scroll';
+
+  const scene = document.querySelector<HTMLElement>('[data-time-scene]');
   const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-tilt-card]'));
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = window.matchMedia('(pointer: fine)').matches;
 
   if (!reduced && finePointer) {
     cards.forEach((card) => {
+      let cachedRect: DOMRect | null = null;
+      card.addEventListener('pointerenter', () => {
+        cachedRect = card.getBoundingClientRect();
+      });
       card.addEventListener('pointermove', (e) => {
-        const r = card.getBoundingClientRect();
-        const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-        const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        const r = cachedRect || card.getBoundingClientRect();
+        const lx = e.clientX - r.left;
+        const ly = e.clientY - r.top;
+        const nx = (lx / r.width - 0.5) * 2;
+        const ny = (ly / r.height - 0.5) * 2;
         card.style.setProperty('--ry', `${(nx * 6).toFixed(2)}deg`);
         card.style.setProperty('--rx', `${(-ny * 6).toFixed(2)}deg`);
+        card.style.setProperty('--mx', `${Math.round(lx)}px`);
+        card.style.setProperty('--my', `${Math.round(ly)}px`);
       });
       card.addEventListener('pointerleave', () => {
+        cachedRect = null;
         card.style.setProperty('--rx', '0deg');
         card.style.setProperty('--ry', '0deg');
       });
@@ -340,6 +393,8 @@ import FluidInk from '../components/FluidInk.astro';
   const fH2 = document.querySelector<HTMLElement>('[data-flip-h2]');
   const fM1 = document.querySelector<HTMLElement>('[data-flip-m1]');
   const fM2 = document.querySelector<HTMLElement>('[data-flip-m2]');
+  const fS1 = document.querySelector<HTMLElement>('[data-flip-s1]');
+  const fS2 = document.querySelector<HTMLElement>('[data-flip-s2]');
   const dateEl = document.querySelector<HTMLElement>('[data-clock-date]');
   const digEl = document.querySelector<HTMLElement>('[data-clock-digital]');
   const hHand = document.querySelector<SVGLineElement>('[data-hand-hour]');
@@ -368,6 +423,26 @@ import FluidInk from '../components/FluidInk.astro';
     return ['nearly', `${nextWord}-ish.`];
   }
 
+  const binColDots = binCols.map((col) =>
+    Array.from(col.querySelectorAll<HTMLElement>('[data-bin-bit]')).map((el) => ({
+      el,
+      bit: Number(el.dataset.binBit || 0),
+    }))
+  );
+  let lastMinuteKey = '';
+  let lastDateKey = '';
+
+  function setFlipDigit(el: HTMLElement | null, val: string) {
+    if (!el || el.textContent === val) return;
+    el.textContent = val;
+    if (!reduced) {
+      el.animate(
+        [{ transform: 'rotateX(-75deg)' }, { transform: 'rotateX(0deg)' }],
+        { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+    }
+  }
+
   function setRing(el: SVGCircleElement | null, r: number, frac: number) {
     if (!el) return;
     const c = 2 * Math.PI * r;
@@ -375,54 +450,115 @@ import FluidInk from '../components/FluidInk.astro';
     el.style.strokeDashoffset = `${(c * (1 - frac)).toFixed(1)}`;
   }
 
-  function updateClocks() {
-    const now = new Date();
+  function updateDiscrete(now: Date) {
     const h24 = now.getHours();
     const m = now.getMinutes();
     const s = now.getSeconds();
     const hh = String(h24).padStart(2, '0');
     const mm = String(m).padStart(2, '0');
+    const ss = String(s).padStart(2, '0');
 
-    if (fH1) fH1.textContent = hh[0];
-    if (fH2) fH2.textContent = hh[1];
-    if (fM1) fM1.textContent = mm[0];
-    if (fM2) fM2.textContent = mm[1];
-    if (digEl) digEl.textContent = `${hh}:${mm}`;
-    if (dateEl) {
+    setFlipDigit(fS1, ss[0]);
+    setFlipDigit(fS2, ss[1]);
+
+    const minKey = `${hh}:${mm}`;
+    if (minKey !== lastMinuteKey) {
+      lastMinuteKey = minKey;
+      setFlipDigit(fH1, hh[0]);
+      setFlipDigit(fH2, hh[1]);
+      setFlipDigit(fM1, mm[0]);
+      setFlipDigit(fM2, mm[1]);
+      if (digEl) digEl.textContent = minKey;
+
+      const digits = [Number(hh[0]), Number(hh[1]), Number(mm[0]), Number(mm[1])];
+      for (let ci = 0; ci < binColDots.length; ci++) {
+        const val = digits[ci] ?? 0;
+        const colDots = binColDots[ci];
+        for (let di = 0; di < colDots.length; di++) {
+          colDots[di].el.classList.toggle('is-on', (val & colDots[di].bit) !== 0);
+        }
+      }
+
+      if (fuzzyTop && fuzzyBottom) {
+        const [top, bottom] = toFuzzy(h24, m);
+        fuzzyTop.textContent = top;
+        fuzzyBottom.textContent = bottom;
+      }
+    }
+
+    const dateKey = `${now.getMonth()}-${now.getDate()}`;
+    if (dateKey !== lastDateKey && dateEl) {
+      lastDateKey = dateKey;
       const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
       const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
       dateEl.textContent = `${days[now.getDay()]} ${now.getDate()} ${months[now.getMonth()]}`;
     }
+  }
 
+  function updateSweep(now: Date) {
+    const h24 = now.getHours();
+    const m = now.getMinutes();
+    const s = now.getSeconds() + now.getMilliseconds() / 1000;
     const secAng = s * 6;
     const minAng = m * 6 + s * 0.1;
     const hourAng = (h24 % 12) * 30 + m * 0.5;
-    hHand?.setAttribute('transform', `rotate(${hourAng} 70 70)`);
-    mHand?.setAttribute('transform', `rotate(${minAng} 70 70)`);
-    sHand?.setAttribute('transform', `rotate(${secAng} 70 70)`);
+    hHand?.setAttribute('transform', `rotate(${hourAng.toFixed(2)} 70 70)`);
+    mHand?.setAttribute('transform', `rotate(${minAng.toFixed(2)} 70 70)`);
+    sHand?.setAttribute('transform', `rotate(${secAng.toFixed(2)} 70 70)`);
 
-    setRing(rSec, 56, s / 60 || 0.02);
-    setRing(rMin, 42, m / 60 || 0.02);
-    setRing(rHour, 28, ((h24 % 12) + m / 60) / 12 || 0.04);
-
-    const digits = [Number(hh[0]), Number(hh[1]), Number(mm[0]), Number(mm[1])];
-    binCols.forEach((col, ci) => {
-      const val = digits[ci] ?? 0;
-      col.querySelectorAll<HTMLElement>('[data-bin-bit]').forEach((dot) => {
-        const bit = Number(dot.dataset.binBit || 0);
-        dot.classList.toggle('is-on', (val & bit) !== 0);
-      });
-    });
-
-    if (fuzzyTop && fuzzyBottom) {
-      const [top, bottom] = toFuzzy(h24, m);
-      fuzzyTop.textContent = top;
-      fuzzyBottom.textContent = bottom;
-    }
+    setRing(rSec, 56, Math.max(0.015, s / 60));
+    setRing(rMin, 42, Math.max(0.02, (m + s / 60) / 60));
+    setRing(rHour, 28, Math.max(0.04, ((h24 % 12) + m / 60) / 12));
   }
 
-  updateClocks();
-  if (!reduced) {
-    window.setInterval(updateClocks, 1000);
+  const initDate = new Date();
+  updateDiscrete(initDate);
+  updateSweep(initDate);
+
+  let visible = false;
+  let lastSec = -1;
+  let rafId: number | null = null;
+
+  function sweepLoop() {
+    rafId = null;
+    if (!visible || document.hidden || reduced) return;
+    const now = new Date();
+    updateSweep(now);
+    const sec = now.getSeconds();
+    if (sec !== lastSec) {
+      lastSec = sec;
+      updateDiscrete(now);
+    }
+    rafId = requestAnimationFrame(sweepLoop);
+  }
+
+  if (scene && !reduced) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? false;
+        if (visible && rafId === null) {
+          rafId = requestAnimationFrame(sweepLoop);
+        } else if (!visible && rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(scene);
+
+    gsap.from(cards, {
+      y: 28,
+      scale: 0.94,
+      opacity: 0,
+      duration: 0.55,
+      stagger: 0.07,
+      ease: 'power3.out',
+      scrollTrigger: {
+        trigger: scene,
+        start: 'top 76%',
+        once: true,
+      },
+    });
   }
 </script>
