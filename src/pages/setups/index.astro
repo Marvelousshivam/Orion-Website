@@ -1,0 +1,804 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import InkCursor from '../../components/InkCursor.astro';
+import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
+import { SETUPS_CATALOG, formatBytes } from '../../data/setupsCatalog';
+
+const allTags = Array.from(new Set(SETUPS_CATALOG.flatMap((s) => s.tags)));
+const githubUploadUrl = 'https://github.com/Marvelousshivam/Orion-Website/upload/main/setups';
+const githubIssueUrl = 'https://github.com/Marvelousshivam/Orion-Website/issues/new?template=submit-setup.yml';
+---
+
+<BaseLayout
+  title="Orion Setups — Community Layouts & .orion Archives"
+  description="Browse and download curated Orion Launcher setups with real .orion backup files, depth clocks, icon packs, and wallpapers."
+>
+  <FestiveEnvironment />
+  <Nav />
+  <InkCursor />
+
+  <main class="store-main">
+    <section class="store-hero" aria-label="Orion Setups storefront">
+      <div class="store-shell">
+        <div class="store-hero-row">
+          <div class="store-heading">
+            <span class="scene-kicker t-mono">
+              <span class="kicker-dot" aria-hidden="true"></span>
+              ORION SETUPS · ARCHIVE STORE
+            </span>
+            <h1 class="store-h1 t-display">
+              Real setups.<br />One <span class="accent-word">.orion</span> away.
+            </h1>
+            <p class="store-lead">
+              Every card is built directly from a real <code class="mono-inline">.orion</code> archive uploaded to GitHub — complete with grid layout, depth clock config, edge drawer tabs, and bundled wallpaper.
+            </p>
+          </div>
+
+          <div class="store-actions-col">
+            <a href="/setups/submit" class="btn-primary submit-toggle-btn">
+              + Create &amp; Upload Setup
+            </a>
+            <button
+              type="button"
+              class="t-mono guide-link-btn"
+              data-submit-toggle
+              aria-expanded="false"
+              aria-controls="github-submit-drawer"
+            >
+              Or add manually via GitHub ▾
+            </button>
+            <span class="t-mono store-count" data-store-count>
+              {SETUPS_CATALOG.length} {SETUPS_CATALOG.length === 1 ? 'SETUP' : 'SETUPS'} INDEXED
+            </span>
+          </div>
+        </div>
+
+        <!-- Zero-Code GitHub Publishing Guide Drawer -->
+        <div class="submit-drawer frosted-panel" id="github-submit-drawer" data-submit-drawer hidden>
+          <div class="submit-grid">
+            <div class="submit-copy">
+              <span class="t-mono submit-kicker">ZERO CODE EDITS · AUTO PUBLISH</span>
+              <h2 class="t-display submit-title">Drop files on GitHub, appear here automatically.</h2>
+              <ol class="submit-steps">
+                <li>
+                  Open <code class="mono-inline">setups/</code> on GitHub and click <strong>Add file → Upload files</strong> into a new folder like <code class="mono-inline">setups/your-setup-name/</code>.
+                </li>
+                <li>
+                  Upload your exported <code class="mono-inline">*.orion</code> file + optional <code class="mono-inline">home.jpg</code> / <code class="mono-inline">drawer.jpg</code> screenshots.
+                </li>
+                <li>
+                  Grid dimensions, shape, accent hex, depth clock, tabs, and icon pack package are automatically parsed from <code class="mono-inline">backup.json</code> on build.
+                </li>
+              </ol>
+              <div class="submit-links">
+                <a href={githubUploadUrl} target="_blank" rel="noopener noreferrer" class="btn-primary">
+                  Upload Folder on GitHub ↗
+                </a>
+                <a href={githubIssueUrl} target="_blank" rel="noopener noreferrer" class="btn-quiet">
+                  Or Submit via Issue Form ↗
+                </a>
+              </div>
+            </div>
+
+            <div class="submit-template">
+              <div class="template-head t-mono">
+                <span>OPTIONAL POST.MD TEMPLATE</span>
+                <span>AUTO-PARSED IF OMITTED</span>
+              </div>
+              <pre class="template-pre t-mono">{`---
+title: Sunset Minimal
+author: yourhandle
+tags: [Depth Clock, Circles]
+iconPackName: Fluffy OneUI Icons
+description: Clean sunset setup note.
+---`}</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Category Filter Controls -->
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="search"
+              class="search-input"
+              placeholder="Search setup, @creator, clock, or icon pack..."
+              aria-label="Filter setups"
+              data-setup-search
+            />
+          </div>
+
+          <div class="tag-filters" role="tablist" aria-label="Filter setups by feature tag">
+            <button type="button" class="tag-pill t-mono is-selected" data-tag-filter="all">
+              All
+            </button>
+            {
+              allTags.map((tag) => (
+                <button type="button" class="tag-pill t-mono" data-tag-filter={tag.toLowerCase()}>
+                  {tag}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+
+        <!-- Storefront Cards Grid -->
+        <div class="setups-grid" data-setups-grid>
+          {
+            SETUPS_CATALOG.map((setup) => {
+              const hasDrawer = setup.screenshots.length > 1;
+              const searchBlob = [
+                setup.title,
+                setup.author,
+                setup.description,
+                setup.specs.iconPackName || '',
+                setup.specs.depthClockFace || '',
+                setup.specs.iconShape,
+                ...setup.tags,
+              ]
+                .join(' ')
+                .toLowerCase();
+
+              return (
+                <article
+                  class="setup-card frosted-panel"
+                  data-setup-card
+                  data-search={searchBlob}
+                  data-tags={setup.tags.map((t) => t.toLowerCase()).join('|')}
+                  style={`--card-accent: ${setup.specs.accentHex};`}
+                >
+                  <!-- Left Phone Visual Column -->
+                  <div class="card-visual">
+                    <div class="card-glow" aria-hidden="true"></div>
+                    <div class="mini-bezel">
+                      <div class="bezel-punch" aria-hidden="true"></div>
+                      {setup.screenshots.map((src, sIdx) => (
+                        <img
+                          src={src}
+                          alt={`${setup.title} screen ${sIdx + 1}`}
+                          loading={sIdx === 0 ? 'eager' : 'lazy'}
+                          class:list={['bezel-img', sIdx === 0 && 'is-visible']}
+                          data-card-shot={sIdx}
+                        />
+                      ))}
+
+                      {hasDrawer && (
+                        <div class="shot-switch" role="group" aria-label="Toggle setup screenshot">
+                          {setup.screenshots.slice(0, 2).map((_, sIdx) => (
+                            <button
+                              type="button"
+                              class:list={['shot-switch-btn t-mono', sIdx === 0 && 'is-active']}
+                              data-shot-btn={sIdx}
+                            >
+                              {sIdx === 0 ? 'Home' : 'Drawer'}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <!-- Right Blueprint Metadata Column -->
+                  <div class="card-body">
+                    <div class="card-head">
+                      <div class="card-creator t-mono">
+                        <span class="swatch-dot" style={`background: ${setup.specs.accentHex};`}></span>
+                        <span>@{setup.author}</span>
+                        <span>·</span>
+                        <span>{setup.createdAt}</span>
+                      </div>
+                      <span class="size-badge t-mono">{formatBytes(setup.fileSizeBytes)}</span>
+                    </div>
+
+                    <h2 class="card-title t-display">
+                      <a href={`/setups/${setup.slug}`}>{setup.title}</a>
+                    </h2>
+
+                    <p class="card-desc">{setup.description}</p>
+
+                    <div class="spec-grid">
+                      <div class="spec-cell">
+                        <span class="spec-lbl t-mono">GRID</span>
+                        <strong class="spec-val">{setup.specs.grid} · {setup.specs.iconShape.toLowerCase()}</strong>
+                      </div>
+                      <div class="spec-cell">
+                        <span class="spec-lbl t-mono">CLOCK</span>
+                        <strong class="spec-val">
+                          {setup.specs.depthClockEnabled
+                            ? `${setup.specs.depthClockFace || 'DEPTH'} · DEPTH`
+                            : 'CLEAN'}
+                        </strong>
+                      </div>
+                      <div class="spec-cell">
+                        <span class="spec-lbl t-mono">DRAWER</span>
+                        <strong class="spec-val">{setup.specs.drawerBlur || 'Default'} · {setup.specs.drawerTabNames.length} Tabs</strong>
+                      </div>
+                      <div class="spec-cell">
+                        <span class="spec-lbl t-mono">ICONS</span>
+                        {setup.specs.iconPackPlayUrl ? (
+                          <a
+                            href={setup.specs.iconPackPlayUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="spec-val spec-link"
+                          >
+                            {setup.specs.iconPackName} ↗
+                          </a>
+                        ) : (
+                          <strong class="spec-val">System Icons</strong>
+                        )}
+                      </div>
+                    </div>
+
+                    <div class="card-tags">
+                      {setup.tags.map((t) => (
+                        <span class="tag-chip t-mono">{t}</span>
+                      ))}
+                    </div>
+
+                    <div class="card-actions">
+                      <a href={setup.downloadUrl} download={setup.fileName} class="btn-primary card-dl-btn">
+                        Download .orion
+                      </a>
+                      <a href={`/setups/${setup.slug}`} class="btn-quiet card-inspect-btn">
+                        Inspect Blueprint →
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          }
+        </div>
+
+        <p class="empty-msg t-mono" data-empty-msg hidden>
+          NO SETUPS MATCH THAT FILTER — TRY CLEARING YOUR SEARCH OR ADDING ONE VIA GITHUB.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .store-main {
+    min-height: 75vh;
+  }
+
+  .store-hero {
+    padding: clamp(44px, 6vw, 84px) 0 clamp(64px, 8vw, 110px);
+  }
+
+  .store-shell {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .store-hero-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .store-heading {
+    max-width: 700px;
+  }
+
+  .scene-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+  }
+
+  .kicker-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--accent);
+  }
+
+  .store-h1 {
+    margin: 0 0 14px;
+    font-size: clamp(42px, 6vw, 76px);
+    line-height: 0.96;
+    letter-spacing: -0.03em;
+  }
+
+  .accent-word {
+    color: var(--accent);
+  }
+
+  .store-lead {
+    margin: 0;
+    font-size: clamp(16px, 1.4vw, 19px);
+    line-height: 1.55;
+    color: var(--text-dim);
+  }
+
+  .mono-inline {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    color: var(--accent);
+  }
+
+  .store-actions-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .store-count {
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  .guide-link-btn {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .guide-link-btn:hover {
+    color: var(--accent);
+  }
+
+  /* Submit guide drawer */
+  .submit-drawer {
+    border-radius: var(--r-l);
+    padding: clamp(22px, 3vw, 34px);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+  }
+
+  .submit-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 0.85fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .submit-kicker {
+    font-size: 11px;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .submit-title {
+    margin: 0 0 14px;
+    font-size: clamp(22px, 2.5vw, 30px);
+    line-height: 1.15;
+  }
+
+  .submit-steps {
+    margin: 0 0 20px;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .submit-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .submit-template {
+    border-radius: var(--r-m);
+    border: 1px solid var(--hairline);
+    background: var(--bg);
+    padding: 16px 18px;
+  }
+
+  .template-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10px;
+    color: var(--text-mute);
+    margin-bottom: 10px;
+  }
+
+  .template-pre {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    text-transform: none;
+    color: var(--text-dim);
+    overflow-x: auto;
+  }
+
+  /* Search & filter bar */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 0 4px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .search-wrap {
+    flex: 1 1 280px;
+    max-width: 420px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 46px;
+    padding: 0 16px;
+    border-radius: var(--r-pill);
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    color: var(--text-mute);
+  }
+
+  .search-wrap:focus-within {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .search-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .tag-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag-pill {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    color: var(--text-dim);
+    font-size: 11px;
+    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
+  }
+
+  .tag-pill:hover,
+  .tag-pill.is-selected {
+    border-color: var(--accent);
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-1));
+  }
+
+  /* Storefront Cards */
+  .setups-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr));
+    gap: 24px;
+  }
+
+  .setup-card {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 24px;
+    padding: 22px;
+    border-radius: var(--r-l);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    transition: border-color var(--fx-fast), transform var(--spring-fast);
+  }
+
+  .setup-card:hover {
+    border-color: color-mix(in srgb, var(--card-accent, var(--accent)) 45%, var(--hairline));
+  }
+
+  .card-visual {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 8px 4px;
+  }
+
+  .card-glow {
+    position: absolute;
+    inset: 8%;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--card-accent, var(--accent)) 28%, transparent), transparent 72%);
+    filter: blur(18px);
+    pointer-events: none;
+  }
+
+  .mini-bezel {
+    position: relative;
+    width: 196px;
+    aspect-ratio: 9 / 19.4;
+    border-radius: 26px;
+    padding: 6px;
+    background: #101114;
+    border: 2px solid color-mix(in srgb, var(--card-accent, var(--accent)) 36%, #2a2c32);
+    box-shadow: 0 22px 44px -18px rgba(0, 0, 0, 0.58);
+    overflow: hidden;
+  }
+
+  .bezel-punch {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    background: #060608;
+    z-index: 4;
+  }
+
+  .bezel-img {
+    position: absolute;
+    inset: 6px;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+    object-fit: cover;
+    border-radius: 20px;
+    opacity: 0;
+    transition: opacity 240ms ease;
+  }
+
+  .bezel-img.is-visible {
+    opacity: 1;
+  }
+
+  .shot-switch {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--r-pill);
+    background: rgba(11, 11, 12, 0.78);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .shot-switch-btn {
+    padding: 4px 9px;
+    border-radius: var(--r-pill);
+    font-size: 9px;
+    color: rgba(242, 239, 232, 0.72);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  .shot-switch-btn.is-active {
+    background: var(--card-accent, var(--accent));
+    color: #fff;
+  }
+
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .card-creator {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  .swatch-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+  }
+
+  .size-badge {
+    font-size: 10px;
+    color: var(--text-mute);
+    padding: 3px 8px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: clamp(24px, 2.5vw, 30px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+
+  .card-title a:hover {
+    color: var(--accent);
+  }
+
+  .card-desc {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-dim);
+  }
+
+  .spec-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .spec-cell {
+    padding: 9px 11px;
+    border-radius: var(--r-s);
+    border: 1px solid var(--hairline);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .spec-lbl {
+    font-size: 9px;
+    color: var(--text-mute);
+  }
+
+  .spec-val {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .spec-link {
+    color: var(--accent);
+  }
+
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tag-chip {
+    font-size: 10px;
+    color: var(--text-dim);
+    padding: 4px 9px;
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+  }
+
+  .card-actions {
+    margin-top: auto;
+    padding-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .card-dl-btn,
+  .card-inspect-btn {
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 13px;
+  }
+
+  .empty-msg {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--text-mute);
+  }
+
+  @media (max-width: 959px) {
+    .store-actions-col {
+      align-items: flex-start;
+    }
+
+    .submit-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 680px) {
+    .setup-card {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 18px;
+    }
+
+    .mini-bezel {
+      width: 176px;
+    }
+  }
+</style>
+
+<script>
+  const toggleBtn = document.querySelector<HTMLButtonElement>('[data-submit-toggle]');
+  const drawer = document.querySelector<HTMLElement>('[data-submit-drawer]');
+  toggleBtn?.addEventListener('click', () => {
+    if (!drawer) return;
+    const opening = drawer.hidden;
+    drawer.hidden = !opening;
+    toggleBtn.setAttribute('aria-expanded', String(opening));
+  });
+
+  // Per-card Home / Drawer screenshot switch
+  document.querySelectorAll<HTMLElement>('[data-setup-card]').forEach((card) => {
+    const btns = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-shot-btn]'));
+    const imgs = Array.from(card.querySelectorAll<HTMLImageElement>('[data-card-shot]'));
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = btn.dataset.shotBtn;
+        btns.forEach((b) => b.classList.toggle('is-active', b.dataset.shotBtn === idx));
+        imgs.forEach((img) => img.classList.toggle('is-visible', img.dataset.cardShot === idx));
+      });
+    });
+  });
+
+  // Live instant search + tag filter
+  const searchInput = document.querySelector<HTMLInputElement>('[data-setup-search]');
+  const tagBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tag-filter]'));
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-setup-card]'));
+  const countEl = document.querySelector<HTMLElement>('[data-store-count]');
+  const emptyEl = document.querySelector<HTMLElement>('[data-empty-msg]');
+
+  let activeTag = 'all';
+
+  function applyFilter() {
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    let visible = 0;
+    cards.forEach((card) => {
+      const tags = (card.dataset.tags || '').split('|');
+      const text = card.dataset.search || '';
+      const tagOk = activeTag === 'all' || tags.includes(activeTag);
+      const qOk = !q || text.includes(q);
+      const show = tagOk && qOk;
+      card.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+
+    if (countEl) {
+      countEl.textContent = `${visible} OF ${cards.length} ${cards.length === 1 ? 'SETUP' : 'SETUPS'}`;
+    }
+    if (emptyEl) {
+      emptyEl.hidden = visible > 0;
+    }
+  }
+
+  searchInput?.addEventListener('input', applyFilter);
+  tagBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTag = btn.dataset.tagFilter || 'all';
+      tagBtns.forEach((b) => b.classList.toggle('is-selected', b === btn));
+      applyFilter();
+    });
+  });
+</script>

@@ -3,6 +3,7 @@ import OrionMark from './OrionMark.astro';
 import { ENABLE_FESTIVAL_PICKER, FESTIVAL_LIST } from '../data/festivals';
 
 const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=footer';
+const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html';
 
 const sceneLinks = [
   { href: '#top', label: '01 · Scribe' },
@@ -41,7 +42,7 @@ const sceneLinks = [
             {
               sceneLinks.map((s) => (
                 <li>
-                  <a href={s.href} class="col-link" data-footer-jump={s.href}>
+                  <a href={isHome ? s.href : `/${s.href}`} class="col-link" data-footer-jump={isHome ? s.href : undefined}>
                     {s.label}
                   </a>
                 </li>
@@ -53,6 +54,11 @@ const sceneLinks = [
         <div class="footer-col">
           <div class="col-heading t-mono">COMMUNITY</div>
           <ul class="col-list">
+            <li>
+              <a href="/setups" class="col-link">
+                Orion Setups →
+              </a>
+            </li>
             <li>
               <a href={playUrl} target="_blank" rel="noopener noreferrer" class="col-link">
                 Google Play ↗

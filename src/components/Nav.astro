@@ -4,6 +4,9 @@ import { ENABLE_FESTIVAL_PICKER, FESTIVAL_LIST } from '../data/festivals';
 
 const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=nav';
 
+const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html';
+const isSetups = Astro.url.pathname.startsWith('/setups');
+
 const navLinks = [
   { href: '#transitions', label: 'Transitions' },
   { href: '#shape', label: 'Shapes' },
@@ -16,7 +19,7 @@ const navLinks = [
 <header class="site-header" data-site-header>
   <nav class="site-nav" aria-label="Primary">
     <div class="nav-left">
-      <a href="#top" class="nav-brand" aria-label="Orion home" data-nav-link="#top">
+      <a href={isHome ? '#top' : '/'} class="nav-brand" aria-label="Orion home" data-nav-link={isHome ? '#top' : undefined}>
         <span class="logo-wrap">
           <OrionMark size={28} class="orion-logo" idPrefix="nav-orion" />
         </span>
@@ -35,11 +38,14 @@ const navLinks = [
     <div class="nav-links" aria-label="Page sections">
       {
         navLinks.map((item) => (
-          <a href={item.href} class="nav-jump" data-nav-link={item.href}>
+          <a href={isHome ? item.href : `/${item.href}`} class="nav-jump" data-nav-link={isHome ? item.href : undefined}>
             {item.label}
           </a>
         ))
       }
+      <a href="/setups" class:list={['nav-jump', isSetups && 'is-active']}>
+        Setups
+      </a>
     </div>
 
     <div class="nav-actions">
@@ -200,7 +206,7 @@ const navLinks = [
   .site-header {
     position: sticky;
     top: 0;
-    z-index: 30;
+    z-index: 40;
     width: 100%;
     border-bottom: 1px solid transparent;
     transition:
@@ -210,9 +216,9 @@ const navLinks = [
   }
 
   .site-header.is-scrolled {
-    background: color-mix(in srgb, var(--bg) 78%, transparent);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     border-bottom-color: var(--hairline);
   }
 
