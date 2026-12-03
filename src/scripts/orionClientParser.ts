@@ -127,14 +127,44 @@ async function readZipEntry(entry: { method: number; slice: Uint8Array }): Promi
 
 export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
   const buf = new Uint8Array(await file.arrayBuffer());
-  const entries = readZipDirectory(buf);
-  const backupEntry = entries.get('backup.json');
-  if (!backupEntry) {
-    throw new Error('Could not find backup.json inside this .orion file');
-  }
+  const isZip = buf.length >= 4 && new DataView(buf.buffer, buf.byteOffset, buf.byteLength).getUint32(0, true) === 0x04034b50;
 
-  const backupBytes = await readZipEntry(backupEntry);
-  const backup = JSON.parse(new TextDecoder('utf-8').decode(backupBytes));
+  let backup: Record<string, any>;
+  let entries = new Map<string, { method: number; slice: Uint8Array }>();
+  if (isZip) {
+    entries = readZipDirectory(buf);
+    const backupEntry = entries.get('backup.json');
+    if (!backupEntry) {
+      throw new Error('Could not find backup.json inside this .orion file');
+    }
+    const backupBytes = await readZipEntry(backupEntry);
+    backup = JSON.parse(new TextDecoder('utf-8').decode(backupBytes));
+  } else {
+    const rawJson = JSON.parse(new TextDecoder('utf-8').decode(buf));
+    const desktop = rawJson?.desktop || {};
+    const gestures = Array.isArray(rawJson?.scribeGestures) ? rawJson.scribeGestures : [];
+    backup = {
+      version: 1,
+      settings: {
+        gridColumns: desktop.gridColumns || 4,
+        gridRows: desktop.gridRows || 4,
+        iconShape: String(desktop.iconShape || 'SQUIRCLE').toUpperCase(),
+        iconScale: 1,
+        showLabels: true,
+        darkMode: String(rawJson?.theme || 'DARK').toUpperCase(),
+        accentColorHex: rawJson?.accent?.hex || '#8FD3FF',
+        wallpaperDepthClockEnabled: false,
+        drawerGridColumns: desktop.gridColumns || 4,
+        drawerGridRows: desktop.gridRows || 6,
+        drawerBackgroundEffect: rawJson?.skin === 'velvet' ? 'FESTIVE_VELVET' : 'CLEAN',
+        pageTransition: 'SLIDE',
+        appOpenAnimation: 'ZOOM',
+        scribeEnabled: gestures.length > 0,
+      },
+      drawerTabs: [],
+      homeWidgets: [],
+    };
+  }
   const s = backup.settings || {};
   const tabs: string[] = Array.isArray(backup.drawerTabs)
     ? backup.drawerTabs.map((t: { label?: string }) => t.label).filter(Boolean) as string[]

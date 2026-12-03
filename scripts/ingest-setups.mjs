@@ -137,6 +137,65 @@ function cleanDirChildren(dir, keepNames) {
   }
 }
 
+function buildPresetPreviewSvg(slug, accentHex, gridStr, shapeName, accentName) {
+  const safeAccent = /^#[0-9a-fA-F]{3,8}$/.test(accentHex) ? accentHex : '#F56A36';
+  const r = shapeName === 'CIRCLE' ? '999' : shapeName === 'SQUARE' ? '6' : '14';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 486 1050" fill="none">
+  <defs>
+    <radialGradient id="g-${slug}" cx="28%" cy="22%" r="78%">
+      <stop offset="0%" stop-color="${safeAccent}" stop-opacity="0.32"/>
+      <stop offset="60%" stop-color="#111216" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#0B0B0C"/>
+    </radialGradient>
+  </defs>
+  <rect width="486" height="1050" fill="url(#g-${slug})"/>
+  <text x="243" y="210" text-anchor="middle" fill="#F2EFE8" font-family="system-ui,sans-serif" font-weight="800" font-size="112" letter-spacing="-4">09:06</text>
+  <text x="243" y="256" text-anchor="middle" fill="${safeAccent}" font-family="monospace" font-size="16" letter-spacing="3">${(accentName || 'ORION PRESET').toUpperCase()}</text>
+  <g transform="translate(83,380)">
+    <rect x="0" y="0" width="64" height="64" rx="${r}" fill="${safeAccent}" fill-opacity="0.88"/>
+    <rect x="85" y="0" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
+    <rect x="170" y="0" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
+    <rect x="255" y="0" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
+    <rect x="0" y="88" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
+    <rect x="85" y="88" width="64" height="64" rx="${r}" fill="${safeAccent}" fill-opacity="0.65"/>
+    <rect x="170" y="88" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
+    <rect x="255" y="88" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
+  </g>
+  <rect x="48" y="870" width="390" height="58" rx="29" fill="#17181D" stroke="#2D303A"/>
+  <text x="243" y="905" text-anchor="middle" fill="#9A968E" font-family="monospace" font-size="15" letter-spacing="2">${gridStr} · ${shapeName}</text>
+</svg>`;
+}
+
+function normalizeV1Preset(v1) {
+  const accentHex = v1?.accent?.hex || '#8FD3FF';
+  const desktop = v1?.desktop || {};
+  const gestures = Array.isArray(v1?.scribeGestures) ? v1.scribeGestures : [];
+  return {
+    version: 1,
+    timestamp: v1?.exportedAt ? Date.parse(v1.exportedAt) : 0,
+    presetName: v1?.accent?.name || 'Custom Preset',
+    settings: {
+      gridColumns: desktop.gridColumns || 4,
+      gridRows: desktop.gridRows || 4,
+      iconShape: String(desktop.iconShape || 'SQUIRCLE').toUpperCase(),
+      iconScale: 1,
+      showLabels: true,
+      darkMode: String(v1?.theme || 'DARK').toUpperCase(),
+      accentColorHex: accentHex,
+      wallpaperDepthClockEnabled: false,
+      drawerGridColumns: desktop.gridColumns || 4,
+      drawerGridRows: desktop.gridRows || 6,
+      drawerBackgroundEffect: v1?.skin === 'velvet' ? 'FESTIVE_VELVET' : 'CLEAN',
+      pageTransition: 'SLIDE',
+      appOpenAnimation: 'ZOOM',
+      scribeEnabled: gestures.length > 0,
+      scribeGestures: gestures,
+    },
+    drawerTabs: [],
+    homeWidgets: [],
+  };
+}
+
 function run() {
   fs.mkdirSync(generatedSrcDir, { recursive: true });
   fs.mkdirSync(mediaOutRoot, { recursive: true });
@@ -148,17 +207,22 @@ function run() {
     return;
   }
 
-  const dirs = fs
-    .readdirSync(setupsRoot, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name)
-    .sort();
+  const rootEntries = fs.readdirSync(setupsRoot, { withFileTypes: true });
+  const items = [];
+  for (const d of rootEntries) {
+    if (d.isDirectory()) {
+      items.push({ slug: d.name, dir: path.join(setupsRoot, d.name), files: fs.readdirSync(path.join(setupsRoot, d.name)) });
+    } else if (d.isFile() && d.name.toLowerCase().endsWith('.orion')) {
+      const slug = d.name.replace(/\.orion$/i, '').toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+      items.push({ slug, dir: setupsRoot, files: [d.name] });
+    }
+  }
+  items.sort((a, b) => a.slug.localeCompare(b.slug));
 
   const setups = [];
 
-  for (const slug of dirs) {
-    const setupDir = path.join(setupsRoot, slug);
-    const files = fs.readdirSync(setupDir);
+  for (const item of items) {
+    const { slug, dir: setupDir, files } = item;
     const orionFile = files.find((f) => f.toLowerCase().endsWith('.orion'));
     if (!orionFile) {
       console.warn(`[ingest-setups] Skipping "${slug}" (no .orion file found)`);
@@ -167,14 +231,26 @@ function run() {
 
     const orionPath = path.join(setupDir, orionFile);
     const buf = fs.readFileSync(orionPath);
-    const entries = readZipEntries(buf);
-    const backupLoader = entries.get('backup.json');
-    if (!backupLoader) {
-      console.warn(`[ingest-setups] Skipping "${slug}" (backup.json missing in ${orionFile})`);
-      continue;
-    }
+    const isZip = buf.length >= 4 && buf.readUInt32LE(0) === 0x04034b50;
 
-    const backup = JSON.parse(backupLoader().toString('utf8'));
+    let backup;
+    let entries = new Map();
+    if (isZip) {
+      entries = readZipEntries(buf);
+      const backupLoader = entries.get('backup.json');
+      if (!backupLoader) {
+        console.warn(`[ingest-setups] Skipping "${slug}" (backup.json missing in ${orionFile})`);
+        continue;
+      }
+      backup = JSON.parse(backupLoader().toString('utf8'));
+    } else {
+      try {
+        backup = normalizeV1Preset(JSON.parse(buf.toString('utf8')));
+      } catch {
+        console.warn(`[ingest-setups] Skipping "${slug}" (unrecognized non-ZIP .orion format)`);
+        continue;
+      }
+    }
     const s = backup.settings || {};
     const tabs = Array.isArray(backup.drawerTabs) ? backup.drawerTabs.map((t) => t.label).filter(Boolean) : [];
     const widgets = Array.isArray(backup.homeWidgets) ? backup.homeWidgets.map((w) => w.providerClass).filter(Boolean) : [];
@@ -216,6 +292,14 @@ function run() {
       return `/setups-generated/${slug}/${fname}`;
     });
     if (screenshots.length === 0 && wallpaperUrl) {
+      screenshots.push(wallpaperUrl);
+    }
+    if (screenshots.length === 0) {
+      const gridLabel = `${s.gridColumns || 4} × ${s.gridRows || 4}`;
+      const shapeLabel = String(s.iconShape || 'SQUIRCLE').toUpperCase();
+      const svgOut = path.join(outMediaDir, 'preview.svg');
+      fs.writeFileSync(svgOut, buildPresetPreviewSvg(slug, s.accentColorHex || '#8FD3FF', gridLabel, shapeLabel, backup.presetName));
+      wallpaperUrl = `/setups-generated/${slug}/preview.svg`;
       screenshots.push(wallpaperUrl);
     }
 
