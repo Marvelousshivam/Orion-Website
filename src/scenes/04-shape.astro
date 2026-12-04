@@ -16,7 +16,7 @@ const shapes = ICON_SHAPES;
     <div class="shape-phone-col">
       <div class="shape-phone-slot" data-phone-slot="shape">
         <div class="hw-fallback">
-          <PhoneFrame width="clamp(224px, min(20vw, 29.5vh), 268px)">
+          <PhoneFrame width="var(--phone-w)">
         <div class="shape-screen">
           <div class="shape-status t-mono" aria-hidden="true">
             <span>8:24</span>
@@ -188,7 +188,7 @@ const shapes = ICON_SHAPES;
   }
 
   .shape-phone-slot {
-    width: clamp(224px, min(20vw, 29.5vh), 268px);
+    width: var(--phone-w);
     aspect-ratio: 9 / 19.5;
     display: flex;
     align-items: center;

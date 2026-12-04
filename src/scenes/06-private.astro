@@ -1,141 +1,168 @@
 ---
-const hiddenApps = [
-  { icon: 'notes', name: 'Notes' },
-  { icon: 'vault', name: 'Vault' },
-  { icon: 'banking', name: 'Wallet' },
-  { icon: 'gmail', name: 'Gmail' },
+/*
+ * Private: a drawer you can actually play with. Tap an app to hide or lock it,
+ * search for it, then open Private space from the ⋮ menu by holding the
+ * fingerprint. Everything mirrors the app: hidden apps leave the drawer, home
+ * and search; Private space and locked apps sit behind Android's own secure
+ * prompt; locked apps can be kept out of Recents. There is no custom PIN.
+ */
+const apps = [
+  { id: 'camera', name: 'Camera' },
+  { id: 'banking', name: 'Bank', hint: true },
+  { id: 'maps', name: 'Maps' },
+  { id: 'spotify', name: 'Spotify' },
+  { id: 'instagram', name: 'Instagram' },
+  { id: 'vault', name: 'Vault' },
+  { id: 'youtube', name: 'YouTube' },
+  { id: 'gmail', name: 'Gmail' },
+  { id: 'notes', name: 'Journal' },
+  { id: 'whatsapp', name: 'WhatsApp' },
+  { id: 'photos', name: 'Photos' },
+  { id: 'settings', name: 'Settings' },
 ];
 
-const pinKeys = [
-  { k: '1', sub: '·' },
-  { k: '2', sub: 'ABC' },
-  { k: '3', sub: 'DEF' },
-  { k: '4', sub: 'GHI' },
-  { k: '5', sub: 'JKL' },
-  { k: '6', sub: 'MNO' },
-  { k: '7', sub: 'PQRS' },
-  { k: '8', sub: 'TUV' },
-  { k: '9', sub: 'WXYZ' },
-  { k: 'FP', sub: '' },
-  { k: '0', sub: '+' },
-  { k: 'CLR', sub: '' },
+const points = [
+  { t: 'Off the drawer, home and search', d: 'A hidden app leaves every list and search result. Nothing hints that it is there.' },
+  { t: 'Private space, one tap away', d: 'Open it from the drawer’s ⋮ menu with your fingerprint or screen lock.' },
+  { t: 'Android’s own lock', d: 'Locked apps ask for your fingerprint, face or screen lock and lock again after the timeout you choose.' },
+  { t: 'Gone from Recents', d: 'Locked apps can be kept out of the Recents screen, so no preview of them shows there.' },
 ];
+
+const lockSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 ---
 
-<section class="private-scene" id="private" data-private-scene aria-label="App Lock and hidden apps">
+<section class="private-scene" id="private" data-private-scene aria-label="Hidden apps and Private space">
   <div class="private-shell">
     <div class="private-copy">
-      <div class="scene-kicker t-mono">APP LOCK</div>
+      <div class="scene-kicker t-mono">HIDDEN APPS · APP LOCK · PRIVATE SPACE</div>
       <h2 class="scene-h2 t-display">Hidden means hidden.</h2>
       <p class="scene-lead">
-        Lock any app behind fingerprint, face, or a 4-digit PIN. Tuck private apps off the drawer entirely.
+        Hide an app and it’s gone from the drawer, home and search. Lock one and it opens only for you. Try it on the drawer here.
       </p>
-      <div class="auth-badges t-mono" role="group" aria-label="Authentication methods">
-        <button type="button" class="auth-pill" data-auth-method="fp">Fingerprint</button>
-        <button type="button" class="auth-pill" data-auth-method="face">Face</button>
-        <button type="button" class="auth-pill is-active" data-auth-method="pin">4-digit PIN</button>
-      </div>
+
+      <ol class="pv-points">
+        {
+          points.map((p, i) => (
+            <li class="pv-point">
+              <span class="pv-point-n t-mono">{String(i + 1).padStart(2, '0')}</span>
+              <span class="pv-point-body">
+                <strong>{p.t}</strong>
+                <span>{p.d}</span>
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="pv-foot t-mono">On-device only. No account, nothing uploaded.</p>
     </div>
 
-    <!-- Single unified Vault surface (no stacked frosted cards) -->
-    <div class="vault-unified" data-pin-card>
-      <div class="vault-top">
-        <div class="vault-head">
-          <span class="t-mono">HIDDEN APPS</span>
-          <button type="button" class="vault-btn t-mono" data-vault-toggle>
-            Drag or tap to reveal
-          </button>
-        </div>
+    <div class="pv-stage">
+      <div class="pv-device" data-pv>
+        <div class="pv-glow" aria-hidden="true"></div>
 
-        <div
-          class="blur-strip"
-          data-blur-strip
-          tabindex="0"
-          role="slider"
-          aria-label="Drag to reveal hidden apps"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="0"
-        >
-          <div class="hidden-row">
-            {
-              hiddenApps.map((app, i) => (
-                <div class="hidden-app" style={`--app-i: ${i};`}>
-                  <span class="hidden-icon">
-                    <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
-                      <use href={`#brand-${app.icon}`} />
-                    </svg>
-                  </span>
-                  <span class="hidden-name">{app.name}</span>
-                </div>
-              ))
-            }
-          </div>
-
-          <div class="blur-veil" data-blur-veil>
-            <span class="t-mono veil-hint" data-veil-hint>DRAG ACROSS TO REVEAL →</span>
-          </div>
-          <span class="veil-grip" data-veil-grip aria-hidden="true">
-            <span class="grip-bars"><span></span><span></span></span>
-          </span>
-        </div>
-
-        <div class="notif-shield t-mono" data-notif-shield>
-          <span class="ns-dot" aria-hidden="true"></span>
-          <span data-notif-text>2 SENSITIVE NOTIFICATIONS · CONTENT MASKED IN RECENTS</span>
-        </div>
-      </div>
-
-      <div class="vault-divider" aria-hidden="true"></div>
-
-      <div class="vault-pin">
-        <div class="pin-head">
-          <span class="pin-status-wrap">
-            <svg class="pin-lock-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path class="lock-shackle" d="M7 11V7.5a5 5 0 0 1 10 0V11" />
-              <rect x="4.5" y="11" width="15" height="10" rx="2.5" />
+        <!-- search + ⋮ -->
+        <div class="pv-bar">
+          <label class="pv-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
             </svg>
-            <span class="t-mono" data-pin-status>ENTER 4-DIGIT PIN</span>
-          </span>
-          <div class="pin-dots" aria-hidden="true">
-            <span class="pin-dot" data-pin-dot></span>
-            <span class="pin-dot" data-pin-dot></span>
-            <span class="pin-dot" data-pin-dot></span>
-            <span class="pin-dot" data-pin-dot></span>
+            <input type="search" placeholder="Search apps" aria-label="Search apps in the demo drawer" data-pv-q autocomplete="off" spellcheck="false" />
+          </label>
+          <button type="button" class="pv-more" data-pv-more aria-label="Drawer menu" aria-expanded="false">
+            <i></i><i></i><i></i>
+          </button>
+          <div class="pv-menu g-glass" data-pv-menu role="menu">
+            <span class="pv-menu-item is-dim" role="menuitem">Sort A–Z</span>
+            <span class="pv-menu-item is-dim" role="menuitem">View</span>
+            <button type="button" class="pv-menu-item" role="menuitem" data-pv-open-private>
+              <span class="pv-ic" set:html={lockSvg} />
+              Private space
+              <span class="pv-count t-mono" data-pv-hidden-count>0</span>
+            </button>
           </div>
         </div>
 
-        <div class="pin-pad" role="group" aria-label="App Lock PIN pad">
+        <!-- drawer grid -->
+        <div class="pv-grid" data-pv-grid>
           {
-            pinKeys.map(({ k, sub }) => (
-              <button type="button" class:list={['pin-key', k === 'FP' && 'is-fp']} data-pin-key={k} aria-label={k === 'FP' ? 'Biometric unlock' : k === 'CLR' ? 'Backspace' : k}>
-                {k === 'FP' ? (
-                  <>
-                    <span class="fp-ripple" data-fp-ripple aria-hidden="true"></span>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                      <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
-                      <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
-                      <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
-                      <path d="M2 12a10 10 0 0 1 18-6" />
-                      <path d="M2 16h.01" />
-                      <path d="M21.8 16c.2-2 .13-5.2-.3-7" />
-                      <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
-                      <path d="M8.65 22c.21-.66.45-1.32.57-2" />
-                      <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
-                    </svg>
-                  </>
-                ) : k === 'CLR' ? (
-                  '⌫'
-                ) : (
-                  <span class="pin-digit-wrap">
-                    <span class="pin-num">{k}</span>
-                    {sub && <span class="pin-sub">{sub}</span>}
-                  </span>
-                )}
+            apps.map((a) => (
+              <button type="button" class:list={['pv-app', a.hint && 'is-hint']} data-app={a.id} data-name={a.name} aria-label={a.name}>
+                <span class="pv-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href={`#brand-${a.id}`} /></svg>
+                  <span class="pv-lock" set:html={lockSvg} />
+                </span>
+                <span class="pv-name">{a.name}</span>
               </button>
             ))
           }
         </div>
+
+        <div class="pv-empty" data-pv-empty aria-live="polite">
+          <span class="t-mono" data-pv-empty-k>NO APPS FOUND</span>
+          <span data-pv-empty-t></span>
+        </div>
+
+        <!-- app menu (tap an app) -->
+        <div class="pv-pop g-glass" data-pv-pop role="menu">
+          <span class="pv-pop-title" data-pv-pop-title></span>
+          <button type="button" class="pv-pop-item" role="menuitem" data-act="open">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>
+            Open
+          </button>
+          <button type="button" class="pv-pop-item" role="menuitem" data-act="hide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.7 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-2.2 3M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>
+            <span data-act-label="hide">Hide</span>
+          </button>
+          <button type="button" class="pv-pop-item" role="menuitem" data-act="lock">
+            <span class="pv-ic" set:html={lockSvg} />
+            <span data-act-label="lock">Lock</span>
+          </button>
+        </div>
+
+        <!-- Android's secure prompt -->
+        <div class="pv-prompt" data-pv-prompt role="dialog" aria-label="Unlock">
+          <span class="pv-prompt-title" data-pv-prompt-title>Open Private space</span>
+          <span class="pv-prompt-sub" data-pv-prompt-sub>Touch and hold the fingerprint</span>
+          <button type="button" class="pv-fp" data-pv-fp aria-label="Touch and hold to unlock">
+            <span class="pv-fp-ring"></span>
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path>
+              <path d="M14 13.12c0 2.38 0 6.38-1 8.88"></path>
+              <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"></path>
+              <path d="M2 12a10 10 0 0 1 18-6"></path>
+              <path d="M21.8 16c.2-2 .13-5.2-.3-7"></path>
+              <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path>
+              <path d="M8.65 22c.21-.66.45-1.32.57-2"></path>
+              <path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path>
+            </svg>
+          </button>
+          <div class="pv-prompt-row">
+            <button type="button" class="pv-link t-mono" data-pv-cancel>CANCEL</button>
+            <button type="button" class="pv-link t-mono" data-pv-screenlock>USE SCREEN LOCK</button>
+          </div>
+        </div>
+
+        <!-- Private space -->
+        <div class="pv-private" data-pv-private>
+          <div class="pv-private-head">
+            <span class="pv-private-title"><span class="pv-ic" set:html={lockSvg} />Private space</span>
+            <button type="button" class="pv-close t-mono" data-pv-close>LOCK</button>
+          </div>
+          <div class="pv-private-grid" data-pv-private-grid></div>
+          <p class="pv-private-empty" data-pv-private-empty>Nothing hidden yet. Tap an app in the drawer and choose Hide.</p>
+          <span class="pv-private-note t-mono">TAP AN APP TO UNHIDE IT</span>
+        </div>
+
+        <!-- an app opening -->
+        <div class="pv-launch" data-pv-launch aria-hidden="true">
+          <span class="pv-launch-icon" data-pv-launch-icon></span>
+          <span class="pv-launch-name" data-pv-launch-name></span>
+        </div>
+      </div>
+
+      <div class="pv-under">
+        <p class="pv-hint" data-pv-hint aria-live="polite">Tap <strong>Bank</strong> to hide or lock it.</p>
+        <button type="button" class="pv-reset t-mono" data-pv-reset>RESET</button>
       </div>
     </div>
   </div>
@@ -162,7 +189,7 @@ const pinKeys = [
   }
 
   .private-copy {
-    grid-column: 1 / 6;
+    grid-column: 1 / 7;
     min-width: 0;
   }
 
@@ -178,361 +205,796 @@ const pinKeys = [
   }
 
   .scene-lead {
-    margin: 18px 0 22px;
-    max-width: 38ch;
+    margin: 18px 0 26px;
+    max-width: 42ch;
     color: var(--text-dim);
   }
 
-  .auth-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .auth-pill {
-    padding: 6px 12px;
-    border-radius: var(--r-pill);
+  .pv-points {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
     border: 1px solid var(--hairline);
-    color: var(--text-mute);
-    font-size: 11px;
-    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
-  }
-
-  .auth-pill:hover,
-  .auth-pill.is-active {
-    border-color: var(--accent);
-    color: var(--text);
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-  }
-
-  /* Unified single surface */
-  .vault-unified {
-    grid-column: 7 / 13;
-    min-width: 0;
     border-radius: var(--r-m);
-    background: var(--surface-1);
-    border: 1px solid var(--hairline);
-    box-shadow: inset 0 1px 0 var(--inner-highlight);
     overflow: hidden;
-    transition: border-color var(--fx-default), border-radius var(--spring-default);
-  }
-
-  .vault-unified.is-engaged {
-    border-color: var(--accent);
-    border-radius: var(--r-l);
-  }
-
-  .vault-top,
-  .vault-pin {
-    padding: 22px 24px;
-  }
-
-  .vault-divider {
-    height: 1px;
     background: var(--hairline);
   }
 
-  .vault-head,
-  .pin-head {
+  .pv-point {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
     gap: 12px;
-    margin-bottom: 14px;
+    padding: 16px 18px;
+    background: var(--surface-1);
+  }
+
+  .pv-point-n {
+    flex: none;
+    font-size: 11px;
+    color: var(--accent);
+    padding-top: 2px;
+  }
+
+  .pv-point-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .pv-point-body strong {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .pv-point-body span {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-dim);
+  }
+
+  .pv-foot {
+    margin: 14px 0 0;
+    font-size: 11px;
     color: var(--text-mute);
   }
 
-  .vault-btn {
-    min-height: 36px;
-    padding: 4px 12px;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--hairline);
-    color: var(--text-dim);
-    transition: border-color var(--fx-fast), color var(--fx-fast);
-  }
-
-  .vault-btn:hover {
-    border-color: var(--accent);
-    color: var(--text);
-  }
-
-  .blur-strip {
-    position: relative;
-    height: 92px;
-    border-radius: var(--r-m);
-    background: var(--bg);
-    border: 1px solid var(--hairline);
-    overflow: hidden;
-    touch-action: none;
-    cursor: ew-resize;
-    user-select: none;
-  }
-
-  .hidden-row {
-    height: 100%;
-    padding: 0 18px;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    align-items: center;
-  }
-
-  .hidden-app {
+  /* ── Device ─────────────────────────────── */
+  .pv-stage {
+    grid-column: 8 / 13;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    transition: transform var(--spring-fast) calc(var(--app-i, 0) * 35ms);
+    gap: 14px;
   }
 
-  .vault-unified.is-engaged .hidden-app {
-    transform: translateY(-1px);
-  }
-
-  .hidden-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
-    background: var(--surface-2);
-    border: 1px solid var(--hairline);
+  .pv-device {
+    position: relative;
+    width: min(100%, 360px);
+    height: 470px;
+    border-radius: 36px;
+    padding: 18px 16px;
     overflow: hidden;
-    display: grid;
-    place-items: center;
-    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.25);
+    isolation: isolate;
+    color: #f4f1ea;
+    background:
+      radial-gradient(120% 70% at 15% 0%, #3b2a6b 0%, transparent 60%),
+      radial-gradient(90% 60% at 100% 100%, #7a2f3d 0%, transparent 65%),
+      linear-gradient(180deg, #17131f 0%, #0d0b12 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 30px 80px -30px rgba(0, 0, 0, 0.6);
   }
 
-  .hidden-name {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--text-dim);
+  .pv-device button {
+    color: inherit;
   }
 
-  .blur-veil {
+  .pv-device button:not(.t-mono) {
+    font: inherit;
+  }
+
+  .pv-glow {
     position: absolute;
-    inset: 0;
-    left: var(--reveal-x, 0%);
-    background: rgba(11, 11, 12, 0.56);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-left: 2px solid var(--accent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: left var(--spring-default);
-  }
-
-  .blur-strip.is-dragging .blur-veil,
-  .blur-strip.is-dragging .veil-grip {
-    transition: none;
-  }
-
-  .veil-grip {
-    position: absolute;
-    left: clamp(4px, calc(var(--reveal-x, 0%) - 12px), calc(100% - 28px));
-    top: 50%;
-    transform: translateY(-50%);
-    width: 24px;
-    height: 44px;
-    border-radius: 9999px;
-    background: var(--accent);
-    color: var(--accent-ink);
-    display: grid;
-    place-items: center;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    inset: auto -20% -30% -20%;
+    height: 60%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 38%, transparent), transparent);
+    opacity: 0.45;
+    z-index: -1;
     pointer-events: none;
-    z-index: 4;
-    transition: left var(--spring-default);
   }
 
-  .pin-status-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+  .g-glass {
+    background: rgba(40, 34, 52, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(22px) saturate(1.5);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
 
-  .pin-lock-svg {
-    color: var(--text-mute);
-    transition: color var(--fx-fast);
+  .pv-ic {
+    display: inline-grid;
+    width: 15px;
+    height: 15px;
   }
 
-  .lock-shackle {
-    transform-origin: 17px 11px;
-    transition: transform 280ms var(--spring-fast);
+  .pv-ic :global(svg) {
+    width: 100%;
+    height: 100%;
   }
 
-  .vault-unified.is-engaged .pin-lock-svg {
-    color: var(--accent);
-  }
-
-  .vault-unified.is-engaged .lock-shackle {
-    transform: translateY(-2.5px) rotate(-18deg);
-  }
-
-  .grip-bars {
+  /* search + ⋮ */
+  .pv-bar {
+    position: relative;
     display: flex;
-    gap: 3px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 18px;
+    z-index: 4;
   }
 
-  .grip-bars span {
-    width: 2px;
-    height: 14px;
-    border-radius: 9999px;
+  .pv-search {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    cursor: text;
+    transition: border-color 200ms;
+  }
+
+  .pv-search:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+
+  .pv-search svg {
+    opacity: 0.7;
+    flex: none;
+  }
+
+  .pv-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    caret-color: var(--accent);
+  }
+
+  .pv-search input::placeholder {
+    color: rgba(255, 255, 255, 0.45);
+  }
+
+  .pv-search input::-webkit-search-cancel-button {
+    filter: invert(1);
+    opacity: 0.6;
+  }
+
+  .pv-more {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    display: grid;
+    place-content: center;
+    gap: 3px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+    transition: background-color 240ms, border-color 240ms;
+  }
+
+  .pv-more i {
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
     background: currentColor;
   }
 
-  .veil-hint {
-    color: #f2efe8;
-    white-space: nowrap;
+  .pv-more:hover,
+  .pv-more[aria-expanded='true'] {
+    background: rgba(255, 255, 255, 0.22);
   }
 
-  .pin-dots {
+  .pv-more.is-nudge {
+    animation: pvNudge 1.6s ease-in-out infinite;
+  }
+
+  @keyframes pvNudge {
+    50% {
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent);
+      border-color: var(--accent);
+    }
+  }
+
+  .pv-menu {
+    position: absolute;
+    top: 50px;
+    right: 0;
+    width: 190px;
+    padding: 6px;
+    border-radius: 18px;
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    transform-origin: top right;
+    transform: scale(0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms;
   }
 
-  .pin-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 9999px;
-    border: 1px solid var(--hairline);
-    background: transparent;
-    transition: background-color var(--fx-fast), transform var(--spring-fast);
+  .pv-device.is-menu .pv-menu {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
   }
 
-  .pin-dot.is-filled {
-    background: var(--accent);
-    border-color: var(--accent);
-    transform: scale(1.2);
-  }
-
-  .pin-dot.is-unlocking {
-    animation: pinCascade 420ms var(--ease-spring) calc(var(--dot-i, 0) * 55ms) both;
-  }
-
-  @keyframes pinCascade {
-    0% {
-      transform: scale(1);
-    }
-    45% {
-      transform: scale(1.55);
-      box-shadow: 0 0 0 4px rgba(245, 106, 54, 0.25);
-    }
-    100% {
-      transform: scale(1.2);
-      box-shadow: 0 0 0 0 rgba(245, 106, 54, 0);
-    }
-  }
-
-  .pin-pad {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .pin-key {
-    position: relative;
-    overflow: hidden;
-    height: 50px;
-    border-radius: var(--r-s);
-    background: var(--surface-2);
-    border: 1px solid var(--hairline);
-    font-family: var(--font-mono);
-    font-size: 16px;
-    color: var(--text);
-    display: inline-flex;
+  .pv-menu-item {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    transition:
-      background-color var(--fx-fast),
-      border-color var(--fx-fast),
-      border-radius var(--spring-fast),
-      transform var(--spring-fast);
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    text-align: left;
   }
 
-  .pin-digit-wrap {
+  .pv-menu-item.is-dim {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  button.pv-menu-item {
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  button.pv-menu-item:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .pv-count {
+    margin-left: auto;
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    text-align: center;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  /* grid */
+  .pv-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 6px;
+    transition: filter 300ms, opacity 300ms;
+  }
+
+  .pv-app {
     display: flex;
     flex-direction: column;
     align-items: center;
-    line-height: 1;
-    gap: 2px;
+    gap: 7px;
+    min-width: 0;
+    padding: 2px 0;
+    border-radius: 16px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .pin-num {
-    font-size: 16px;
-    font-weight: 600;
+  .pv-app:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
-  .pin-sub {
-    font-size: 8.5px;
-    letter-spacing: 0.14em;
-    color: currentColor;
-    opacity: 0.58;
+  .pv-icon {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+    transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 260ms;
   }
 
-  .pin-key.is-fp {
-    color: var(--accent);
+  .pv-icon > svg {
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
   }
 
-  .fp-ripple {
+  .pv-app:hover .pv-icon {
+    transform: translateY(-2px) scale(1.04);
+  }
+
+  .pv-app:active .pv-icon {
+    transform: scale(0.92);
+  }
+
+  .pv-app.is-sel .pv-icon {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 60%, transparent));
+  }
+
+  .pv-name {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.82);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .pv-lock {
     position: absolute;
-    width: 36px;
-    height: 36px;
-    border-radius: 9999px;
+    right: -5px;
+    bottom: -5px;
+    width: 22px;
+    height: 22px;
+    padding: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 2px solid #15111c;
+    transform: scale(0);
+    transition: transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .pv-lock :global(svg) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .pv-app.is-locked .pv-lock {
+    transform: scale(1);
+  }
+
+  .pv-app.is-hint .pv-icon::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 20px;
     border: 2px solid var(--accent);
-    opacity: 0;
+    animation: pvHint 1.6s ease-out infinite;
     pointer-events: none;
   }
 
-  .fp-ripple.is-pulsing {
-    animation: fpRippleOut 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  @keyframes pvHint {
+    from {
+      opacity: 0.9;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.18);
+    }
   }
 
-  @keyframes fpRippleOut {
-    0% {
-      transform: scale(0.5);
-      opacity: 0.9;
+  .pv-app.is-hiding {
+    animation: pvPoof 380ms cubic-bezier(0.55, 0, 0.75, 0) forwards;
+    pointer-events: none;
+  }
+
+  @keyframes pvPoof {
+    to {
+      transform: scale(0.2) translateY(-10px);
+      opacity: 0;
+      filter: blur(6px);
     }
-    100% {
-      transform: scale(2.1);
+  }
+
+  .pv-app[hidden] {
+    display: none;
+  }
+
+  .pv-app.is-back {
+    animation: pvBack 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  @keyframes pvBack {
+    from {
+      transform: scale(0.4);
       opacity: 0;
     }
   }
 
-  .pin-key:hover {
-    background: var(--surface-3);
-    border-radius: var(--r-m);
+  /* empty search */
+  .pv-empty {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    top: 140px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 240ms, transform 240ms;
+    pointer-events: none;
   }
 
-  .pin-key:active {
-    transform: scale(0.94);
+  .pv-empty .t-mono {
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  .pv-empty span:last-child {
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.66);
+  }
+
+  .pv-device.is-empty .pv-empty {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* app popover */
+  .pv-pop {
+    position: absolute;
+    z-index: 6;
+    width: 168px;
+    padding: 6px;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    left: var(--px, 0);
+    top: var(--py, 0);
+    transform-origin: var(--ox, 50%) top;
+    transform: scale(0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 160ms;
+  }
+
+  .pv-device.is-pop .pv-pop {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .pv-pop-title {
+    padding: 6px 10px 6px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  .pv-pop-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 160ms;
+  }
+
+  .pv-pop-item svg,
+  .pv-pop-item .pv-ic {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .pv-pop-item:hover,
+  .pv-pop-item:focus-visible {
+    background: rgba(255, 255, 255, 0.14);
+    outline: 0;
+  }
+
+  .pv-pop-item[data-act='hide'] {
+    color: #fff;
+  }
+
+  /* secure prompt */
+  .pv-prompt {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 8;
+    padding: 22px 18px 12px;
+    border-radius: 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: rgba(28, 25, 36, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 -10px 40px -10px rgba(0, 0, 0, 0.6);
+    transform: translateY(115%);
+    transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .pv-device.is-prompt .pv-prompt {
+    transform: none;
+  }
+
+  .pv-device.is-prompt :is(.pv-grid, .pv-bar, .pv-private) {
+    filter: blur(3px);
+    opacity: 0.5;
+  }
+
+  .pv-prompt-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .pv-prompt-sub {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.6);
+    transition: color 200ms;
+  }
+
+  .pv-prompt.is-err .pv-prompt-sub {
+    color: #ff8a7a;
+  }
+
+  .pv-prompt.is-err .pv-fp {
+    animation: pvShake 360ms;
+  }
+
+  @keyframes pvShake {
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+
+  .pv-fp {
+    --p: 0;
+    position: relative;
+    margin: 16px 0 10px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: background-color 260ms, color 260ms, transform 200ms;
+  }
+
+  .pv-fp:active {
+    transform: scale(0.95);
+  }
+
+  .pv-fp-ring {
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--p) * 1turn), transparent 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+    pointer-events: none;
+  }
+
+  .pv-prompt.is-ok .pv-fp {
     background: var(--accent);
     color: var(--accent-ink);
   }
 
-  .notif-shield {
-    margin-top: 12px;
-    padding: 8px 12px;
-    border-radius: var(--r-s);
-    border: 1px dashed var(--hairline);
-    background: color-mix(in srgb, var(--bg) 56%, transparent);
+  .pv-prompt-row {
     display: flex;
+    justify-content: space-between;
+    align-self: stretch;
+  }
+
+  .pv-link {
+    padding: 8px 6px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.55);
+    cursor: pointer;
+  }
+
+  .pv-link:hover {
+    color: #fff;
+  }
+
+  /* private space */
+  .pv-private {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    padding: 22px 16px 18px;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(100% 60% at 50% 0%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+      rgba(14, 12, 19, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: inherit;
+    clip-path: circle(0% at 50% 85%);
+    visibility: hidden;
+    transition:
+      clip-path 650ms cubic-bezier(0.65, 0, 0.35, 1),
+      visibility 0s 650ms;
+  }
+
+  .pv-device.is-private .pv-private {
+    clip-path: circle(150% at 50% 85%);
+    visibility: visible;
+    transition:
+      clip-path 650ms cubic-bezier(0.65, 0, 0.35, 1),
+      visibility 0s;
+  }
+
+  .pv-private-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+  }
+
+  .pv-private-title {
+    display: inline-flex;
     align-items: center;
     gap: 8px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .pv-private-title .pv-ic {
+    color: var(--accent);
+    width: 16px;
+    height: 16px;
+  }
+
+  .pv-close {
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+  }
+
+  .pv-close:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .pv-private-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 6px;
+  }
+
+  .pv-device.is-private .pv-private-grid .pv-app {
+    animation: pvBack 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation-delay: calc(250ms + var(--i, 0) * 60ms);
+  }
+
+  .pv-private-empty {
+    margin: 30px 10px 0;
+    text-align: center;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .pv-private-note {
+    margin-top: auto;
+    text-align: center;
     font-size: 10px;
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  /* app launch splash */
+  .pv-launch {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #111;
+    clip-path: circle(0% at var(--lx, 50%) var(--ly, 50%));
+    transition: clip-path 420ms cubic-bezier(0.65, 0, 0.35, 1);
+    pointer-events: none;
+  }
+
+  .pv-device.is-launch .pv-launch {
+    clip-path: circle(150% at var(--lx, 50%) var(--ly, 50%));
+  }
+
+  .pv-launch-icon {
+    width: 84px;
+    height: 84px;
+    border-radius: 24px;
+    overflow: hidden;
+  }
+
+  .pv-launch-icon :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .pv-launch-name {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  /* under the device */
+  .pv-under {
+    width: min(100%, 360px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .pv-hint {
+    flex: 1;
+    margin: 0;
+    min-height: 2.9em;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-dim);
+  }
+
+  .pv-hint :global(strong) {
+    color: var(--text);
+  }
+
+  .pv-reset {
+    flex: none;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    font-size: 10.5px;
     color: var(--text-mute);
     transition: border-color var(--fx-fast), color var(--fx-fast);
   }
-  .vault-unified.is-engaged .notif-shield {
-    border-style: solid;
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+
+  .pv-reset:hover {
+    border-color: var(--accent);
     color: var(--text);
   }
-  .ns-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background: var(--accent);
-    flex-shrink: 0;
+
+  @media (max-width: 1100px) {
+    .pv-points {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   @media (max-width: 959px) {
@@ -542,155 +1004,402 @@ const pinKeys = [
     }
 
     .private-copy,
-    .vault-unified {
+    .pv-stage {
       grid-column: 1;
+    }
+
+    .pv-points {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 620px) {
+    .pv-points {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pv-app.is-hint .pv-icon::after,
+    .pv-more.is-nudge {
+      animation: none;
     }
   }
 </style>
 
 <script>
-  import { playTickSfx, playUnlockSfx } from '../scripts/soundfx';
+  import { playTickSfx, playUnlockSfx, playSnapSfx } from '../scripts/soundfx';
 
-  const strip = document.querySelector<HTMLElement>('[data-blur-strip]');
-  const veil = document.querySelector<HTMLElement>('[data-blur-veil]');
-  const veilHint = document.querySelector<HTMLElement>('[data-veil-hint]');
-  const toggleBtn = document.querySelector<HTMLButtonElement>('[data-vault-toggle]');
-  const pinCard = document.querySelector<HTMLElement>('[data-pin-card]');
-  const pinStatus = document.querySelector<HTMLElement>('[data-pin-status]');
-  const dots = Array.from(document.querySelectorAll<HTMLElement>('[data-pin-dot]'));
-  const keys = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pin-key]'));
+  const dev = document.querySelector<HTMLElement>('[data-pv]');
 
-  const fpRipple = document.querySelector<HTMLElement>('[data-fp-ripple]');
-  const authPills = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-auth-method]'));
-  const notifText = document.querySelector<HTMLElement>('[data-notif-text]');
+  if (dev) {
+    const $ = <T extends HTMLElement>(s: string) => dev.querySelector<T>(s)!;
+    const grid = $('[data-pv-grid]');
+    const q = $<HTMLInputElement>('[data-pv-q]');
+    const more = $<HTMLButtonElement>('[data-pv-more]');
+    const pop = $('[data-pv-pop]');
+    const popTitle = $('[data-pv-pop-title]');
+    const prompt = $('[data-pv-prompt]');
+    const promptTitle = $('[data-pv-prompt-title]');
+    const promptSub = $('[data-pv-prompt-sub]');
+    const fp = $<HTMLButtonElement>('[data-pv-fp]');
+    const privGrid = $('[data-pv-private-grid]');
+    const privEmpty = $('[data-pv-private-empty]');
+    const count = $('[data-pv-hidden-count]');
+    const emptyK = $('[data-pv-empty-k]');
+    const emptyT = $('[data-pv-empty-t]');
+    const launch = $('[data-pv-launch]');
+    const launchIcon = $('[data-pv-launch-icon]');
+    const launchName = $('[data-pv-launch-name]');
+    const hint = document.querySelector<HTMLElement>('[data-pv-hint]')!;
+    const reset = document.querySelector<HTMLButtonElement>('[data-pv-reset]')!;
+    const apps = Array.from(grid.querySelectorAll<HTMLButtonElement>('.pv-app'));
 
-  let revealed = false;
-  let dragging = false;
-  let lastPct = 0;
-  let pin = '';
+    const hidden = new Set<string>();
+    const locked = new Set<string>();
+    let sel: HTMLButtonElement | null = null; // app the menu is open for
+    let selInPrivate = false;
+    let onUnlock: (() => void) | null = null;
+    let searchedHidden = false;
+    let openedPrivate = false;
 
-  function setRevealPct(pct: number, snap = false) {
-    const clamped = Math.max(0, Math.min(100, pct));
-    lastPct = clamped;
-    strip?.classList.toggle('is-dragging', !snap && dragging);
-    strip?.style.setProperty('--reveal-x', `${clamped.toFixed(1)}%`);
-    strip?.setAttribute('aria-valuenow', String(Math.round(clamped)));
-    revealed = clamped > 45;
-    if (pinCard) pinCard.classList.toggle('is-engaged', revealed);
-    if (veilHint) veilHint.style.opacity = clamped > 20 ? '0' : '1';
-    if (toggleBtn) toggleBtn.textContent = revealed ? 'Lock again' : 'Drag or tap to reveal';
-    if (notifText) {
-      notifText.textContent = revealed
-        ? 'VAULT UNLOCKED · BANKING & NOTES PREVIEWS VISIBLE'
-        : '2 SENSITIVE NOTIFICATIONS · CONTENT MASKED IN RECENTS';
+    const say = (html: string) => (hint.innerHTML = html);
+    const nameOf = (b: HTMLElement) => b.dataset.name || '';
+    const byId = (id: string) => apps.find((a) => a.dataset.app === id)!;
+
+    function guide() {
+      if (dev.classList.contains('is-private')) return;
+      more.classList.toggle('is-nudge', hidden.size > 0 && searchedHidden && !openedPrivate);
+      if (!hidden.size && !locked.size) say('Tap <strong>Bank</strong> to hide or lock it.');
+      else if (hidden.size && !searchedHidden) {
+        const n = nameOf(byId([...hidden].at(-1)!));
+        say(`<strong>${n}</strong> is gone. Now search for it.`);
+      } else if (hidden.size && !openedPrivate) say('Not even search finds it. Open <strong>⋮ › Private space</strong>.');
+      else if (locked.size && !hidden.size) say('Locked. Tap it and choose <strong>Open</strong>: Android asks who you are first.');
+      else say('That’s it. Hide, lock and unhide anything you like.');
     }
+
+    function syncCount() {
+      count.textContent = String(hidden.size);
+    }
+
+    /* ── menus ───────────────────────────── */
+    function closeAll() {
+      dev.classList.remove('is-menu', 'is-pop');
+      more.setAttribute('aria-expanded', 'false');
+      sel?.classList.remove('is-sel');
+      sel = null;
+    }
+
+    function openPop(app: HTMLButtonElement, inPrivate: boolean) {
+      closeAll();
+      sel = app;
+      selInPrivate = inPrivate;
+      app.classList.add('is-sel');
+      const id = app.dataset.app!;
+      popTitle.textContent = nameOf(app).toUpperCase();
+      (pop.querySelector('[data-act-label="hide"]') as HTMLElement).textContent = inPrivate ? 'Unhide' : 'Hide';
+      (pop.querySelector('[data-act-label="lock"]') as HTMLElement).textContent = locked.has(id) ? 'Unlock' : 'Lock';
+      // place it under (or above) the icon, inside the device
+      const d = dev.getBoundingClientRect();
+      const r = app.getBoundingClientRect();
+      const w = 168;
+      const h = 168;
+      let x = r.left - d.left + r.width / 2 - w / 2;
+      x = Math.max(10, Math.min(d.width - w - 10, x));
+      let y = r.bottom - d.top + 6;
+      if (y + h > d.height - 10) y = r.top - d.top - h - 6;
+      pop.style.setProperty('--px', `${x}px`);
+      pop.style.setProperty('--py', `${y}px`);
+      pop.style.setProperty('--ox', `${r.left - d.left + r.width / 2 - x}px`);
+      dev.classList.add('is-pop');
+      playTickSfx(620, 0.016);
+      (pop.querySelector('[data-act="open"]') as HTMLElement).focus({ preventScroll: true });
+    }
+
+    /* ── hide / unhide with a FLIP reflow ── */
+    function flip(mutate: () => void) {
+      const before = new Map(apps.map((a) => [a, a.getBoundingClientRect()]));
+      mutate();
+      apps.forEach((a) => {
+        if (a.hidden) return;
+        const b = before.get(a)!;
+        const n = a.getBoundingClientRect();
+        const dx = b.left - n.left;
+        const dy = b.top - n.top;
+        if (!b.width || (!dx && !dy)) return;
+        a.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+          duration: 420,
+          easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)',
+        });
+      });
+    }
+
+    function hideApp(app: HTMLButtonElement) {
+      const id = app.dataset.app!;
+      app.classList.remove('is-hint');
+      app.classList.add('is-hiding');
+      playSnapSfx();
+      setTimeout(() => {
+        flip(() => {
+          app.classList.remove('is-hiding');
+          app.hidden = true;
+        });
+        hidden.add(id);
+        syncCount();
+        filter();
+        guide();
+      }, 360);
+    }
+
+    function unhideApp(id: string) {
+      hidden.delete(id);
+      syncCount();
+      const app = byId(id);
+      flip(() => {
+        app.hidden = false;
+        filter();
+      });
+      app.classList.remove('is-back');
+      void app.offsetWidth;
+      app.classList.add('is-back');
+      renderPrivate();
+    }
+
+    function renderPrivate() {
+      privGrid.innerHTML = '';
+      [...hidden].forEach((id, i) => {
+        const src = byId(id);
+        const b = src.cloneNode(true) as HTMLButtonElement;
+        b.hidden = false;
+        b.classList.remove('is-sel', 'is-hint', 'is-hiding', 'is-back');
+        b.style.setProperty('--i', String(i));
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPop(b, true);
+        });
+        privGrid.append(b);
+      });
+      privEmpty.hidden = hidden.size > 0;
+    }
+
+    /* ── search ───────────────────────────── */
+    function filter() {
+      const v = q.value.trim().toLowerCase();
+      let shown = 0;
+      apps.forEach((a) => {
+        if (hidden.has(a.dataset.app!)) return;
+        const match = !v || nameOf(a).toLowerCase().includes(v);
+        a.hidden = !match;
+        if (match) shown++;
+      });
+      const hitHidden = v && [...hidden].some((id) => nameOf(byId(id)).toLowerCase().includes(v));
+      dev.classList.toggle('is-empty', !!v && !shown);
+      if (v && !shown) {
+        emptyK.textContent = 'NO APPS FOUND';
+        emptyT.textContent = hitHidden ? 'Hidden apps stay out of search. Even when you type the exact name.' : `Nothing called “${q.value.trim()}”.`;
+      }
+      if (hitHidden && !searchedHidden) {
+        searchedHidden = true;
+        guide();
+      }
+    }
+
+    q.addEventListener('input', () => {
+      closeAll();
+      playTickSfx(540 + Math.random() * 60, 0.01);
+      filter();
+    });
+
+    /* ── secure prompt (hold to unlock) ──── */
+    let holdRaf = 0;
+    let holdStart = 0;
+    const HOLD = 650;
+
+    function ask(title: string, done: () => void) {
+      closeAll();
+      onUnlock = done;
+      promptTitle.textContent = title;
+      promptSub.textContent = 'Touch and hold the fingerprint';
+      prompt.classList.remove('is-err', 'is-ok');
+      fp.style.setProperty('--p', '0');
+      dev.classList.add('is-prompt');
+      setTimeout(() => fp.focus({ preventScroll: true }), 300);
+    }
+
+    function closePrompt() {
+      dev.classList.remove('is-prompt');
+      onUnlock = null;
+      cancelAnimationFrame(holdRaf);
+    }
+
+    function succeed() {
+      cancelAnimationFrame(holdRaf);
+      fp.style.setProperty('--p', '1');
+      prompt.classList.add('is-ok');
+      promptSub.textContent = 'Fingerprint recognised';
+      playUnlockSfx();
+      const done = onUnlock;
+      setTimeout(() => {
+        closePrompt();
+        done?.();
+      }, 380);
+    }
+
+    function holdDown(e?: Event) {
+      e?.preventDefault();
+      if (!onUnlock || prompt.classList.contains('is-ok')) return;
+      prompt.classList.remove('is-err');
+      promptSub.textContent = 'Keep holding…';
+      holdStart = performance.now();
+      const tick = (t: number) => {
+        const p = Math.min(1, (t - holdStart) / HOLD);
+        fp.style.setProperty('--p', p.toFixed(3));
+        if (p >= 1) succeed();
+        else holdRaf = requestAnimationFrame(tick);
+      };
+      holdRaf = requestAnimationFrame(tick);
+    }
+
+    function holdUp() {
+      if (!holdStart || prompt.classList.contains('is-ok')) return;
+      holdStart = 0;
+      cancelAnimationFrame(holdRaf);
+      fp.style.setProperty('--p', '0');
+      prompt.classList.remove('is-err');
+      void prompt.offsetWidth;
+      prompt.classList.add('is-err');
+      promptSub.textContent = 'Not recognised. Hold a little longer';
+      playTickSfx(220, 0.02);
+    }
+
+    fp.addEventListener('pointerdown', (e) => {
+      fp.setPointerCapture(e.pointerId);
+      holdDown(e);
+    });
+    fp.addEventListener('pointerup', holdUp);
+    fp.addEventListener('pointercancel', holdUp);
+    fp.addEventListener('contextmenu', (e) => e.preventDefault());
+    fp.addEventListener('keydown', (e) => {
+      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) holdDown(e);
+    });
+    fp.addEventListener('keyup', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') holdUp();
+    });
+    $('[data-pv-cancel]').addEventListener('click', closePrompt);
+    $('[data-pv-screenlock]').addEventListener('click', succeed);
+
+    /* ── launching an app ─────────────────── */
+    function launchApp(app: HTMLElement) {
+      const d = dev.getBoundingClientRect();
+      const r = app.getBoundingClientRect();
+      dev.style.setProperty('--lx', `${r.left - d.left + r.width / 2}px`);
+      dev.style.setProperty('--ly', `${r.top - d.top + 26}px`);
+      launchIcon.innerHTML = app.querySelector('.pv-icon > svg')!.outerHTML;
+      launchName.textContent = nameOf(app);
+      dev.classList.add('is-launch');
+      setTimeout(() => dev.classList.remove('is-launch'), 1100);
+    }
+
+    /* ── private space ────────────────────── */
+    function openPrivate() {
+      ask('Open Private space', () => {
+        renderPrivate();
+        dev.classList.add('is-private');
+        more.classList.remove('is-nudge');
+        openedPrivate = true;
+        say(hidden.size ? 'Here they are. Tap one to unhide it, or <strong>Lock</strong> to leave.' : 'Empty for now. Lock it, then hide an app first.');
+      });
+    }
+
+    $('[data-pv-close]').addEventListener('click', () => {
+      dev.classList.remove('is-private', 'is-pop');
+      playTickSfx(300, 0.02);
+      guide();
+    });
+
+    /* ── wiring ───────────────────────────── */
+    apps.forEach((a) =>
+      a.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (sel === a && dev.classList.contains('is-pop')) closeAll();
+        else openPop(a, false);
+      }),
+    );
+
+    pop.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+      if (!act || !sel) return;
+      const app = sel;
+      const id = app.dataset.app!;
+      const src = byId(id);
+      const inPrivate = selInPrivate;
+      closeAll();
+      if (act === 'open') {
+        if (locked.has(id)) ask(`Unlock ${nameOf(app)}`, () => launchApp(app));
+        else launchApp(app);
+      } else if (act === 'hide') {
+        if (inPrivate) {
+          unhideApp(id);
+          say(`<strong>${nameOf(app)}</strong> is back in the drawer.`);
+        } else hideApp(src);
+      } else if (act === 'lock') {
+        const on = !locked.has(id);
+        on ? locked.add(id) : locked.delete(id);
+        src.classList.toggle('is-locked', on);
+        app.classList.toggle('is-locked', on);
+        playTickSfx(on ? 700 : 400, 0.02);
+        src.classList.remove('is-hint');
+        if (on) say(`<strong>${nameOf(app)}</strong> is locked, and left out of Recents. Tap it and choose <strong>Open</strong>.`);
+        else guide();
+      }
+    });
+
+    more.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = !dev.classList.contains('is-menu');
+      closeAll();
+      if (open) {
+        dev.classList.add('is-menu');
+        more.setAttribute('aria-expanded', 'true');
+        playTickSfx(600, 0.014);
+      }
+    });
+
+    $('[data-pv-open-private]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPrivate();
+    });
+
+    dev.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('.pv-pop, .pv-menu, .pv-prompt')) closeAll();
+    });
+
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (dev.classList.contains('is-prompt')) closePrompt();
+      else closeAll();
+    });
+
+    reset.addEventListener('click', () => {
+      closeAll();
+      closePrompt();
+      dev.classList.remove('is-private', 'is-empty', 'is-launch');
+      hidden.clear();
+      locked.clear();
+      searchedHidden = false;
+      openedPrivate = false;
+      q.value = '';
+      apps.forEach((a) => {
+        a.hidden = false;
+        a.classList.remove('is-locked', 'is-hiding', 'is-back');
+      });
+      byId('banking').classList.add('is-hint');
+      syncCount();
+      guide();
+    });
+
+    syncCount();
   }
-
-  if (strip) {
-    const updateFromPointer = (e: PointerEvent) => {
-      const r = strip.getBoundingClientRect();
-      const pct = ((e.clientX - r.left) / r.width) * 100;
-      setRevealPct(pct, false);
-    };
-
-    strip.addEventListener('pointerdown', (e) => {
-      dragging = true;
-      strip.setPointerCapture(e.pointerId);
-      updateFromPointer(e);
-    });
-    strip.addEventListener('pointermove', (e) => {
-      if (dragging) updateFromPointer(e);
-    });
-    strip.addEventListener('pointerup', () => {
-      dragging = false;
-      setRevealPct(lastPct > 45 ? 100 : 0, true);
-    });
-    strip.addEventListener('pointercancel', () => {
-      dragging = false;
-      setRevealPct(lastPct > 45 ? 100 : 0, true);
-    });
-    strip.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        setRevealPct(100, true);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        setRevealPct(0, true);
-      }
-    });
-  }
-
-  toggleBtn?.addEventListener('click', () => {
-    setRevealPct(revealed ? 0 : 100, true);
-  });
-
-  function renderPin() {
-    dots.forEach((d, i) => d.classList.toggle('is-filled', i < pin.length));
-  }
-
-  function triggerUnlockCascade() {
-    dots.forEach((d, i) => {
-      d.style.setProperty('--dot-i', String(i));
-      d.classList.remove('is-unlocking');
-    });
-    requestAnimationFrame(() => dots.forEach((d) => d.classList.add('is-unlocking')));
-  }
-
-  authPills.forEach((pill) => {
-    pill.addEventListener('click', () => {
-      authPills.forEach((p) => p.classList.toggle('is-active', p === pill));
-      const m = pill.dataset.authMethod;
-      if (m === 'fp' || m === 'face') {
-        const fpKey = document.querySelector<HTMLButtonElement>('[data-pin-key="FP"]');
-        fpKey?.click();
-      }
-    });
-  });
-
-  keys.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const k = btn.dataset.pinKey || '';
-      if (k === 'CLR') {
-        pin = pin.slice(0, -1);
-        renderPin();
-        return;
-      }
-      if (k === 'FP') {
-        if (fpRipple) {
-          fpRipple.classList.remove('is-pulsing');
-          requestAnimationFrame(() => fpRipple.classList.add('is-pulsing'));
-        }
-        playUnlockSfx();
-        pin = '••••';
-        renderPin();
-        triggerUnlockCascade();
-        setRevealPct(100, true);
-        if (pinStatus) pinStatus.textContent = 'UNLOCKED WITH BIOMETRICS';
-        window.setTimeout(() => {
-          pin = '';
-          dots.forEach((d) => d.classList.remove('is-unlocking'));
-          renderPin();
-          if (pinStatus) pinStatus.textContent = 'ENTER 4-DIGIT PIN';
-        }, 1800);
-        return;
-      }
-      if (pin.length < 4) {
-        playTickSfx(480 + pin.length * 60, 0.022);
-        pin += k;
-        renderPin();
-        if (pin.length === 4) {
-          playUnlockSfx();
-          triggerUnlockCascade();
-          setRevealPct(100, true);
-          if (pinStatus) pinStatus.textContent = 'APP UNLOCKED';
-          window.setTimeout(() => {
-            pin = '';
-            dots.forEach((d) => d.classList.remove('is-unlocking'));
-            renderPin();
-            if (pinStatus) pinStatus.textContent = 'ENTER 4-DIGIT PIN';
-          }, 1600);
-        }
-      }
-    });
-  });
 </script>

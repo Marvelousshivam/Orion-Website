@@ -496,6 +496,20 @@ const quickGestures = [
     }
   }
 
+  /* Narrow phones: the seven gesture chips share one even row instead of orphaning the last */
+  @media (max-width: 520px) {
+    .strip-chips {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      width: 100%;
+    }
+
+    .gesture-chip {
+      min-width: 0;
+      padding: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .guide-path,
     .snap-ripple.is-popping {

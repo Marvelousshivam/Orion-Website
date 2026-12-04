@@ -9,7 +9,7 @@ import PhoneFrame from './PhoneFrame.astro';
 
   <!-- Sizing anchor + instant WebGL-free fallback + live VideoTexture decoder -->
   <div class="hw-fallback">
-    <PhoneFrame tilt={true} width="clamp(224px, min(20vw, 29.5vh), 268px)">
+    <PhoneFrame tilt={true} width="var(--phone-w)">
       <video
         class="hero-video"
         data-hero-video
@@ -28,7 +28,7 @@ import PhoneFrame from './PhoneFrame.astro';
 <style>
   .hero-phone-slot {
     position: relative;
-    width: clamp(224px, min(20vw, 29.5vh), 268px);
+    width: var(--phone-w);
     aspect-ratio: 9 / 19.5;
     margin: 0 auto;
     display: flex;

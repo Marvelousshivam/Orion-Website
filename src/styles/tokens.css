@@ -121,6 +121,23 @@
   --ease-out-expo: cubic-bezier(.22, 1, .36, 1);
 
   color-scheme: dark;
+
+  /* The phone in the hero and the Shapes scene: as wide as the layout allows, but never taller
+     than the screen minus the header and some air (9:19.5 phone, so height = width / 0.4615) */
+  --phone-w: clamp(200px, min(62vw, calc((100dvh - 190px) * 0.4615)), 268px);
+}
+
+@media (min-width: 960px) {
+  :root {
+    --phone-w: clamp(150px, min(20vw, calc((100dvh - 190px) * 0.4615)), 268px);
+  }
+}
+
+/* Landscape phones: let the phone shrink with the short screen instead of overflowing it */
+@media (max-height: 560px) and (orientation: landscape) {
+  :root {
+    --phone-w: clamp(120px, calc((100dvh - 110px) * 0.4615), 268px);
+  }
 }
 
 @media (min-width: 768px) {

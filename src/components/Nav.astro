@@ -12,6 +12,7 @@ const navLinks = [
   { href: '#transitions', label: 'Transitions' },
   { href: '#shape', label: 'Shapes' },
   { href: '#time', label: 'Time' },
+  { href: '#glass', label: 'Glass' },
   { href: '#private', label: 'Private' },
   { href: '#yours', label: 'Yours' },
 ];
@@ -41,7 +42,7 @@ const navLinks = [
       <span class="nav-runner" data-nav-runner aria-hidden="true"></span>
       {
         navLinks.map((item) => (
-          <a href={isHome ? item.href : `/${item.href}`} class="nav-jump" data-nav-link={isHome ? item.href : undefined}>
+          <a href={isHome ? item.href : `/${item.href}`} class="nav-jump is-section" data-nav-link={isHome ? item.href : undefined}>
             {item.label}
           </a>
         ))
@@ -725,6 +726,13 @@ const navLinks = [
   @keyframes bulbTwinkle {
     0%, 100% { opacity: 0.35; transform: scale(0.85); }
     50% { opacity: 1; transform: scale(1.15); }
+  }
+
+  /* When the section links no longer fit beside the actions, keep only Setups and Docs */
+  @media (max-width: 1199px) {
+    .nav-jump.is-section {
+      display: none;
+    }
   }
 
   @media (max-width: 959px) {

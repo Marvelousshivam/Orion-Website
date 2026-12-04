@@ -996,7 +996,8 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
       const startHy = isDesktop
         ? clamp(heroPageCenterY, vh * 0.44, vh * 0.58)
         : clamp(hy, vh * 0.46, heroPageCenterY);
-      const targetTy = isDesktop ? clamp(trPinCenterY, vh * 0.45, vh * 0.56) : trPinCenterY;
+      // Land exactly where the pinned phone will sit, so there is no jump when the scene pins
+      const targetTy = trPinCenterY;
 
       scrX = hx + (tx - hx) * e1;
       scrY = startHy + (targetTy - startHy) * e1;

@@ -138,7 +138,12 @@ iconPackName: Fluffy OneUI Icons
                 </div>
 
                 <div class="sb-actions">
-                  <a href={featuredSetup.downloadUrl} download={featuredSetup.fileName} class="btn-primary">
+                  {featuredSetup.lookDownloadUrl && (
+                    <a href={featuredSetup.lookDownloadUrl} download={featuredSetup.lookFileName} class="btn-primary" title="Just the look: wallpaper, clock, colours, icons and drawer style">
+                      Get this look
+                    </a>
+                  )}
+                  <a href={featuredSetup.downloadUrl} download={featuredSetup.fileName} class:list={[featuredSetup.lookDownloadUrl ? 'btn-quiet' : 'btn-primary']}>
                     Download .orion
                   </a>
                   <a href={`/setups/${featuredSetup.slug}`} class="btn-quiet">
@@ -261,6 +266,17 @@ iconPackName: Fluffy OneUI Icons
                     >
                       ↓ {formatBytes(setup.fileSizeBytes)}
                     </a>
+                    {setup.lookDownloadUrl && (
+                      <a
+                        href={setup.lookDownloadUrl}
+                        download={setup.lookFileName}
+                        class="gc-quick-dl gc-quick-look t-mono"
+                        title="Get this look (.odock): wallpaper, clock, colours, icons and drawer style only"
+                        aria-label={`Get the look of ${setup.title}`}
+                      >
+                        ↓ LOOK
+                      </a>
+                    )}
                   </div>
 
                   <div class="gc-meta">
@@ -758,6 +774,12 @@ iconPackName: Fluffy OneUI Icons
     color: var(--accent-ink);
   }
 
+  :global(.gc-quick-look) {
+    top: 44px;
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--hairline));
+  }
+
   :global(.gc-meta) {
     padding: 0 4px;
     display: flex;
@@ -1238,6 +1260,16 @@ iconPackName: Fluffy OneUI Icons
     dl.title = `Download ${item.fileName}`;
     dl.textContent = `↓ ${formatBytes(item.sizeBytes)}`;
     stage.appendChild(dl);
+
+    if (item.lookUrl) {
+      const look = document.createElement('a');
+      look.href = item.lookUrl;
+      look.download = item.lookFile || '';
+      look.className = 'gc-quick-dl gc-quick-look t-mono';
+      look.title = 'Get this look (.odock): wallpaper, clock, colours, icons and drawer style only';
+      look.textContent = '↓ LOOK';
+      stage.appendChild(look);
+    }
 
     const meta = document.createElement('div');
     meta.className = 'gc-meta';

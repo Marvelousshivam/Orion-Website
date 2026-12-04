@@ -1,0 +1,962 @@
+---
+/*
+ * Glass: Orion's glass surfaces over a live wallpaper. Every piece is
+ * draggable, the light follows the pointer, and the frost, tint and
+ * wallpaper can be changed, much like the app's Glass settings.
+ */
+const walls = [
+  { id: 'sunset', name: 'Sunset' },
+  { id: 'aurora', name: 'Aurora' },
+  { id: 'citrus', name: 'Citrus' },
+  { id: 'noir', name: 'Noir' },
+  { id: 'zen', name: 'Zen (picture)' },
+];
+const tints = [
+  { id: 'clear', name: 'Clear' },
+  { id: 'frost', name: 'Frosted' },
+  { id: 'tint', name: 'Tinted' },
+];
+const dock = ['camera', 'spotify', 'maps', 'gmail'];
+const folder = ['instagram', 'whatsapp', 'x', 'reddit'];
+
+// Displacement map for the refracting edge: red pushes sideways, green up and
+// down, neutral (0.5) in the middle, so the glass bends what's behind its rim.
+const lensMap =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" preserveAspectRatio="none">` +
+      `<defs>` +
+      `<linearGradient id="x" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f00"/><stop offset=".2" stop-color="#800000"/><stop offset=".8" stop-color="#800000"/><stop offset="1" stop-color="#000"/></linearGradient>` +
+      `<linearGradient id="y" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0f0"/><stop offset=".2" stop-color="#008000"/><stop offset=".8" stop-color="#008000"/><stop offset="1" stop-color="#000"/></linearGradient>` +
+      `</defs>` +
+      `<rect width="100" height="100" fill="url(#x)"/>` +
+      `<rect width="100" height="100" fill="url(#y)" style="mix-blend-mode:screen"/>` +
+      `</svg>`,
+  );
+---
+
+<section class="glass-scene" id="glass" data-glass-scene aria-label="Glass surfaces">
+  <div class="glass-shell">
+    <div class="glass-top">
+      <div>
+        <div class="scene-kicker t-mono">GLASS</div>
+        <h2 class="scene-h2 t-display">Glass that sees your wallpaper.</h2>
+      </div>
+      <p class="scene-lead">
+        The search bar, menus, folders, dock and clock card are real glass. They blur and catch the light from your own wallpaper. Drag them around.
+      </p>
+    </div>
+
+    <div class="gl-stage" data-gl-stage data-wall="sunset" data-tint="frost">
+      <div class="gl-wall" aria-hidden="true">
+        <span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="b b4"></span>
+        <span class="gl-word t-display">orion</span>
+        <span class="gl-photo" data-gl-photo></span>
+      </div>
+
+      <svg class="gl-defs" width="0" height="0" aria-hidden="true">
+        <filter id="gl-refract" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feImage href={lensMap} x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map" />
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="0.18" xChannelSelector="R" yChannelSelector="G" data-gl-disp />
+        </filter>
+      </svg>
+
+      <div class="g gl-clock" data-g style="--x:6%;--y:9%;--mx:30%;--my:20%">
+        <span class="gl-time t-display">10:08</span>
+        <span class="gl-date">Thursday, 4 December</span>
+      </div>
+
+      <div class="g gl-weather" data-g style="--x:62%;--y:12%">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2"></circle>
+          <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"></path>
+        </svg>
+        <span>24°</span><span class="gl-dim">Clear</span>
+      </div>
+
+      <div class="g gl-folder" data-g style="--x:70%;--y:38%">
+        <div class="gl-folder-grid">
+          {
+            folder.map((id) => (
+              <span class="gl-mini">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href={`#brand-${id}`} /></svg>
+              </span>
+            ))
+          }
+        </div>
+        <span class="gl-folder-name">Social</span>
+      </div>
+
+      <div class="g gl-menu" data-g style="--x:40%;--y:30%">
+        <span><i class="dot"></i>Widgets</span>
+        <span><i class="dot"></i>Wallpaper &amp; clock</span>
+        <span><i class="dot"></i>Home settings</span>
+      </div>
+
+      <div class="g gl-search" data-g style="--x:8%;--y:62%">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <span class="gl-dim">Search apps, contacts, calculate…</span>
+        <svg class="gl-mic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+        </svg>
+      </div>
+
+      <div class="g gl-dock" data-g style="--x:56%;--y:76%">
+        {
+          dock.map((id) => (
+            <span class="gl-dock-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href={`#brand-${id}`} /></svg>
+            </span>
+          ))
+        }
+      </div>
+
+      <span class="gl-hint t-mono" data-gl-hint aria-hidden="true">DRAG THE GLASS</span>
+    </div>
+
+    <div class="gl-controls">
+      <label class="gl-ctl">
+        <span class="gl-ctl-label t-mono">FROST <output data-gl-frost-out>22</output></span>
+        <input type="range" min="0" max="44" value="22" data-gl-frost aria-label="Glass blur" />
+      </label>
+
+      <div class="gl-ctl">
+        <span class="gl-ctl-label t-mono">SURFACE</span>
+        <div class="gl-seg" role="radiogroup" aria-label="Glass surface">
+          {
+            tints.map((t) => (
+              <button type="button" class="gl-seg-btn" role="radio" aria-checked={t.id === 'frost' ? 'true' : 'false'} data-gl-tint={t.id}>
+                {t.name}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="gl-ctl">
+        <span class="gl-ctl-label t-mono">WALLPAPER</span>
+        <div class="gl-walls" role="radiogroup" aria-label="Wallpaper">
+          {
+            walls.map((w) => (
+              <button type="button" class:list={['gl-wall-btn', `w-${w.id}`]} role="radio" aria-checked={w.id === 'sunset' ? 'true' : 'false'} aria-label={w.name} title={w.name} data-gl-wall={w.id}></button>
+            ))
+          }
+        </div>
+      </div>
+
+      <label class="gl-ctl gl-refract-ctl" data-gl-refract-ctl hidden>
+        <span class="gl-ctl-label t-mono">BEND <output data-gl-bend-out>18</output></span>
+        <input type="range" min="0" max="40" value="18" data-gl-bend aria-label="Edge refraction" />
+      </label>
+
+      <label class="gl-upload t-mono">
+        <input type="file" accept="image/*" data-gl-upload hidden />
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"></path></svg>
+        Try your wallpaper
+      </label>
+
+      <button type="button" class="gl-reset t-mono" data-gl-reset>Reset layout</button>
+    </div>
+  </div>
+</section>
+
+<style>
+  .glass-scene {
+    position: relative;
+    padding: var(--section-py) 0;
+    overflow: hidden;
+  }
+
+  .glass-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+  }
+
+  .glass-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--gutter);
+    align-items: end;
+    margin-bottom: 32px;
+  }
+
+  .scene-kicker {
+    color: var(--text-mute);
+    margin-bottom: 14px;
+  }
+
+  .scene-h2 {
+    margin: 0;
+    font-size: var(--t-h2);
+    color: var(--text);
+  }
+
+  .scene-lead {
+    margin: 0;
+    max-width: 44ch;
+    color: var(--text-dim);
+  }
+
+  /* ── Stage & wallpaper ───────────────────────────── */
+  .gl-stage {
+    --frost: 22px;
+    --c1: #ff5f6d;
+    --c2: #ffc371;
+    --c3: #7b2ff7;
+    --c4: #f107a3;
+    --base: #2a0f3d;
+    position: relative;
+    height: clamp(460px, 52vw, 620px);
+    border-radius: 36px;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--base);
+    border: 1px solid var(--hairline);
+    touch-action: pan-y;
+    user-select: none;
+    transition: background-color 700ms;
+  }
+
+  .gl-stage[data-wall='aurora'] {
+    --c1: #00d2a8;
+    --c2: #3a7bd5;
+    --c3: #7f5af0;
+    --c4: #2cb67d;
+    --base: #071a24;
+  }
+
+  .gl-stage[data-wall='citrus'] {
+    --c1: #f9d423;
+    --c2: #ff4e50;
+    --c3: #a8e063;
+    --c4: #fc913a;
+    --base: #3b1d0b;
+  }
+
+  .gl-stage[data-wall='noir'] {
+    --c1: #5b5b66;
+    --c2: #d8d4cc;
+    --c3: #1d1d22;
+    --c4: #8d8a84;
+    --base: #0d0d10;
+  }
+
+  .gl-wall {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .b {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(40px);
+    opacity: 0.95;
+    transition: background-color 800ms;
+    will-change: transform;
+  }
+
+  .b1 {
+    width: 52%;
+    aspect-ratio: 1;
+    left: -8%;
+    top: -18%;
+    background: var(--c1);
+    animation: drift1 18s ease-in-out infinite alternate;
+  }
+
+  .b2 {
+    width: 44%;
+    aspect-ratio: 1;
+    right: -6%;
+    top: -10%;
+    background: var(--c3);
+    animation: drift2 22s ease-in-out infinite alternate;
+  }
+
+  .b3 {
+    width: 48%;
+    aspect-ratio: 1;
+    left: 28%;
+    bottom: -40%;
+    background: var(--c2);
+    animation: drift3 20s ease-in-out infinite alternate;
+  }
+
+  .b4 {
+    width: 30%;
+    aspect-ratio: 1;
+    left: 12%;
+    bottom: -12%;
+    background: var(--c4);
+    animation: drift2 16s ease-in-out infinite alternate-reverse;
+  }
+
+  @keyframes drift1 {
+    to {
+      transform: translate(18%, 22%) scale(1.1);
+    }
+  }
+
+  @keyframes drift2 {
+    to {
+      transform: translate(-22%, 30%) scale(0.92);
+    }
+  }
+
+  @keyframes drift3 {
+    to {
+      transform: translate(-16%, -26%) scale(1.15);
+    }
+  }
+
+  .gl-photo {
+    position: absolute;
+    inset: 0;
+    background: var(--photo, none) center / cover no-repeat;
+    opacity: 0;
+    transition: opacity 600ms;
+  }
+
+  .gl-stage.has-photo .gl-photo {
+    opacity: 1;
+  }
+
+  .gl-stage.has-photo .gl-word {
+    opacity: 0;
+  }
+
+  .gl-defs {
+    position: absolute;
+  }
+
+  .gl-word {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -54%);
+    font-size: clamp(120px, 22vw, 300px);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: rgba(255, 255, 255, 0.9);
+    mix-blend-mode: overlay;
+    white-space: nowrap;
+  }
+
+  /* ── Glass ───────────────────────────────────────── */
+  .g {
+    --a1: 0.22;
+    --a2: 0.06;
+    --tint: 255, 255, 255;
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    z-index: 2;
+    color: #fff;
+    border-radius: 24px;
+    background:
+      radial-gradient(220px circle at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, 0.28), transparent 65%),
+      linear-gradient(140deg, rgba(var(--tint), var(--a1)), rgba(var(--tint), var(--a2)));
+    backdrop-filter: blur(var(--frost)) saturate(1.8) brightness(1.04);
+    -webkit-backdrop-filter: blur(var(--frost)) saturate(1.8) brightness(1.04);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.65),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.12),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+      0 24px 48px -22px rgba(0, 0, 0, 0.55);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    cursor: grab;
+    touch-action: none;
+    transition:
+      transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 240ms,
+      background-color 300ms;
+    translate: var(--dx, 0px) var(--dy, 0px);
+  }
+
+  /* bright rim that thins toward the bottom, like a lit edge */
+  .g::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.05) 40%, rgba(255, 255, 255, 0.04) 70%, rgba(255, 255, 255, 0.35));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .g.is-drag {
+    cursor: grabbing;
+    transform: scale(1.04);
+    z-index: 6;
+    transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.7),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+      0 40px 70px -24px rgba(0, 0, 0, 0.6);
+  }
+
+  .g.is-home {
+    transition:
+      translate 620ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      transform 420ms;
+  }
+
+  /* Chromium can bend the backdrop through an SVG filter: the rim refracts. */
+  .gl-stage.can-bend .g {
+    backdrop-filter: url(#gl-refract) blur(var(--frost)) saturate(1.8) brightness(1.04);
+  }
+
+  .gl-stage[data-tint='clear'] .g {
+    --a1: 0.1;
+    --a2: 0.02;
+  }
+
+  .gl-stage[data-tint='tint'] .g {
+    --a1: 0.42;
+    --a2: 0.2;
+    --tint: 20, 16, 28;
+  }
+
+  .gl-dim {
+    opacity: 0.72;
+  }
+
+  /* pieces */
+  .gl-clock {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 26px 20px;
+    border-radius: 30px;
+  }
+
+  .gl-time {
+    font-size: clamp(54px, 7vw, 92px);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+  }
+
+  .gl-date {
+    font-size: 14px;
+    opacity: 0.85;
+    padding-left: 4px;
+  }
+
+  .gl-weather {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .gl-weather .gl-dim {
+    font-weight: 400;
+  }
+
+  .gl-folder {
+    width: 132px;
+    padding: 14px;
+    border-radius: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .gl-folder-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 44px);
+    gap: 10px;
+  }
+
+  .gl-mini,
+  .gl-dock-icon {
+    display: block;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.4);
+  }
+
+  .gl-mini {
+    width: 44px;
+    height: 44px;
+  }
+
+  .gl-mini svg,
+  .gl-dock-icon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .gl-folder-name {
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .gl-menu {
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    border-radius: 22px;
+    min-width: 196px;
+  }
+
+  .gl-menu span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    font-size: 14px;
+  }
+
+  .gl-menu span:first-child {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .gl-menu .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.7;
+  }
+
+  .gl-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(420px, 44%);
+    height: 54px;
+    padding: 0 20px;
+    border-radius: 999px;
+    font-size: 15px;
+  }
+
+  .gl-search .gl-dim {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .gl-mic {
+    flex: none;
+    opacity: 0.8;
+  }
+
+  .gl-dock {
+    display: flex;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 30px;
+  }
+
+  .gl-dock-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+  }
+
+  .gl-hint {
+    position: absolute;
+    right: 22px;
+    bottom: 18px;
+    z-index: 1;
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.7);
+    transition: opacity 400ms;
+  }
+
+  .gl-stage.is-touched .gl-hint {
+    opacity: 0;
+  }
+
+  /* ── Controls ────────────────────────────────────── */
+  .gl-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 18px 28px;
+    margin-top: 20px;
+    padding: 16px 20px;
+    border-radius: var(--r-m);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+  }
+
+  .gl-ctl {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .gl-ctl-label {
+    font-size: 10.5px;
+    color: var(--text-mute);
+  }
+
+  .gl-ctl-label output {
+    color: var(--text);
+    margin-left: 6px;
+  }
+
+  .gl-ctl input[type='range'] {
+    width: 200px;
+    accent-color: var(--accent);
+  }
+
+  .gl-seg {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+  }
+
+  .gl-seg-btn {
+    min-height: 32px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    font-size: 13px;
+    color: var(--text-dim);
+    transition: background-color var(--fx-fast), color var(--fx-fast);
+  }
+
+  .gl-seg-btn[aria-checked='true'] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .gl-walls {
+    display: flex;
+    gap: 8px;
+  }
+
+  .gl-wall-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    outline: 1px solid var(--hairline);
+    transition: transform var(--fx-fast), border-color var(--fx-fast);
+  }
+
+  .gl-wall-btn[aria-checked='true'] {
+    border-color: var(--bg);
+    outline: 2px solid var(--accent);
+    transform: scale(1.08);
+  }
+
+  .w-sunset {
+    background: conic-gradient(from 200deg, #ff5f6d, #ffc371, #f107a3, #7b2ff7, #ff5f6d);
+  }
+
+  .w-aurora {
+    background: conic-gradient(from 200deg, #00d2a8, #3a7bd5, #7f5af0, #2cb67d, #00d2a8);
+  }
+
+  .w-citrus {
+    background: conic-gradient(from 200deg, #f9d423, #ff4e50, #fc913a, #a8e063, #f9d423);
+  }
+
+  .w-zen {
+    background: url('/wallpapers/zen-bg.webp') center 40% / cover;
+  }
+
+  .gl-wall-btn.w-photo {
+    background: var(--photo) center / cover;
+  }
+
+  .gl-upload {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    border: 1px dashed color-mix(in srgb, var(--accent) 60%, var(--hairline));
+    font-size: 11px;
+    color: var(--text);
+    cursor: pointer;
+    transition: background-color var(--fx-fast), border-color var(--fx-fast);
+  }
+
+  .gl-upload:hover {
+    border-style: solid;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+
+  .w-noir {
+    background: conic-gradient(from 200deg, #5b5b66, #d8d4cc, #1d1d22, #8d8a84, #5b5b66);
+  }
+
+  .gl-reset {
+    margin-left: auto;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    font-size: 11px;
+    color: var(--text-dim);
+    transition: border-color var(--fx-fast), color var(--fx-fast);
+  }
+
+  .gl-reset:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  @media (max-width: 959px) {
+    .glass-top {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+  }
+
+  /* Phone-shaped stage on small screens, pieces restacked */
+  @media (max-width: 700px) {
+    .gl-stage {
+      height: 600px;
+      border-radius: 30px;
+    }
+
+    .gl-clock {
+      --x: 6% !important;
+      --y: 5% !important;
+    }
+
+    .gl-weather {
+      --x: 8% !important;
+      --y: 29% !important;
+    }
+
+    .gl-folder {
+      --x: 59% !important;
+      --y: 29% !important;
+      width: 118px;
+      padding: 12px;
+    }
+
+    .gl-folder-grid {
+      grid-template-columns: repeat(2, 38px);
+      gap: 8px;
+    }
+
+    .gl-mini {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+    }
+
+    .gl-menu {
+      --x: 6% !important;
+      --y: 41% !important;
+      min-width: 0;
+      width: 52%;
+    }
+
+    .gl-menu span {
+      font-size: 13px;
+      padding: 9px 10px;
+    }
+
+    .gl-search {
+      --x: 5% !important;
+      --y: 69% !important;
+      width: 90%;
+      height: 50px;
+      font-size: 14px;
+    }
+
+    .gl-dock {
+      --x: 50% !important;
+      --y: 82% !important;
+      margin-left: -128px;
+      gap: 10px;
+      padding: 10px 12px;
+    }
+
+    .gl-dock-icon {
+      width: 48px;
+      height: 48px;
+    }
+
+    .gl-hint {
+      display: none;
+    }
+
+    .gl-ctl input[type='range'] {
+      width: 100%;
+    }
+
+    .gl-controls > .gl-ctl:first-child {
+      flex-basis: 100%;
+    }
+
+    .gl-reset {
+      margin-left: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .b {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  const stage = document.querySelector<HTMLElement>('[data-gl-stage]');
+
+  if (stage) {
+    const pieces = Array.from(stage.querySelectorAll<HTMLElement>('[data-g]'));
+    const frost = document.querySelector<HTMLInputElement>('[data-gl-frost]');
+    const frostOut = document.querySelector<HTMLOutputElement>('[data-gl-frost-out]');
+    const tintBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gl-tint]'));
+    const wallBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gl-wall]'));
+    const reset = document.querySelector<HTMLButtonElement>('[data-gl-reset]');
+    const photo = stage.querySelector<HTMLElement>('[data-gl-photo]')!;
+    const upload = document.querySelector<HTMLInputElement>('[data-gl-upload]');
+    const bend = document.querySelector<HTMLInputElement>('[data-gl-bend]');
+    const bendOut = document.querySelector<HTMLOutputElement>('[data-gl-bend-out]');
+    const disp = stage.querySelector<SVGElement>('[data-gl-disp]');
+
+    // Refraction needs SVG filters in backdrop-filter, which only Chromium draws.
+    const chromium = !!(navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands?.some((b) => /Chromium/.test(b.brand));
+    if (chromium && CSS.supports('backdrop-filter', 'url(#a) blur(2px)')) {
+      stage.classList.add('can-bend');
+      document.querySelector<HTMLElement>('[data-gl-refract-ctl]')?.removeAttribute('hidden');
+      bend?.addEventListener('input', () => {
+        disp?.setAttribute('scale', String(Number(bend.value) / 100));
+        if (bendOut) bendOut.value = bend.value;
+      });
+    }
+
+    const setPhoto = (url: string | null) => {
+      stage.classList.toggle('has-photo', !!url);
+      if (url) stage.style.setProperty('--photo', `url("${url}")`);
+    };
+
+    upload?.addEventListener('change', () => {
+      const f = upload.files?.[0];
+      if (!f) return;
+      // Stays on this device: read as a local object URL, never uploaded.
+      const url = URL.createObjectURL(f);
+      setPhoto(url);
+      let mine = document.querySelector<HTMLButtonElement>('[data-gl-wall="photo"]');
+      if (!mine) {
+        mine = document.createElement('button');
+        mine.type = 'button';
+        mine.className = 'gl-wall-btn w-photo';
+        mine.setAttribute('role', 'radio');
+        mine.dataset.glWall = 'photo';
+        mine.setAttribute('aria-label', 'Your wallpaper');
+        mine.title = 'Your wallpaper';
+        mine.addEventListener('click', () => pickWall(mine!));
+        document.querySelector('.gl-walls')?.append(mine);
+        wallBtns.push(mine);
+      }
+      mine.style.setProperty('--photo', `url("${url}")`);
+      mine.dataset.url = url;
+      pickWall(mine);
+      upload.value = '';
+    });
+
+    // Light follows the pointer across every pane.
+    let raf = 0;
+    stage.addEventListener('pointermove', (e) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        for (const p of pieces) {
+          const r = p.getBoundingClientRect();
+          p.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          p.style.setProperty('--my', `${e.clientY - r.top}px`);
+        }
+      });
+    });
+
+    // Drag any pane; it stays inside the stage.
+    let z = 3;
+    for (const p of pieces) {
+      let sx = 0, sy = 0, ox = 0, oy = 0, box: DOMRect, base: DOMRect;
+      p.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        p.setPointerCapture(e.pointerId);
+        p.classList.remove('is-home');
+        p.classList.add('is-drag');
+        p.style.zIndex = String(++z);
+        stage.classList.add('is-touched');
+        sx = e.clientX;
+        sy = e.clientY;
+        ox = parseFloat(p.style.getPropertyValue('--dx')) || 0;
+        oy = parseFloat(p.style.getPropertyValue('--dy')) || 0;
+        box = stage.getBoundingClientRect();
+        base = p.getBoundingClientRect();
+      });
+      p.addEventListener('pointermove', (e) => {
+        if (!p.classList.contains('is-drag')) return;
+        let dx = e.clientX - sx;
+        let dy = e.clientY - sy;
+        dx = Math.max(box.left - base.left, Math.min(box.right - base.right, dx));
+        dy = Math.max(box.top - base.top, Math.min(box.bottom - base.bottom, dy));
+        p.style.setProperty('--dx', `${ox + dx}px`);
+        p.style.setProperty('--dy', `${oy + dy}px`);
+      });
+      const end = () => p.classList.remove('is-drag');
+      p.addEventListener('pointerup', end);
+      p.addEventListener('pointercancel', end);
+    }
+
+    frost?.addEventListener('input', () => {
+      stage.style.setProperty('--frost', `${frost.value}px`);
+      if (frostOut) frostOut.value = frost.value;
+    });
+
+    const radio = (btns: HTMLButtonElement[], on: HTMLButtonElement) =>
+      btns.forEach((b) => b.setAttribute('aria-checked', String(b === on)));
+
+    tintBtns.forEach((b) =>
+      b.addEventListener('click', () => {
+        stage.dataset.tint = b.dataset.glTint;
+        radio(tintBtns, b);
+      }),
+    );
+
+    function pickWall(b: HTMLButtonElement) {
+      const id = b.dataset.glWall!;
+      radio(wallBtns, b);
+      if (id === 'photo') setPhoto(b.dataset.url || null);
+      else if (id === 'zen') setPhoto('/wallpapers/zen-bg.webp');
+      else {
+        setPhoto(null);
+        stage.dataset.wall = id;
+      }
+    }
+    wallBtns.forEach((b) => b.addEventListener('click', () => pickWall(b)));
+
+    reset?.addEventListener('click', () => {
+      pieces.forEach((p) => {
+        p.classList.add('is-home');
+        p.style.setProperty('--dx', '0px');
+        p.style.setProperty('--dy', '0px');
+        p.style.zIndex = '';
+      });
+    });
+  }
+</script>

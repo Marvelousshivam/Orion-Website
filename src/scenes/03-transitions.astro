@@ -34,7 +34,7 @@ const STEPS = steps.length;
       <div class="tr-phone-wrap">
         <div class="tr-phone-slot" data-phone-slot="transitions">
           <div class="hw-fallback">
-            <PhoneFrame width="clamp(224px, min(20vw, 29.5vh), 268px)">
+            <PhoneFrame width="100%">
               <div class="tr-screen" data-tr-screen>
                 <canvas
                   class="tr-canvas"
@@ -97,7 +97,7 @@ const STEPS = steps.length;
 <style>
   .transitions-scene {
     position: relative;
-    height: 470vh;
+    height: 300vh;
     background: transparent;
     z-index: 10;
   }
@@ -190,14 +190,22 @@ const STEPS = steps.length;
     position: relative;
     z-index: 6;
     flex: 1;
-    min-height: 0;
+    min-height: 160px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
+  /* The phone takes whatever height is left between the heading and the dock, so it never
+     runs into the chips on short laptop screens or landscape phones */
   .tr-phone-slot {
-    width: clamp(224px, min(20vw, 29.5vh), 268px);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    height: 100%;
+    max-height: 580px;
+    max-width: 100%;
     aspect-ratio: 9 / 19.5;
     display: flex;
     align-items: center;
@@ -241,7 +249,7 @@ const STEPS = steps.length;
   .tr-chip {
     min-height: 44px;
     padding: 8px 14px;
-    border-radius: var(--r-pill);
+    border-radius: 22px;
     border: 1px solid var(--hairline);
     background: var(--glass-bg);
     backdrop-filter: blur(18px);
@@ -336,7 +344,7 @@ const STEPS = steps.length;
 
   @media (max-width: 959px) {
     .transitions-scene {
-      height: 440vh;
+      height: 280vh;
     }
 
     .transitions-stage {
@@ -365,6 +373,61 @@ const STEPS = steps.length;
 
     .tr-chip {
       flex: 0 0 auto;
+    }
+  }
+
+  /* Landscape phones and very short windows: there is no room to stack heading, phone and dock,
+     so they sit side by side: heading left, phone centre, chips right */
+  @media (max-height: 560px) and (orientation: landscape) {
+    .transitions-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      align-items: center;
+      gap: 20px;
+      padding: 90px var(--gutter) 14px;
+    }
+
+    .tr-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .scene-h2 {
+      font-size: clamp(24px, 3.4vw, 36px);
+    }
+
+    .scene-desc {
+      font-size: 14px;
+    }
+
+    .tr-phone-wrap {
+      height: 100%;
+      width: calc((100dvh - 104px) * 0.4615);
+      min-height: 0;
+    }
+
+    .tr-dock-wrap {
+      align-items: stretch;
+      justify-self: end;
+    }
+
+    .transition-dock {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      overflow: visible;
+      width: auto;
+    }
+
+    .tr-chip {
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 19px;
+    }
+
+    .progress-track {
+      width: 100%;
     }
   }
 

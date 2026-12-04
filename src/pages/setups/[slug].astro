@@ -104,10 +104,25 @@ const galleryItems = [
               ))}
             </div>
 
-            <div class="detail-actions">
-              <a href={setup.downloadUrl} download={setup.fileName} class="btn-primary detail-dl">
-                Download .orion ({formatBytes(setup.fileSizeBytes)})
+            <!-- Two ways in: just the look, or the whole setup -->
+            <div class="get-choices">
+              {setup.lookDownloadUrl && (
+                <a href={setup.lookDownloadUrl} download={setup.lookFileName} class="get-choice is-look">
+                  <span class="gc-kicker t-mono">.ODOCK · {formatBytes(setup.lookFileSizeBytes || 0)}</span>
+                  <span class="gc-title">Get this look</span>
+                  <span class="gc-sub">Wallpaper, clock, colours, icons and drawer style. Your apps, layout and widgets stay as they are.</span>
+                  <span class="gc-go" aria-hidden="true">↓</span>
+                </a>
+              )}
+              <a href={setup.downloadUrl} download={setup.fileName} class="get-choice is-full">
+                <span class="gc-kicker t-mono">.ORION · {formatBytes(setup.fileSizeBytes)}</span>
+                <span class="gc-title">Full setup</span>
+                <span class="gc-sub">Everything, including the home layout, drawer tabs and widgets. Replaces your current setup.</span>
+                <span class="gc-go" aria-hidden="true">↓</span>
               </a>
+            </div>
+
+            <div class="detail-actions">
               <button
                 type="button"
                 class="btn-quiet t-mono"
@@ -199,9 +214,9 @@ const galleryItems = [
             <div class="import-card">
               <h3 class="panel-heading t-mono">HOW TO APPLY IN ORION LAUNCHER</h3>
               <ol class="import-list">
-                <li>Download <strong>{setup.fileName}</strong> onto your Android device.</li>
-                <li>Open <strong>Orion Settings → Backup &amp; Restore</strong>.</li>
-                <li>Tap <strong>Import .orion Backup</strong> and pick the downloaded file to restore grid, depth clock, tabs, and wallpaper cleanly.</li>
+                <li>Download <strong>{setup.lookFileName || setup.fileName}</strong> (just the look) or <strong>{setup.fileName}</strong> (the whole setup) on your phone.</li>
+                <li>Tap the file in your downloads and choose <strong>Orion</strong>, or open <strong>Orion Settings → Backup &amp; Restore → Import</strong> and pick it.</li>
+                <li>A <strong>.odock</strong> changes only how home looks. A <strong>.orion</strong> replaces your grid, tabs, widgets and wallpaper too.</li>
               </ol>
             </div>
           </div>
@@ -593,6 +608,91 @@ const galleryItems = [
   @media (max-width: 600px) {
     .specs-dl {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ---------- Get this look / Full setup ---------- */
+  .get-choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .get-choice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 48px 16px 18px;
+    border-radius: 20px;
+    text-decoration: none;
+    color: var(--text);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+    transition: transform 260ms var(--ease-out, ease), box-shadow 260ms ease, background 260ms ease;
+  }
+
+  .get-choice.is-look {
+    background:
+      radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%),
+      var(--surface-1);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--hairline));
+  }
+
+  .get-choice:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, var(--hairline)), 0 18px 36px -22px rgba(0, 0, 0, 0.6);
+  }
+
+  .get-choice:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .gc-kicker {
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    color: var(--text-mute);
+  }
+
+  .is-look .gc-kicker {
+    color: var(--accent);
+  }
+
+  .gc-title {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .gc-sub {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-dim);
+  }
+
+  .gc-go {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    font-size: 14px;
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+  }
+
+  .is-look .gc-go {
+    background: var(--accent);
+    color: var(--on-accent, #0b0b0c);
+  }
+
+  @media (max-width: 520px) {
+    .get-choices {
+      grid-template-columns: 1fr;
     }
   }
 </style>

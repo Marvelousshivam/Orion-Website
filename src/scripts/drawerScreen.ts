@@ -15,20 +15,13 @@ export type PageStyle =
   | 'slide' | 'cube' | 'revolver' | 'carousel' | 'flip' | 'fold' | 'accordion'
   | 'stack' | 'fan' | 'throw' | 'zoom' | 'roll' | 'blur';
 
+// The site shows the five most striking of the app's 13; the painter can draw them all.
 export const DRAWER_TRANSITIONS: { id: PageStyle; name: string; mega: string; desc: string }[] = [
-  { id: 'slide', name: 'Slide', mega: 'SLIDE', desc: 'A clean push, with a breath of depth.' },
   { id: 'cube', name: 'Cube', mega: 'CUBE', desc: 'Pages turn on the edge of a 3D cube.' },
   { id: 'revolver', name: 'Revolver', mega: 'REVOLVER', desc: 'The page spins on its centre and sinks back.' },
-  { id: 'carousel', name: 'Carousel', mega: 'CAROUSEL', desc: 'Pages swing past like a ride.' },
   { id: 'flip', name: 'Flip', mega: 'FLIP', desc: 'A full 180° card turn.' },
   { id: 'fold', name: 'Fold', mega: 'FOLD', desc: 'Pages fold in from the edge like paper.' },
-  { id: 'accordion', name: 'Accordion', mega: 'ACCORDION', desc: 'One page squeezes shut as the next opens.' },
-  { id: 'stack', name: 'Card Stack', mega: 'STACK', desc: 'The next page deals over a receding card.' },
-  { id: 'fan', name: 'Fan', mega: 'FAN', desc: 'Pages swing from the bottom, like cards in a hand.' },
   { id: 'throw', name: 'Throw', mega: 'THROW', desc: 'The page is tossed away, spinning.' },
-  { id: 'zoom', name: 'Zoom Fade', mega: 'ZOOM', desc: 'Pages shrink away and fade.' },
-  { id: 'roll', name: 'Roll', mega: 'ROLL', desc: 'Pages tip over on their horizontal axis.' },
-  { id: 'blur', name: 'Blur Dissolve', mega: 'DISSOLVE', desc: 'A soft dissolve from page to page.' },
 ];
 
 /** Step 0 is the swipe up; each transition is one step after it. */
