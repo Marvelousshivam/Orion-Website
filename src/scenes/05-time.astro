@@ -4,57 +4,23 @@ import ClockStudio from '../components/ClockStudio.astro';
  * Live versions of Orion's real clock faces (ClockStylesGraphic / ClockStylesCute / ClockStylesPop
  * in the app), ticking to the visitor's own time, with the app's digit morph on every change.
  */
-const STATION_TICKS = Array.from({ length: 60 }, (_, i) => {
-  const major = i % 5 === 0;
-  return { a: i * 6, major };
-});
-
-// 14-spike comic burst inside a 300×190 box (same construction as ComicClock)
-const burst = (() => {
-  const cx = 150;
-  const cy = 95;
-  const rx = 142;
-  const ry = 86;
-  const spikes = 14;
-  let d = '';
-  for (let i = 0; i < spikes * 2; i++) {
-    const a = (Math.PI * i) / spikes - Math.PI / 2;
-    const k = i % 2 === 0 ? 1 : 0.78;
-    d += `${i === 0 ? 'M' : 'L'}${(cx + Math.cos(a) * rx * k).toFixed(1)} ${(cy + Math.sin(a) * ry * k).toFixed(1)}`;
-  }
-  return d + 'Z';
-})();
-
-const halftone = (() => {
-  const dots: { x: number; y: number; o: number }[] = [];
-  const step = 11;
-  let row = 0;
-  for (let y = 95 - 86; y < 95 + 86; y += step * 0.86, row++) {
-    for (let x = 150 - 142 + (row % 2 ? step / 2 : 0); x < 150 + 142; x += step) {
-      const dx = (x - 150) / 142;
-      const dy = (y - 95) / 86;
-      const d = dx * dx + dy * dy;
-      if (d < 0.55) dots.push({ x, y, o: 0.22 * (1 - d) });
-    }
-  }
-  return dots;
-})();
-
 // Bento order (the grid flows densely): tall = 1×2, wide = 2×1, else 1×1
+// Only the app's sleekest faces; the rest stay in the app
 const faces = [
-  { id: 'station', name: 'Station', group: 'Dials', size: 'tall' },
-  { id: 'kitty', name: 'Kitty', group: 'Cute', size: '' },
-  { id: 'comic', name: 'Comic', group: 'Fun', size: '' },
-  { id: 'sentence', name: 'Sentence', group: 'Words', size: 'wide' },
-  { id: 'bauhaus', name: 'Bauhaus', group: 'Dials', size: '' },
-  { id: 'sunmoon', name: 'Sun & Moon', group: 'Dials', size: 'wide' },
-  { id: 'playbill', name: 'Playbill', group: 'Elegant', size: '' },
+  { id: 'rings', name: 'Minimal rings', group: 'H · M · S', size: 'tall' },
+  { id: 'editorial', name: 'Editorial', group: 'Words', size: '' },
+  { id: 'flip', name: 'Flip', group: '', size: 'wide' },
+  { id: 'neon', name: 'Neon', group: 'Glow', size: '' },
+  { id: 'hand', name: 'Handwritten', group: 'Words', size: '' },
   { id: 'masthead', name: 'Masthead', group: 'Elegant', size: '' },
+  { id: 'sunmoon', name: 'Sun & Moon', group: 'Sky', size: 'wide' },
+  { id: 'sentence', name: 'Sentence', group: 'Words', size: '' },
 ];
 
-// Real renders of more faces from the app, for the "and more" marquee
-const moreFaces = Array.from({ length: 26 }, (_, i) => `/faces/face-${String(i).padStart(2, '0')}.webp`);
-const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
+// Real renders of more faces from the app, for the "and more" marquee (generic dials left out)
+const MORE = [0, 2, 3, 5, 6, 7, 8, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25];
+const moreFaces = MORE.map((i) => `/faces/face-${String(i).padStart(2, '0')}.webp`);
+const faceRows = [moreFaces.slice(0, 9), moreFaces.slice(9)];
 ---
 
 <section class="time-scene" id="time" data-time-scene aria-label="Live Orion clock faces">
@@ -78,74 +44,60 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
             <div class="face-wall" aria-hidden="true" />
             <div class="face-stage" data-face-stage>
               <div class="face-fit" data-face-fit>
-              {f.id === 'station' && (
-                <svg viewBox="0 0 200 200" class="face-svg station" role="img" aria-label="Station analog clock">
-                  <circle cx="100" cy="104" r="88" fill="rgba(0,0,0,.28)" />
-                  <circle cx="100" cy="100" r="88" fill="#F4F2EC" />
-                  <circle cx="100" cy="100" r="85.4" fill="none" stroke="rgba(17,17,17,.15)" stroke-width="2.6" />
-                  {STATION_TICKS.map((t) => (
-                    <line
-                      x1="100"
-                      y1={100 - 88 * 0.9}
-                      x2="100"
-                      y2={100 - 88 * (t.major ? 0.7 : 0.83)}
-                      stroke="#111"
-                      stroke-width={t.major ? 4.8 : 1.6}
-                      transform={`rotate(${t.a} 100 100)`}
-                    />
-                  ))}
-                  <g class="hand" data-hand="hour">
-                    <line x1="100" y1={100 + 88 * 0.14} x2="100" y2={100 - 88 * 0.52} stroke="#111" stroke-width="7.5" />
-                  </g>
-                  <g class="hand" data-hand="minute">
-                    <line x1="100" y1={100 + 88 * 0.18} x2="100" y2={100 - 88 * 0.84} stroke="#111" stroke-width="5.7" />
-                  </g>
-                  <g class="hand hand-sec" data-hand="second">
-                    <line x1="100" y1={100 + 88 * 0.26} x2="100" y2={100 - 88 * 0.56} stroke="#E23B2E" stroke-width="2" />
-                    <circle cx="100" cy={100 - 88 * 0.6} r="7.5" fill="#E23B2E" />
-                  </g>
-                  <circle cx="100" cy="100" r="3.1" fill="#E23B2E" />
-                </svg>
-              )}
-
-              {f.id === 'kitty' && (
-                <div class="kitty">
-                  <div class="kitty-pill">
-                    <svg class="kitty-ear is-l" viewBox="0 0 42 34" aria-hidden="true">
-                      <path d="M0 32 L14 0 L42 22Z" fill="#FF8FB1" />
-                      <path d="M10 24 L16 9 L32 21Z" fill="#FFC2D4" />
-                    </svg>
-                    <svg class="kitty-ear is-r" viewBox="0 0 42 34" aria-hidden="true">
-                      <path d="M0 32 L14 0 L42 22Z" fill="#FF8FB1" />
-                      <path d="M10 24 L16 9 L32 21Z" fill="#FFC2D4" />
-                    </svg>
-                    <svg class="kitty-wh is-l" viewBox="0 0 26 18" aria-hidden="true">
-                      <g stroke="#FF8FB1" stroke-width="2.2" stroke-linecap="round">
-                        <line x1="25" y1="9" x2="2" y2="2" /><line x1="25" y1="9" x2="2" y2="9" /><line x1="25" y1="9" x2="2" y2="16" />
-                      </g>
-                    </svg>
-                    <svg class="kitty-wh is-r" viewBox="0 0 26 18" aria-hidden="true">
-                      <g stroke="#FF8FB1" stroke-width="2.2" stroke-linecap="round">
-                        <line x1="25" y1="9" x2="2" y2="2" /><line x1="25" y1="9" x2="2" y2="9" /><line x1="25" y1="9" x2="2" y2="16" />
-                      </g>
-                    </svg>
-                    <span class="morph" data-morph="hm">10:08</span>
+              {f.id === 'flip' && (
+                <div class="flip">
+                  <div class="flip-group">
+                    <span class="flip-card" data-flip="h0">1</span>
+                    <span class="flip-card" data-flip="h1">0</span>
                   </div>
-                  <div class="kitty-sub" data-text="kitty-sub">monday · am =^.^=</div>
+                  <span class="flip-colon" aria-hidden="true">:</span>
+                  <div class="flip-group">
+                    <span class="flip-card" data-flip="m0">0</span>
+                    <span class="flip-card" data-flip="m1">8</span>
+                  </div>
+                  <div class="flip-group is-small">
+                    <span class="flip-card" data-flip="s0">0</span>
+                    <span class="flip-card" data-flip="s1">0</span>
+                  </div>
                 </div>
               )}
 
-              {f.id === 'comic' && (
-                <div class="comic">
-                  <svg class="comic-burst" viewBox="0 0 300 190" aria-hidden="true">
-                    <path d={burst} fill="#111" transform="translate(5 5)" />
-                    <path d={burst} fill="#FF6A55" />
-                    {halftone.map((d) => (
-                      <circle cx={d.x.toFixed(1)} cy={d.y.toFixed(1)} r="1.9" fill={`rgba(255,255,255,${d.o.toFixed(2)})`} />
-                    ))}
-                    <path d={burst} fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round" />
+              {f.id === 'hand' && (
+                <div class="hand">
+                  <div class="hand-main morph" data-morph="hand">ten past ten</div>
+                  <div class="hand-day">
+                    <span data-text="hand-day">Monday</span>
+                    <svg class="hand-swoosh" viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true">
+                      <path d="M3 9 C 30 4, 70 3, 117 6" fill="none" stroke="#F5C531" stroke-width="3.4" stroke-linecap="round" />
+                    </svg>
+                  </div>
+                </div>
+              )}
+
+              {f.id === 'rings' && (
+                <div class="rings">
+                  <svg class="rings-svg" viewBox="0 0 200 200" aria-hidden="true">
+                    <g transform="rotate(-90 100 100)" fill="none" stroke-linecap="round">
+                      <circle cx="100" cy="100" r="88" stroke="rgba(242,239,232,.1)" stroke-width="10" />
+                      <circle data-ring="s" cx="100" cy="100" r="88" stroke="#E0334E" stroke-width="10" pathLength="100" stroke-dasharray="0 100" />
+                      <circle cx="100" cy="100" r="70" stroke="rgba(242,239,232,.1)" stroke-width="9" />
+                      <circle data-ring="m" cx="100" cy="100" r="70" stroke="#F2EFE8" stroke-width="9" pathLength="100" stroke-dasharray="0 100" />
+                      <circle cx="100" cy="100" r="54" stroke="rgba(242,239,232,.1)" stroke-width="7" />
+                      <circle data-ring="h" cx="100" cy="100" r="54" stroke="rgba(242,239,232,.45)" stroke-width="7" pathLength="100" stroke-dasharray="0 100" />
+                    </g>
                   </svg>
-                  <span class="comic-digits morph" data-morph="hm">10:08</span>
+                  <div class="rings-core">
+                    <span class="rings-time morph" data-morph="hm">10:08</span>
+                    <span class="rings-sec morph" data-morph="ss">:00</span>
+                  </div>
+                </div>
+              )}
+
+              {f.id === 'neon' && (
+                <div class="neon">
+                  <span class="neon-spark" aria-hidden="true">✳</span>
+                  <span class="neon-time morph" data-morph="hm">10:08</span>
+                  <div class="neon-sub" data-text="neon-sub">am · monday</div>
                 </div>
               )}
 
@@ -177,23 +129,15 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
                 </div>
               )}
 
-              {f.id === 'bauhaus' && (
-                <svg viewBox="0 0 200 200" class="face-svg bauhaus" role="img" aria-label="Bauhaus analog clock">
-                  <circle cx="100" cy="104" r="88" fill="rgba(0,0,0,.2)" />
-                  <circle cx="100" cy="100" r="88" fill="rgba(16,16,18,.62)" />
-                  <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(242,239,232,.35)" stroke-width="1.6" />
-                  <circle cx="100" cy={100 - 67} r="9.7" fill="#E5533D" />
-                  <rect x={100 + 67 - 9.7} y={100 - 9.7} width="19.4" height="19.4" fill="#F4C542" />
-                  <path d={`M100 ${100 + 67 - 10.6} L${100 + 11.1} ${100 + 67 + 9.7} L${100 - 11.1} ${100 + 67 + 9.7}Z`} fill="#3B73D9" />
-                  <rect x={100 - 67 - 11.6} y={100 - 3.1} width="23.2" height="6.2" rx="3.1" fill="#F2EFE8" />
-                  <g class="hand" data-hand="hour">
-                    <line x1="100" y1="100" x2="100" y2={100 - 88 * 0.46} stroke="#F2EFE8" stroke-width="8.8" stroke-linecap="round" />
-                  </g>
-                  <g class="hand" data-hand="minute">
-                    <line x1="100" y1={100 + 8.8} x2="100" y2={100 - 88 * 0.7} stroke="#E5533D" stroke-width="4" stroke-linecap="round" />
-                  </g>
-                  <circle cx="100" cy="100" r="6.6" fill="#F4C542" />
-                </svg>
+              {f.id === 'editorial' && (
+                <div class="editorial">
+                  <div class="ed-day" data-text="ed-day">Monday</div>
+                  <div class="ed-line">
+                    <span class="ed-dash" aria-hidden="true" />
+                    <span class="ed-time morph" data-morph="hm">10:08</span>
+                    <span class="ed-meta" data-text="ed-meta">AM · 1 December</span>
+                  </div>
+                </div>
               )}
 
               {f.id === 'masthead' && (
@@ -218,19 +162,11 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
                 </div>
               )}
 
-              {f.id === 'playbill' && (
-                <div class="playbill">
-                  <div class="bill-star">★&nbsp;&nbsp;NOW SHOWING&nbsp;&nbsp;★</div>
-                  <span class="bill-time morph" data-morph="hm">10:08</span>
-                  <span class="bill-rule" aria-hidden="true" />
-                  <div class="bill-foot" data-text="bill">TODAY · MON 1 DEC · AM</div>
-                </div>
-              )}
               </div>
             </div>
             <div class="clock-tag t-mono">
               <span>{f.name}</span>
-              <span class="clock-sub">{f.group}</span>
+              {f.id === 'flip' ? <span class="clock-sub" data-text="flip-date">MON 1 DEC</span> : <span class="clock-sub">{f.group}</span>}
             </div>
           </article>
         ))
@@ -249,7 +185,7 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
         </div>
         <div class="more-copy">
           <span class="more-num t-display">40+</span>
-          <span class="more-text">faces in the app: dials, neon, comic, editorial, flip, words…</span>
+          <span class="more-text">faces in the app: neon, flip, rings, editorial, words, glass…</span>
         </div>
       </article>
     </div>
@@ -402,20 +338,22 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
     transform: scale(1.04);
   }
 
-  .is-station { --wall: radial-gradient(120% 80% at 30% 0%, #3c4a5c, #0f141b 75%); }
-  .is-kitty { --wall: radial-gradient(120% 100% at 80% 0%, #6a2f56, #1b0f1a 75%); }
-  .is-comic { --wall: radial-gradient(120% 100% at 50% 0%, #24487a, #0c1424 75%); }
   .is-sunmoon { --wall: linear-gradient(180deg, #2c3d66 0%, #b8705a 72%, #e7a36a 100%); }
-  .is-bauhaus { --wall: radial-gradient(120% 90% at 70% 0%, #45423a, #121110 75%); }
+  .is-editorial { --wall: radial-gradient(130% 110% at 0% 100%, #3a1f2a, #0f0a0c 70%); }
   .is-masthead { --wall: radial-gradient(120% 120% at 0% 0%, #463d37, #121010 72%); }
   .is-sentence { --wall: radial-gradient(120% 120% at 100% 100%, #2f5546, #0d1512 72%); }
-  .is-playbill { --wall: radial-gradient(120% 90% at 50% 0%, #5a1717, #120707 75%); }
+  .is-flip { --wall: radial-gradient(120% 100% at 30% 0%, #3a2a22, #0e0c0c 72%); }
+  .is-hand { --wall: radial-gradient(120% 110% at 20% 0%, #2c3138, #0f1114 72%); }
+  .is-rings { --wall: radial-gradient(110% 100% at 50% 50%, #2a1418, #0c0a0b 70%); }
+  .is-neon { --wall: radial-gradient(120% 110% at 50% 30%, #1d2a12, #070906 72%); }
 
   .face-stage {
     flex: 1;
     min-height: 0;
-    display: grid;
-    place-items: center;
+    /* flex centres a face wider than the tile on both sides, so the scale-to-fit stays centred */
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding: 22px 18px 44px;
     color: #f2efe8;
     font-family: 'Bricolage Grotesque', var(--font-display, system-ui), sans-serif;
@@ -424,6 +362,7 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
 
   /* Scaled by script so every face fills its tile without clipping */
   .face-fit {
+    flex: none;
     display: inline-flex;
     flex-direction: column;
     align-items: center;
@@ -584,103 +523,55 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
     }
   }
 
-  /* ---------- Station / Bauhaus dials ---------- */
-  .face-svg {
-    width: 196px;
-    height: auto;
-    overflow: visible;
-  }
-
-  .hand {
-    transform-origin: 100px 100px;
-    transform-box: view-box;
-    transform: rotate(var(--deg, 0deg));
-  }
-
-  .hand.is-ready {
-    transition: transform 600ms cubic-bezier(0.34, 1.3, 0.64, 1);
-  }
-
-  /* The red second hand jumps with a tiny overshoot, like a station clock */
-  .hand-sec.is-ready {
-    transition: transform 260ms cubic-bezier(0.3, 2.2, 0.5, 1);
-  }
-
-  /* ---------- Kitty ---------- */
-  .kitty {
-    position: relative;
+  /* ---------- Editorial: a huge italic weekday over a quiet time line ---------- */
+  .editorial {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    padding-top: 22px;
+    align-items: flex-start;
   }
 
-  .kitty-ear {
-    position: absolute;
-    top: -22px;
-    width: 40px;
-    height: 32px;
-  }
-  .kitty-ear.is-l { left: 8px; }
-  .kitty-ear.is-r { right: 8px; transform: scaleX(-1); }
-
-  .kitty-wh {
-    position: absolute;
-    top: 56%;
-    width: 26px;
-    height: 18px;
-  }
-  .kitty-wh.is-l { left: -30px; }
-  .kitty-wh.is-r { right: -30px; transform: scaleX(-1); }
-
-  .kitty-pill {
-    position: relative;
-    background: #ff8fb1;
-    color: #3b1020;
-    border-radius: 34px;
-    padding: 2px 22px 0;
-    font-size: 58px;
-    font-weight: 800;
-    line-height: 1.12;
-    font-variation-settings: 'opsz' 96, 'wdth' 90;
+  .ed-day {
+    font-family: 'Clock Instrument Italic', Georgia, serif;
+    font-style: italic;
+    font-size: 84px;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    color: #f6efe6;
+    white-space: nowrap;
   }
 
-  .kitty-sub {
-    margin-top: 10px;
-    font-size: 13px;
-    color: rgba(255, 196, 214, 0.9);
-    font-family: 'Geist', system-ui, sans-serif;
+  .ed-line {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 6px;
+    white-space: nowrap;
   }
 
-  /* ---------- Comic ---------- */
-  .comic {
-    position: relative;
-    width: min(100%, 270px);
-    aspect-ratio: 300 / 190;
-    display: grid;
-    place-items: center;
+  .ed-dash {
+    width: 22px;
+    height: 2px;
+    background: #ff7aa8;
+    align-self: center;
   }
 
-  .comic-burst {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
+  .ed-time {
+    font-family: 'Clock Instrument', Georgia, serif;
+    font-size: 30px;
+    line-height: 1;
+    color: #f6efe6;
   }
 
-  .comic-digits {
-    position: relative;
-    font-size: 56px;
-    font-weight: 800;
-    font-variation-settings: 'opsz' 96, 'wdth' 82;
-    color: #ffd43b;
-    transform: rotate(-5deg);
-    -webkit-text-stroke: 7px #111;
-    paint-order: stroke fill;
-    text-shadow: 4px 4px 0 #111;
-    letter-spacing: 0.01em;
+  .ed-meta {
+    font-family: 'Clock Instrument Italic', Georgia, serif;
+    font-style: italic;
+    font-size: 15px;
+    color: rgba(246, 239, 230, 0.72);
   }
+
+  @font-face { font-family: 'Clock Caveat Brush'; src: url('/fonts/clock/caveat_brush.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Clock Caveat'; src: url('/fonts/clock/caveat.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+  @font-face { font-family: 'Clock Instrument Italic'; src: url('/fonts/clock/instrument_serif_italic.woff2') format('woff2'); font-display: swap; }
 
   /* ---------- Sun & Moon ---------- */
   .sunmoon {
@@ -826,49 +717,208 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
     opacity: 0.65;
   }
 
-  /* ---------- Playbill ---------- */
-  .playbill {
+
+  /* ---------- Flip ---------- */
+  .flip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    perspective: 600px;
+  }
+
+  .flip-group {
+    display: flex;
+    gap: 6px;
+  }
+
+  .flip-group.is-small {
+    margin-left: 10px;
+  }
+
+  .flip-card {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 62px;
+    height: 84px;
+    border-radius: 13px;
+    background: linear-gradient(180deg, #2b2c34 0%, #23242b 50%, #1a1b21 50%, #15161b 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+      0 10px 22px -10px rgba(0, 0, 0, 0.8);
+    font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    font-size: 58px;
+    font-weight: 800;
+    line-height: 1;
+    color: #f2efe8;
+    font-variant-numeric: tabular-nums;
+    transition: background 700ms ease;
+  }
+
+  .flip-card::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.75);
+  }
+
+  .flip-group.is-small .flip-card {
+    width: 36px;
+    height: 50px;
+    border-radius: 9px;
+    font-size: 32px;
+    color: rgba(242, 239, 232, 0.72);
+  }
+
+  .flip-card.is-flipping {
+    animation: flip-down 560ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+
+  /* An hour or minute card that just turned glows red for a beat */
+  .flip-card.is-hot {
+    background: linear-gradient(180deg, #e2384f 0%, #d12d44 50%, #b8243a 50%, #a31f33 100%);
+  }
+
+  @keyframes flip-down {
+    0% { transform: rotateX(80deg); filter: brightness(1.6); }
+    60% { transform: rotateX(-8deg); }
+    100% { transform: rotateX(0); filter: none; }
+  }
+
+  .flip-colon {
+    font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    font-size: 44px;
+    font-weight: 300;
+    color: rgba(242, 239, 232, 0.45);
+    margin-top: -6px;
+  }
+
+  /* ---------- Handwritten ---------- */
+  .hand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hand-main {
+    font-family: 'Clock Caveat Brush', 'Caveat Brush', cursive;
+    font-size: 64px;
+    line-height: 1;
+    color: #fbf6e6;
+    white-space: pre;
+    text-shadow: 0 3px 14px rgba(0, 0, 0, 0.45);
+  }
+
+  .hand-main :global(.morph-ch) {
+    white-space: pre;
+  }
+
+  .hand-day {
+    position: relative;
+    margin: 4px 0 0 6px;
+    font-family: 'Clock Caveat', 'Caveat', cursive;
+    font-weight: 600;
+    font-size: 24px;
+    color: rgba(251, 246, 230, 0.85);
+  }
+
+  .hand-swoosh {
+    position: absolute;
+    left: -6px;
+    bottom: -9px;
+    width: calc(100% + 20px);
+    height: 12px;
+  }
+
+  /* ---------- Minimal rings ---------- */
+  .rings {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    display: grid;
+    place-items: center;
+  }
+
+  .rings-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 10px rgba(224, 51, 78, 0.18));
+  }
+
+  .rings-svg [data-ring] {
+    transition: stroke-dasharray 700ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+
+  .rings-core {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 12px 18px 10px;
-    background: rgba(0, 0, 0, 0.35);
-    border: 2px solid #f0443a;
-    border-radius: 6px;
-    outline: 0.8px solid rgba(240, 68, 58, 0.6);
-    outline-offset: -7px;
+    line-height: 1;
+    font-family: 'Geist Mono', ui-monospace, monospace;
   }
 
-  .bill-star {
-    font-family: 'Geist', system-ui, sans-serif;
-    color: #ffc93c;
-    font-size: 10.5px;
+  .rings-time {
+    font-size: 28px;
     font-weight: 700;
-    letter-spacing: 0.26em;
-    white-space: nowrap;
+    letter-spacing: 0.02em;
   }
 
-  .bill-time {
-    font-size: 66px;
-    font-weight: 800;
-    line-height: 1.05;
-    font-variation-settings: 'opsz' 96, 'wdth' 86;
-  }
-
-  .bill-rule {
-    width: 110px;
-    height: 1px;
-    background: rgba(242, 239, 232, 0.6);
-  }
-
-  .bill-foot {
-    margin-top: 6px;
-    font-family: 'Geist', system-ui, sans-serif;
-    font-size: 10px;
+  .rings-sec {
+    margin-top: 4px;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.18em;
+    color: #e0334e;
+  }
+
+  /* ---------- Neon ---------- */
+  .neon {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #d7ff4a;
+  }
+
+  .neon-time {
+    font-family: 'Clock Caveat', 'Caveat', cursive;
+    font-weight: 700;
+    font-size: 96px;
+    line-height: 0.95;
+    padding: 0 6px;
+    text-shadow:
+      0 0 6px rgba(215, 255, 74, 0.9),
+      0 0 18px rgba(170, 230, 40, 0.65),
+      0 0 42px rgba(140, 210, 30, 0.45);
+  }
+
+  .neon-sub {
+    font-family: 'Clock Caveat', 'Caveat', cursive;
+    font-weight: 600;
+    font-size: 22px;
+    letter-spacing: 0.04em;
     opacity: 0.85;
-    white-space: nowrap;
+    text-shadow: 0 0 10px rgba(215, 255, 74, 0.6);
+  }
+
+  .neon-spark {
+    position: absolute;
+    top: -16px;
+    right: -2px;
+    font-size: 24px;
+    text-shadow: 0 0 10px rgba(215, 255, 74, 0.8);
+    animation: neon-flicker 4.2s steps(1) infinite;
+  }
+
+  @keyframes neon-flicker {
+    0%, 47%, 50%, 53%, 100% { opacity: 1; }
+    48% { opacity: 0.25; }
+    52% { opacity: 0.4; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -882,10 +932,14 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
     .more-row {
       animation: none;
     }
-    .hand.is-ready,
     [data-sun-orb],
-    [data-sun-progress] {
+    [data-sun-progress],
+    .rings-svg [data-ring] {
       transition: none;
+    }
+    .flip-card.is-flipping,
+    .neon-spark {
+      animation: none;
     }
   }
 </style>
@@ -934,6 +988,19 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
     return [`it's ${words(60 - m)} to`, ONES[next]];
   }
 
+  // "ten past ten", "quarter to eleven", "eleven o'clock"
+  function phrase(now: Date): string {
+    const h = now.getHours() % 12 || 12;
+    const next = (h % 12) + 1;
+    const m = now.getMinutes();
+    if (m === 0) return `${ONES[h]} o'clock`;
+    if (m === 15) return `quarter past ${ONES[h]}`;
+    if (m === 30) return `half past ${ONES[h]}`;
+    if (m === 45) return `quarter to ${ONES[next]}`;
+    if (m < 30) return `${words(m)} past ${ONES[h]}`;
+    return `${words(60 - m)} to ${ONES[next]}`;
+  }
+
   function partOfDay(now: Date): string {
     const h = now.getHours();
     if (h >= 5 && h <= 11) return 'in the morning';
@@ -944,30 +1011,17 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
 
   const morphs = grid ? Array.from(grid.querySelectorAll<HTMLElement>('[data-morph]')) : [];
   const texts = grid ? Array.from(grid.querySelectorAll<HTMLElement>('[data-text]')) : [];
-  const hands = grid ? Array.from(grid.querySelectorAll<SVGGElement>('[data-hand]')) : [];
   const sunOrb = grid?.querySelector<SVGGElement>('[data-sun-orb]');
   const sunBody = grid?.querySelector<SVGGElement>('[data-sun-body]');
   const moonBody = grid?.querySelector<SVGGElement>('[data-moon-body]');
   const sunProgress = grid?.querySelector<SVGPathElement>('[data-sun-progress]');
-
-  // Cumulative angles so hands never spin backwards across 12 / 60
-  const lastDeg = new Map<Element, number>();
-  function setHand(el: SVGGElement, deg: number) {
-    const prev = lastDeg.get(el);
-    let next = deg;
-    if (prev !== undefined) {
-      const base = prev - (((prev % 360) + 360) % 360);
-      next = base + deg;
-      if (next < prev - 0.01) next += 360;
-    }
-    lastDeg.set(el, next);
-    el.style.setProperty('--deg', `${next}deg`);
-  }
+  const rings = grid ? Array.from(grid.querySelectorAll<SVGCircleElement>('[data-ring]')) : [];
+  const flips = grid ? Array.from(grid.querySelectorAll<HTMLElement>('[data-flip]')) : [];
+  let flipsReady = false;
 
   function render(now: Date) {
     const H = now.getHours();
     const M = now.getMinutes();
-    const S = now.getSeconds();
     const h12 = H % 12 || 12;
     const hh = is24h ? two(H) : two(h12);
     const hm = `${hh}:${two(M)}`;
@@ -983,6 +1037,8 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
       hh,
       mm: two(M),
       'sent-main': `${main}.`,
+      hand: phrase(now),
+      ss: `:${two(now.getSeconds())}`,
     };
     morphs.forEach((el) => {
       const v = values[el.dataset.morph || ''];
@@ -990,27 +1046,58 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
     });
 
     const textValues: Record<string, string> = {
-      'kitty-sub': `${day}${is24h ? '' : ` · ${ampm.toLowerCase()}`}  =^.^=`,
+      'ed-day': cap(day),
+      'hand-day': cap(day),
+      'neon-sub': `${is24h ? '' : `${ampm.toLowerCase()} · `}${day}`,
+      'flip-date': `${day.slice(0, 3).toUpperCase()} ${now.getDate()} ${month.slice(0, 3).toUpperCase()}`,
+      'ed-meta': `${is24h ? '' : `${ampm} · `}${now.getDate()} ${cap(month)}`,
       ampm: is24h ? '' : ampm,
       'long-date': `${cap(day)}, ${now.getDate()} ${cap(month)}`,
       'mast-kicker': `NO. ${dayOfYear}  ·  ${day.toUpperCase()} EDITION`,
       'short-date': `${now.getDate()} ${month.slice(0, 3).toUpperCase()}`,
       'sent-lead': lead,
       'sent-tail': `${partOfDay(now)}, ${day}`,
-      bill: `${H >= 17 ? 'TONIGHT' : 'TODAY'} · ${day.slice(0, 3).toUpperCase()} ${now.getDate()} ${month.slice(0, 3).toUpperCase()}${is24h ? '' : ` · ${ampm}`}`,
     };
     texts.forEach((el) => {
       const v = textValues[el.dataset.text || ''];
       if (v !== undefined && el.textContent !== v) el.textContent = v;
     });
 
-    hands.forEach((el) => {
-      const kind = el.dataset.hand;
-      const station = !!el.closest('.station');
-      if (kind === 'hour') setHand(el, ((H % 12) + M / 60) * 30);
-      else if (kind === 'minute') setHand(el, M * 6 + (station ? S * 0.1 : 0));
-      else if (kind === 'second') setHand(el, S * 6);
-    });
+    // Minimal rings: seconds outside, minutes, hours inside
+    if (rings.length) {
+      const S = now.getSeconds();
+      const fr: Record<string, number> = { s: S / 60, m: (M + S / 60) / 60, h: ((H % 12) + M / 60) / 12 };
+      rings.forEach((r) => {
+        const f = Math.max(0.004, fr[r.dataset.ring || 's']);
+        // Snap back without sweeping all the way round when a ring wraps to zero
+        const prev = parseFloat(r.dataset.f || '0');
+        r.style.transition = f < prev ? 'none' : '';
+        r.dataset.f = String(f);
+        r.setAttribute('stroke-dasharray', `${(f * 100).toFixed(2)} 100`);
+      });
+    }
+
+    // Flip: each card turns when its digit changes; hour/minute cards flash red as they turn
+    if (flips.length) {
+      const digits: Record<string, string> = {
+        h0: hh[0], h1: hh[1], m0: two(M)[0], m1: two(M)[1],
+        s0: two(now.getSeconds())[0], s1: two(now.getSeconds())[1],
+      };
+      flips.forEach((c) => {
+        const v = digits[c.dataset.flip || ''];
+        if (v === undefined || c.textContent === v) return;
+        c.textContent = v;
+        if (!flipsReady || reduced) return;
+        c.classList.remove('is-flipping');
+        void c.offsetWidth;
+        c.classList.add('is-flipping');
+        if (!c.dataset.flip!.startsWith('s')) {
+          c.classList.add('is-hot');
+          window.setTimeout(() => c.classList.remove('is-hot'), 1600);
+        }
+      });
+      flipsReady = true;
+    }
 
     // Sun & Moon: the orb rides the arc through the day (06:00–18:00) or the night
     if (sunOrb && sunProgress) {
@@ -1038,8 +1125,6 @@ const faceRows = [moreFaces.slice(0, 13), moreFaces.slice(13)];
     if (running || document.hidden) return;
     running = true;
     tick();
-    // Turn on hand transitions only after the first placement, so hands don't sweep in from 12
-    requestAnimationFrame(() => hands.forEach((h) => h.classList.add('is-ready')));
   }
   function stopClocks() {
     running = false;
