@@ -34,6 +34,10 @@ export interface OrionSetupItem {
   fileName: string;
   fileSizeBytes: number;
   downloadUrl: string;
+  /** The look only (.odock), built from the .orion at ingest: wallpaper, clock, colours, drawer style. */
+  lookFileName?: string;
+  lookFileSizeBytes?: number;
+  lookDownloadUrl?: string;
   wallpaperUrl: string | null;
   /** Web-sized WebP of the wallpaper for the gallery; wallpaperUrl stays the full-res download. */
   wallpaperPreviewUrl?: string | null;

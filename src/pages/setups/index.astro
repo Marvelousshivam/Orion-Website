@@ -245,8 +245,13 @@ description: Clean sunset setup note.
                     </div>
 
                     <div class="card-actions">
-                      <a href={setup.downloadUrl} download={setup.fileName} class="btn-primary card-dl-btn">
-                        Download .orion
+                      {setup.lookDownloadUrl ? (
+                        <a href={setup.lookDownloadUrl} download={setup.lookFileName} class="btn-primary card-dl-btn" title="Just the look: wallpaper, clock, colours and drawer style">
+                          Get this look
+                        </a>
+                      ) : null}
+                      <a href={setup.downloadUrl} download={setup.fileName} class:list={[setup.lookDownloadUrl ? 'btn-quiet' : 'btn-primary', 'card-dl-btn']} title="The whole setup, layout included">
+                        Full .orion
                       </a>
                       <a href={`/setups/${setup.slug}`} class="btn-quiet card-inspect-btn">
                         Inspect Blueprint →

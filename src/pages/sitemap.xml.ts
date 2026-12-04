@@ -7,6 +7,7 @@ export const GET: APIRoute = ({ site }) => {
   const pages: { path: string; priority: string; lastmod: string }[] = [
     { path: '/', priority: '1.0', lastmod: today },
     { path: '/setups/', priority: '0.8', lastmod: today },
+    { path: '/guide/', priority: '0.8', lastmod: today },
     { path: '/setups/submit/', priority: '0.4', lastmod: today },
     ...SETUPS_CATALOG.map((s) => ({ path: `/setups/${s.slug}/`, priority: '0.6', lastmod: s.createdAt || today })),
   ];

@@ -58,6 +58,82 @@ function readZipEntries(buf) {
   return entries;
 }
 
+/**
+ * The look-only settings a .odock carries. Keep in step with BackupManager.LOOK_KEYS in the app:
+ * opening a .odock changes only these (and the wallpaper); apps, layout and widgets stay.
+ */
+const LOOK_KEYS = new Set([
+  'homeBackgroundEffect', 'homeEffectIntensity', 'wallpaperEffectOnWorkspace', 'wallpaperBlurLayer',
+  'drawerBackgroundEffect', 'drawerEffectIntensity', 'drawerBackgroundBlur', 'wallpaperDimLevel',
+  'applyWallpaperToDrawer', 'applyWallpaperToLockScreen', 'textHomeWallpaperDim', 'textHomeWallpaperBlur',
+  'wallpaperDepthClockEnabled', 'wallpaperDepthThreshold', 'wallpaperDepthCutoutAlpha', 'wallpaperDepthSoftness',
+  'showClock', 'clockType', 'clockFont', 'clockColorTheme', 'clockCardStyle', 'clockScale', 'clockDigitMotion',
+  'depthClockOnHome', 'depthClockFace', 'depthClockStyle', 'depthClockShowDate', 'depthClockFitSubject', 'depthClockFitGap',
+  'depthClockX', 'depthClockY', 'depthClockW', 'depthClockH', 'depthClockFx', 'depthClockWallTone', 'depthClockWeight',
+  'clockCustomArgb', 'clockColorBrightness', 'clockColorAlpha', 'clockFill', 'clockGradDir', 'clockGradEndArgb', 'clockGradBalance',
+  'drawerDefaultLayoutMode', 'drawerGridColumns', 'drawerGridRows', 'drawerGridFillPage', 'drawerLongScroll',
+  'drawerTabBarPosition', 'drawerTabBarStyle', 'drawerTabCardCurve', 'drawerCellHeightFactor', 'drawerLeftRightMarginFactor',
+  'drawerPaddingTopFactor', 'drawerIconSizeFactor', 'drawerIconLabelSizeFactor', 'showIconLabelsInDrawer', 'twoLineAllApps',
+  'drawerOpacity', 'pageTransition',
+  'iconShape', 'iconScale', 'iconStyle', 'iconBgPalette', 'iconBadgeEffect', 'iconMonochromeThemed', 'iconMonochromeTint',
+  'showLabels', 'labelFontSize', 'twoLineLabels', 'accentColorHex', 'amoledBlack',
+  'searchBarStyle', 'searchBarGlass', 'searchBarFill', 'searchBarFillColor', 'pageIndicatorStyle', 'weatherPillStyle', 'hideStatusBar',
+]);
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/** A plain ZIP (deflate) of [name, Buffer] pairs, readable by java.util.zip. */
+function writeZip(files) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const [name, data] of files) {
+    const nameBuf = Buffer.from(name, 'utf8');
+    const comp = zlib.deflateRawSync(data, { level: 9 });
+    const crc = crc32(data);
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x0800, 6); lh.writeUInt16LE(8, 8);
+    lh.writeUInt32LE(0, 10); lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(data.length, 22);
+    lh.writeUInt16LE(nameBuf.length, 26); lh.writeUInt16LE(0, 28);
+    locals.push(lh, nameBuf, comp);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x0800, 8); ch.writeUInt16LE(8, 10);
+    ch.writeUInt32LE(0, 12); ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(data.length, 24);
+    ch.writeUInt16LE(nameBuf.length, 28); ch.writeUInt32LE(offset, 42);
+    centrals.push(ch, nameBuf);
+    offset += 30 + nameBuf.length + comp.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+
+/** The .odock for a setup: its look settings plus its portrait wallpaper (same as Export look in the app). */
+function buildOdock(settings, timestamp, wallpaper) {
+  const look = {};
+  for (const [k, v] of Object.entries(settings || {})) if (LOOK_KEYS.has(k)) look[k] = v;
+  if (look.clockFont === 'CUSTOM') look.clockFont = 'SYSTEM_SANS';
+  const json = JSON.stringify({ format: 'odock', version: 1, timestamp: timestamp || Date.now(), settings: look }, null, 2);
+  const files = [['odock.json', Buffer.from(json, 'utf8')]];
+  if (wallpaper) files.push([wallpaper.name, wallpaper.data]);
+  return writeZip(files);
+}
+
 function parseFrontmatter(mdText) {
   const m = mdText.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!m) return {};
@@ -277,14 +353,22 @@ function run() {
     fs.mkdirSync(outMediaDir, { recursive: true });
 
     let wallpaperUrl = null;
+    let wallpaperEntry = null;
     for (const [entryName, load] of entries.entries()) {
       if (/^wallpaper_portrait\.(png|jpe?g|webp)$/i.test(entryName)) {
         const wallOutName = entryName.toLowerCase();
-        fs.writeFileSync(path.join(outMediaDir, wallOutName), load());
+        const data = load();
+        fs.writeFileSync(path.join(outMediaDir, wallOutName), data);
         wallpaperUrl = `/setups-generated/${slug}/${wallOutName}`;
+        wallpaperEntry = { name: entryName, data };
         break;
       }
     }
+
+    // The look only (.odock): wallpaper, clock, colours, icons and drawer style, never the layout.
+    const lookFile = orionFile.replace(/\.orion$/i, '') + '.odock';
+    const lookBuf = buildOdock(backup.settings, backup.timestamp, wallpaperEntry);
+    fs.writeFileSync(path.join(outDlDir, lookFile), lookBuf);
 
     const screenshotFiles = pickScreenshots(files);
     const screenshots = screenshotFiles.map((fname) => {
@@ -361,6 +445,9 @@ function run() {
       fileName: orionFile,
       fileSizeBytes: buf.length,
       downloadUrl: `/downloads/setups/${slug}/${orionFile}`,
+      lookFileName: lookFile,
+      lookFileSizeBytes: lookBuf.length,
+      lookDownloadUrl: `/downloads/setups/${slug}/${lookFile}`,
       wallpaperUrl,
       screenshots,
       specs,
