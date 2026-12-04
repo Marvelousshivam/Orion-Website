@@ -1,6 +1,6 @@
 ---
 /**
- * Clock Studio: a live Immersive clock on the Orion Noir wallpaper that visitors can play with.
+ * Clock Studio: a live Immersive clock on a zen wallpaper (monk under a straw hat) that visitors can play with.
  *   Behind      the clock slips behind the subject (the wallpaper's cut-out is drawn over it)
  *   Fit around  every digit stretches down until it meets the subject, the way the app fits it
  *   Front       a plain clock over the wallpaper
@@ -8,6 +8,7 @@
  * Everything is drawn on one canvas; it only redraws when something changes.
  */
 const STYLES = [
+  { id: 'brush', label: 'Brush outline', family: 'Clock Caveat Brush', outline: true },
   { id: 'poster', label: 'Poster', family: 'Clock Bebas' },
   { id: 'bold', label: 'Bold', family: 'Clock Anton' },
   { id: 'editorial', label: 'Editorial', family: 'Clock Instrument' },
@@ -18,16 +19,16 @@ const STYLES = [
   { id: 'vogue', label: 'Vogue', family: 'Clock Bodoni' },
 ];
 const COLORS = [
-  { id: 'ivory', label: 'Ivory', value: '#F2EFE8' },
+  { id: 'ink', label: 'Ink', value: '#2A2926' },
+  { id: 'cream', label: 'Cream', value: '#FBF6E6' },
+  { id: 'sage', label: 'Sage', value: '#566F52' },
+  { id: 'straw', label: 'Straw', value: '#A9874C' },
   { id: 'orion', label: 'Orion orange', value: '#FF6A36' },
-  { id: 'lime', label: 'Lime', value: '#C8E36A' },
-  { id: 'sky', label: 'Sky', value: '#86C8FF' },
-  { id: 'rose', label: 'Rose', value: '#FF93C9' },
-  { id: 'gold', label: 'Gold', value: '#F2C14E' },
+  { id: 'rose', label: 'Rose', value: '#E0708F' },
 ];
 const MODES = [
-  { id: 'behind', label: 'Behind', note: 'The digits slip behind the mark: depth from one photo.' },
-  { id: 'fit', label: 'Fit around', note: 'Each digit stretches down until it meets the mark.' },
+  { id: 'behind', label: 'Behind', note: 'The digits slip behind the monk: depth from one photo.' },
+  { id: 'fit', label: 'Fit around', note: 'Each digit stretches down until it meets the hat.' },
   { id: 'front', label: 'Front', note: 'A classic clock, over the wallpaper.' },
 ];
 ---
@@ -41,7 +42,7 @@ const MODES = [
       tabindex="0"
       data-studio-canvas
       role="img"
-      aria-label="Live clock on the Orion Noir wallpaper. Drag, or use the up and down arrow keys, to move the clock."
+      aria-label="Live clock on a zen wallpaper of a monk under a straw hat. Drag, or use the up and down arrow keys, to move the clock."
     ></canvas>
     <span class="studio-hint t-mono" data-studio-hint aria-hidden="true">↕ drag the clock</span>
   </div>
@@ -55,17 +56,17 @@ const MODES = [
 
     <div class="studio-group">
       <span class="studio-label t-mono" id="studio-mode-label">Mode</span>
-      <div class="studio-modes" role="radiogroup" aria-labelledby="studio-mode-label" data-studio-modes>
+      <div class="studio-modes" role="radiogroup" aria-labelledby="studio-mode-label" data-studio-modes style="--i: 1">
         <span class="mode-pill" aria-hidden="true"></span>
         {
           MODES.map((m, i) => (
-            <button type="button" role="radio" aria-checked={i === 0 ? 'true' : 'false'} data-mode={m.id} data-note={m.note}>
+            <button type="button" role="radio" aria-checked={i === 1 ? 'true' : 'false'} data-mode={m.id} data-note={m.note}>
               {m.label}
             </button>
           ))
         }
       </div>
-      <p class="studio-note" data-studio-note aria-live="polite">{MODES[0].note}</p>
+      <p class="studio-note" data-studio-note aria-live="polite">{MODES[1].note}</p>
     </div>
 
     <div class="studio-group">
@@ -81,6 +82,7 @@ const MODES = [
               title={s.label}
               data-style={s.id}
               data-family={s.family}
+              data-outline={s.outline ? '1' : undefined}
               style={`font-family: '${s.family}', var(--font-display, system-ui)`}
             >
               08
@@ -109,15 +111,23 @@ const MODES = [
           }
         </div>
       </div>
+    </div>
+
+    <div class="studio-row studio-sliders">
       <label class="studio-group studio-size">
-        <span class="studio-label t-mono">Size</span>
-        <input type="range" min="56" max="96" value="86" data-studio-size aria-label="Clock size" />
+        <span class="studio-label t-mono">Width <output data-studio-wv>86%</output></span>
+        <input type="range" min="25" max="100" value="86" data-studio-width aria-label="Clock width, percent of the screen" />
+      </label>
+      <label class="studio-group studio-size">
+        <span class="studio-label t-mono">Height <output data-studio-hv>40%</output></span>
+        <input type="range" min="8" max="70" value="40" data-studio-height aria-label="Clock height, percent of the screen" />
       </label>
     </div>
   </div>
 </article>
 
 <style is:global>
+  @font-face { font-family: 'Clock Caveat Brush'; src: url('/fonts/clock/caveat_brush.woff2') format('woff2'); font-display: swap; }
   @font-face { font-family: 'Clock Bebas'; src: url('/fonts/clock/bebas_neue.woff2') format('woff2'); font-display: swap; }
   @font-face { font-family: 'Clock Anton'; src: url('/fonts/clock/anton.woff2') format('woff2'); font-display: swap; }
   @font-face { font-family: 'Clock Instrument'; src: url('/fonts/clock/instrument_serif.woff2') format('woff2'); font-display: swap; }
@@ -278,14 +288,14 @@ const MODES = [
 
   .studio-styles {
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(9, minmax(0, 1fr));
     gap: 8px;
     max-width: 560px;
   }
 
   @media (max-width: 1100px) {
     .studio-styles {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
 
@@ -345,7 +355,13 @@ const MODES = [
   .studio-size {
     flex: 1;
     min-width: 140px;
-    max-width: 200px;
+    max-width: 240px;
+  }
+
+  .studio-size output {
+    margin-left: 6px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
   }
 
   .studio-size input {
@@ -375,7 +391,7 @@ const MODES = [
       max-width: none;
     }
     .studio-styles {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
 </style>
@@ -395,18 +411,32 @@ const MODES = [
     const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mode]'));
     const styleBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-style]'));
     const colorBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-color]'));
-    const sizeInput = root.querySelector<HTMLInputElement>('[data-studio-size]')!;
+    const widthInput = root.querySelector<HTMLInputElement>('[data-studio-width]')!;
+    const heightInput = root.querySelector<HTMLInputElement>('[data-studio-height]')!;
+    const widthOut = root.querySelector<HTMLOutputElement>('[data-studio-wv]');
+    const heightOut = root.querySelector<HTMLOutputElement>('[data-studio-hv]');
 
     type Mode = 'behind' | 'fit' | 'front';
-    let mode: Mode = 'behind';
-    let family = styleBtns[0].dataset.family || 'Clock Bebas';
-    let color = colorBtns[0].dataset.color || '#F2EFE8';
-    let share = Number(sizeInput.value) / 100;
+    let mode: Mode = 'fit';
+    let family = styleBtns[0].dataset.family || 'Clock Caveat Brush';
+    let outline = styleBtns[0].dataset.outline === '1';
+    let color = colorBtns[0].dataset.color || '#2A2926';
+    // Like the app's Depth Studio: width is a share of the screen's width, height a share of its
+    // height. Digits are stretched to that height; in Fit around it is the most they may reach.
+    let share = Number(widthInput.value) / 100;
+    let heightShare = Number(heightInput.value) / 100;
     // Where the digits rest in each mode until the visitor drags them (canvas units).
     // Behind: low enough that the mark covers their feet. Fit / Front: up in the open sky.
     const REST: Record<string, number> = { behind: 0, fit: 190, front: 250 };
     let clockTop = 190; // top of the digits, in canvas units (animated)
     let topGoal = 190;
+    // Offscreen layers for the outline style: the stretched glyphs, then the ring drawn around them
+    const glyphLayer = document.createElement('canvas');
+    const ringLayer = document.createElement('canvas');
+    glyphLayer.width = ringLayer.width = W;
+    glyphLayer.height = ringLayer.height = H;
+    const gctx = glyphLayer.getContext('2d')!;
+    const rctx = ringLayer.getContext('2d')!;
     let topVel = 0;
     let dragged = false;
     let touched = false;
@@ -504,19 +534,25 @@ const MODES = [
     /** Behind: put the digits so the mark's top edge crosses them a little past half their height. */
     function behindTop(L: Glyphs): number {
       const markTop = subjectTop(L.xs[0], L.xs[4] + L.ws[4], 300);
-      return Math.max(130, Math.min(700, markTop - L.gh * 0.55));
+      return Math.max(110, Math.min(700, markTop - boxH() * 0.55));
     }
+
+    const boxH = () => H * heightShare;
 
     function computeTargets(L: Glyphs) {
       if (!dragged) topGoal = mode === 'behind' ? behindTop(L) : REST[mode];
+      const full = Math.max(0.3, boxH() / L.gh); // stretch that fills the chosen height
       for (let i = 0; i < 5; i++) {
-        if (mode !== 'fit' || i === 2) {
+        if (i === 2) {
           target[i] = 1;
           continue;
         }
+        if (mode !== 'fit') {
+          target[i] = full;
+          continue;
+        }
         const bottom = subjectTop(L.xs[i] + L.ws[i] * 0.08, L.xs[i] + L.ws[i] * 0.92, topGoal + L.gh * 0.5) - 14;
-        const room = Math.min(bottom, topGoal + L.gh * 3.2) - topGoal;
-        target[i] = Math.max(1, room / L.gh);
+        target[i] = Math.max(Math.min(1, full), Math.min(full, (bottom - topGoal) / L.gh));
       }
     }
 
@@ -571,13 +607,19 @@ const MODES = [
 
     function drawDigits(L: Glyphs, text: string, now: number) {
       const glow = family === 'Clock Monoton';
-      ctx!.font = `${L.F}px '${family}'`;
-      ctx!.textBaseline = 'alphabetic';
-      ctx!.textAlign = 'left';
-      ctx!.fillStyle = color;
-      ctx!.shadowColor = glow ? color : 'rgba(0,0,0,0.35)';
-      ctx!.shadowBlur = glow ? 26 : 18;
-      ctx!.shadowOffsetY = glow ? 0 : 4;
+      // Outline style: draw the glyphs into a layer first, so the ring keeps one even width
+      // however far a digit is stretched (a stroke under scale(1, sy) would smear vertically).
+      const g = outline ? gctx : ctx!;
+      if (outline) g.clearRect(0, 0, W, H);
+      g.font = `${L.F}px '${family}'`;
+      g.textBaseline = 'alphabetic';
+      g.textAlign = 'left';
+      g.fillStyle = outline ? '#000' : color;
+      if (!outline) {
+        g.shadowColor = glow ? color : 'rgba(0,0,0,0.3)';
+        g.shadowBlur = glow ? 26 : 16;
+        g.shadowOffsetY = glow ? 0 : 4;
+      }
       const mt = Math.min(1, (now - morphStart) / MORPH_MS);
       const ease = 1 - Math.pow(1 - mt, 3);
       text.split('').forEach((ch, i) => {
@@ -586,32 +628,56 @@ const MODES = [
         const old = prev[i];
         const changing = mt < 1 && old !== ch && !reduced;
         const paint = (c: string, alpha: number, dy: number) => {
-          ctx!.save();
-          ctx!.globalAlpha = alpha;
+          g.save();
+          g.globalAlpha = alpha;
           if (i === 2) {
-            ctx!.translate(x, clockTop);
+            // The colon keeps its shape and sits in the middle of its neighbours' height
+            g.translate(x, clockTop + ((Math.min(stretch[1], stretch[3]) - 1) * L.gh) / 2);
           } else {
-            ctx!.translate(x, clockTop + dy);
-            ctx!.scale(1, sy);
+            g.translate(x, clockTop + dy);
+            g.scale(1, sy);
           }
-          ctx!.fillText(c, 0, L.gh);
-          ctx!.restore();
+          g.fillText(c, 0, L.gh);
+          g.restore();
         };
         if (changing) {
           paint(old, 1 - ease, -L.gh * 0.3 * ease);
           paint(ch, ease, L.gh * 0.3 * (1 - ease));
         } else paint(ch, 1, 0);
       });
-      ctx!.shadowColor = 'transparent';
-      ctx!.shadowBlur = 0;
-      ctx!.shadowOffsetY = 0;
+      g.shadowColor = 'transparent';
+      g.shadowBlur = 0;
+      g.shadowOffsetY = 0;
+      if (!outline) return;
+
+      // Ring = the glyphs grown outwards in every direction, minus the glyphs themselves
+      const d = Math.max(3.5, L.F * 0.036);
+      rctx.clearRect(0, 0, W, H);
+      rctx.globalCompositeOperation = 'source-over';
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        rctx.drawImage(glyphLayer, Math.cos(a) * d, Math.sin(a) * d);
+      }
+      rctx.globalCompositeOperation = 'source-in';
+      rctx.fillStyle = color;
+      rctx.fillRect(0, 0, W, H);
+      rctx.globalCompositeOperation = 'destination-out';
+      rctx.drawImage(glyphLayer, 0, 0);
+      // A faint wash inside the digits, like the app's outline over a light wallpaper
+      gctx.globalCompositeOperation = 'source-in';
+      gctx.fillStyle = 'rgba(255, 252, 240, 0.22)';
+      gctx.fillRect(0, 0, W, H);
+      gctx.globalCompositeOperation = 'source-over';
+      rctx.globalCompositeOperation = 'source-over';
+      ctx!.drawImage(glyphLayer, 0, 0);
+      ctx!.drawImage(ringLayer, 0, 0);
     }
 
     function draw(now = performance.now()) {
       ctx!.clearRect(0, 0, W, H);
       if (bg.complete && bg.naturalWidth) ctx!.drawImage(bg, 0, 0, W, H);
       else {
-        ctx!.fillStyle = '#060606';
+        ctx!.fillStyle = '#E9E1C8';
         ctx!.fillRect(0, 0, W, H);
       }
 
@@ -622,11 +688,13 @@ const MODES = [
       ctx!.save();
       ctx!.fillStyle = color;
       ctx!.globalAlpha = 0.95;
-      ctx!.font = `700 ${Math.round(W * 0.042)}px 'Geist', system-ui, sans-serif`;
+      ctx!.font = outline
+        ? `${Math.round(W * 0.056)}px '${family}', system-ui, sans-serif`
+        : `700 ${Math.round(W * 0.042)}px 'Geist', system-ui, sans-serif`;
       ctx!.textAlign = 'center';
       ctx!.textBaseline = 'alphabetic';
       (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '3px';
-      ctx!.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx!.shadowColor = outline ? 'transparent' : 'rgba(0,0,0,0.3)';
       ctx!.shadowBlur = 10;
       ctx!.fillText(dateText(d), W / 2, clockTop - 22);
       ctx!.restore();
@@ -636,17 +704,21 @@ const MODES = [
       if (mode !== 'front' && subject.complete && subject.naturalWidth) ctx!.drawImage(subject, 0, 0, W, H);
 
       // Status bar + search pill, so it reads as a home screen
-      ctx!.fillStyle = 'rgba(255,255,255,0.9)';
+      // Dark status bar and a frosted search pill: the wallpaper is light
+      ctx!.fillStyle = 'rgba(32,31,28,0.86)';
       ctx!.font = `600 17px 'Geist', system-ui, sans-serif`;
       ctx!.textAlign = 'left';
       ctx!.textBaseline = 'middle';
       ctx!.fillText(timeText(d), 30, 38);
       ctx!.fillRect(W - 58, 32, 24, 12);
-      ctx!.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx!.fillStyle = 'rgba(255,255,255,0.34)';
       ctx!.beginPath();
       ctx!.roundRect(34, H - 112, W - 68, 56, 28);
       ctx!.fill();
-      ctx!.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx!.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx!.lineWidth = 1;
+      ctx!.stroke();
+      ctx!.fillStyle = 'rgba(32,31,28,0.62)';
       ctx!.font = `400 17px 'Geist', system-ui, sans-serif`;
       ctx!.fillText('Search apps, contacts…', 76, H - 84);
     }
@@ -680,6 +752,7 @@ const MODES = [
         touched = true;
         pick(styleBtns, b);
         family = b.dataset.family || family;
+        outline = b.dataset.outline === '1';
         try {
           await document.fonts.load(`100px '${family}'`, '0123456789:');
         } catch {}
@@ -694,9 +767,16 @@ const MODES = [
         draw();
       })
     );
-    sizeInput.addEventListener('input', () => {
+    widthInput.addEventListener('input', () => {
       touched = true;
-      share = Number(sizeInput.value) / 100;
+      share = Number(widthInput.value) / 100;
+      if (widthOut) widthOut.textContent = `${widthInput.value}%`;
+      refresh();
+    });
+    heightInput.addEventListener('input', () => {
+      touched = true;
+      heightShare = Number(heightInput.value) / 100;
+      if (heightOut) heightOut.textContent = `${heightInput.value}%`;
       refresh();
     });
 
@@ -752,17 +832,13 @@ const MODES = [
     function start() {
       if (started) return;
       started = true;
-      bg.src = '/wallpapers/orion-noir-bg.webp';
-      subject.src = '/wallpapers/orion-noir-subject.webp';
+      bg.src = '/wallpapers/zen-bg.webp';
+      subject.src = '/wallpapers/zen-subject.webp';
       const fontsReady = document.fonts.load(`100px '${family}'`, '0123456789:').catch(() => {});
       Promise.all([bg.decode().catch(() => {}), subject.decode().catch(() => {}), fontsReady]).then(() => {
         buildMask();
         ready = true;
         refresh();
-        // A one-time demo: after a beat, the digits fit themselves around the mark
-        window.setTimeout(() => {
-          if (!touched && visible) setMode('fit', false);
-        }, 1600);
       });
       draw();
     }
