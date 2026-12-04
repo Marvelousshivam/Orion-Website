@@ -1,158 +1,264 @@
 ---
-const wallpapers = [
-  {
-    id: 'orange',
-    name: 'Ember Ink',
-    hex: '#F56A36',
-    tint: '#FFB899',
-    deep: '#240D07',
-    mid: '#5B1E0D',
-  },
-  {
-    id: 'lime',
-    name: 'Volt Moss',
-    hex: '#C8F560',
-    tint: '#E2FCA6',
-    deep: '#101809',
-    mid: '#2E4713',
-  },
-  {
-    id: 'ice',
-    name: 'Material Ice',
-    hex: '#8FD3FF',
-    tint: '#C9EBFF',
-    deep: '#0A131C',
-    mid: '#1C3B57',
-  },
-  {
-    id: 'orchid',
-    name: 'Dusk Orchid',
-    hex: '#D9A8FF',
-    tint: '#EED6FF',
-    deep: '#140B1C',
-    mid: '#391D54',
-  },
-  {
-    id: 'amber',
-    name: 'Solar Ochre',
-    hex: '#FFC247',
-    tint: '#FFE1A3',
-    deep: '#191206',
-    mid: '#4D330B',
-  },
+import { SETUPS_CATALOG, formatBytes, type OrionSetupItem } from '../data/setupsCatalog';
+
+const siteAccents = [
+  { id: 'orange', name: 'Ember Ink', hex: '#F56A36', tint: '#FFB899', deep: '#240D07' },
+  { id: 'lime', name: 'Volt Moss', hex: '#C8F560', tint: '#E2FCA6', deep: '#101809' },
+  { id: 'ice', name: 'Material Ice', hex: '#8FD3FF', tint: '#C9EBFF', deep: '#0A131C' },
+  { id: 'orchid', name: 'Dusk Orchid', hex: '#D9A8FF', tint: '#EED6FF', deep: '#140B1C' },
+  { id: 'amber', name: 'Solar Ochre', hex: '#FFC247', tint: '#FFE1A3', deep: '#191206' },
 ];
+
+const featuredPool: OrionSetupItem[] = SETUPS_CATALOG.slice(0, 6);
+const initialSetup: OrionSetupItem | null = featuredPool[0] || null;
+
+const clientPool = featuredPool.map((s) => ({
+  slug: s.slug,
+  title: s.title,
+  author: s.author,
+  description: s.description,
+  fileName: s.fileName,
+  sizeLabel: formatBytes(s.fileSizeBytes),
+  downloadUrl: s.downloadUrl,
+  detailUrl: `/setups/${s.slug}`,
+  accentHex: s.specs.accentHex,
+  grid: `${s.specs.grid} · ${s.specs.iconShape.toLowerCase()}`,
+  clock: s.specs.depthClockEnabled
+    ? `${s.specs.depthClockFace || 'Depth'} · ${s.specs.clockFont || 'Default'}`
+    : 'Standard',
+  drawer: `${s.specs.drawerBlur || 'Clean'} · ${s.specs.drawerTabNames.length} Tabs`,
+  icons: s.specs.iconPackName || 'System Icons',
+  homeShot: s.screenshots[0] || s.wallpaperUrl || '/shots/drawer-folders.webp',
+  drawerShot: s.screenshots[1] || '',
+  rawPreviewJson: s.rawPreviewJson,
+}));
 ---
 
-<section class="yours-scene" id="yours" data-yours-scene aria-label="Wallpaper theme and .orion backup">
+<script type="application/json" id="yours-setups-data" set:html={JSON.stringify(clientPool)} />
+
+<section class="yours-scene" id="yours" data-yours-scene aria-label="Featured daily Orion setups and Material You">
   <div class="yours-shell">
     <div class="yours-top">
       <div class="yours-heading">
-        <div class="scene-kicker t-mono">MATERIAL YOU &amp; BACKUP</div>
+        <div class="scene-kicker t-mono">DAILY FEATURED SETUP · PORTABLE .ORION</div>
         <h2 class="scene-h2 t-display">One file holds your whole setup.</h2>
       </div>
       <p class="scene-lead">
-        Pick a wallpaper and Orion re-themes every surface, clock, and stroke. Export your layout, shapes, and Scribe bindings as a single <code class="mono-inline">.orion</code> file.
+        Featured live from <a href="/setups" class="inline-store-link">Orion Setups</a> and rotated daily. Inspect real community screenshots, browse the parsed blueprint, or download the verified <code class="mono-inline">.orion</code> file straight to Android.
       </p>
     </div>
 
-    <div class="yours-strip frosted-panel">
-      <div class="picker-col">
-        <div class="picker-head">
-          <span class="t-mono">WALLPAPER PALETTE</span>
-          <span class="t-mono accent-readout" data-accent-readout>EMBER INK · #F56A36</span>
+    <div
+      class="yours-strip frosted-panel"
+      data-yours-deck
+      style={`--stage-accent: ${initialSetup?.specs.accentHex || '#F56A36'};`}
+    >
+      <!-- LEFT SHOWCASE DESK (3 Calibrated Hardware Layers) -->
+      <div class="studio-col">
+        <!-- Layer 01: Daily Rotating Community Setups -->
+        <div class="studio-block">
+          <div class="picker-head">
+            <span class="t-mono" data-daily-kicker>01 · FEATURED OF THE DAY</span>
+            <span class="t-mono accent-readout" data-daily-badge>
+              ROTATES DAILY · {featuredPool.length} {featuredPool.length === 1 ? 'SETUP' : 'SETUPS'}
+            </span>
+          </div>
+
+          <div class="setup-thumbs-row" role="tablist" aria-label="Choose featured community setup">
+            {
+              featuredPool.map((s, idx) => (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === 0 ? 'true' : 'false'}
+                  class:list={['setup-plate', idx === 0 && 'is-selected']}
+                  data-featured-pick={s.slug}
+                  style={`--plate-accent: ${s.specs.accentHex};`}
+                  title={`${s.title} by @${s.author}`}
+                >
+                  <span class="sp-cam" aria-hidden="true"></span>
+                  <img
+                    src={s.screenshots[0] || s.wallpaperUrl || '/shots/drawer-folders.webp'}
+                    alt={s.title}
+                    loading="lazy"
+                    class="sp-img"
+                  />
+                  <span class="sp-daily-tag t-mono" data-plate-tag hidden={idx !== 0}>TODAY</span>
+                </button>
+              ))
+            }
+
+            <a href="/setups/submit" class="setup-plate sp-submit-plate" title="Upload your own .orion setup">
+              <span class="sp-plus t-mono" aria-hidden="true">+<br />UPLOAD</span>
+            </a>
+          </div>
         </div>
 
-        <div class="wallpaper-row" role="radiogroup" aria-label="Wallpaper accent presets">
-          {
-            wallpapers.map((wp, i) => (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={i === 0 ? 'true' : 'false'}
-                class:list={['wp-thumb', i === 0 && 'is-selected']}
-                data-wp-accent={wp.id}
-                data-wp-name={wp.name}
-                data-wp-hex={wp.hex}
-                data-wp-tint={wp.tint}
-                data-wp-deep={wp.deep}
-                aria-label={`${wp.name} (${wp.hex})`}
-                title={wp.name}
-              >
-                <svg class="wp-art" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                  <rect width="64" height="64" fill={wp.deep} />
-                  <path d="M0 44 C18 28, 38 56, 64 32 L64 64 L0 64 Z" fill={wp.mid} />
-                  <path d="M-4 54 C20 38, 44 58, 68 40 L68 68 L-4 68 Z" fill={wp.hex} fill-opacity="0.88" />
-                  <circle cx={18 + i * 7} cy={18 + (i % 2) * 8} r="14" fill={wp.hex} fill-opacity="0.72" />
-                  <circle cx={44 - i * 4} cy={14} r="7" fill={wp.tint} fill-opacity="0.65" />
-                </svg>
-                <span class="wp-check" aria-hidden="true">✓</span>
-              </button>
-            ))
-          }
+        <div class="studio-sep" aria-hidden="true"></div>
+
+        <!-- Layer 02: Active Setup Description & 4-Cell Blueprint Specs -->
+        <div class="studio-block">
+          <div class="featured-head-row">
+            <div>
+              <div class="fh-meta t-mono">
+                <span class="fh-dot" data-ys-dot style={`background: ${initialSetup?.specs.accentHex || '#F56A36'};`}></span>
+                <span data-ys-author>@{initialSetup?.author || 'GxDevs'}</span>
+                <span>·</span>
+                <span data-ys-size>{initialSetup ? formatBytes(initialSetup.fileSizeBytes) : '—'}</span>
+              </div>
+              <h3 class="fh-title t-display">
+                <a href={initialSetup ? `/setups/${initialSetup.slug}` : '/setups'} data-ys-title-link>
+                  {initialSetup?.title || 'Community Setup'}
+                </a>
+              </h3>
+            </div>
+
+            <button
+              type="button"
+              class="copy-hex-pill t-mono"
+              data-ys-copy-hex={initialSetup?.specs.accentHex || '#F56A36'}
+              title="Copy setup accent hex"
+            >
+              <span class="ch-dot" data-ys-hex-dot style={`background: ${initialSetup?.specs.accentHex || '#F56A36'};`}></span>
+              <span data-ys-hex-txt>{initialSetup?.specs.accentHex || '#F56A36'}</span>
+            </button>
+          </div>
+
+          <p class="fh-desc" data-ys-desc>
+            {initialSetup?.description || 'Browse real .orion community setups inside Orion Setups.'}
+          </p>
+
+          <div class="ys-specs-grid">
+            <div class="ys-cell">
+              <span class="yc-lbl t-mono">GRID</span>
+              <strong class="yc-val" data-ys-grid>
+                {initialSetup ? `${initialSetup.specs.grid} · ${initialSetup.specs.iconShape.toLowerCase()}` : '—'}
+              </strong>
+            </div>
+            <div class="ys-cell">
+              <span class="yc-lbl t-mono">CLOCK</span>
+              <strong class="yc-val" data-ys-clock>
+                {initialSetup?.specs.depthClockEnabled
+                  ? `${initialSetup.specs.depthClockFace || 'Depth'} · ${initialSetup.specs.clockFont || 'Default'}`
+                  : 'Standard'}
+              </strong>
+            </div>
+            <div class="ys-cell">
+              <span class="yc-lbl t-mono">DRAWER</span>
+              <strong class="yc-val" data-ys-drawer>
+                {initialSetup ? `${initialSetup.specs.drawerBlur || 'Clean'} · ${initialSetup.specs.drawerTabNames.length} Tabs` : '—'}
+              </strong>
+            </div>
+            <div class="ys-cell">
+              <span class="yc-lbl t-mono">ICONS</span>
+              <strong class="yc-val" data-ys-icons>{initialSetup?.specs.iconPackName || 'System Icons'}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-sep" aria-hidden="true"></div>
+
+        <!-- Layer 03: Live Material You Accent Tester across Website -->
+        <div class="studio-block site-accent-row">
+          <span class="t-mono sa-lbl">MATERIAL YOU ACCENT</span>
+          <div class="sa-swatches" role="radiogroup" aria-label="Test website Material You accent">
+            {
+              siteAccents.map((a, idx) => (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={idx === 0 ? 'true' : 'false'}
+                  class:list={['sa-dot', idx === 0 && 'is-selected']}
+                  data-wp-accent={a.id}
+                  data-wp-hex={a.hex}
+                  data-wp-name={a.name}
+                  style={`background: ${a.hex};`}
+                  title={`Site theme: ${a.name} (${a.hex})`}
+                  aria-label={`Site theme: ${a.name}`}
+                />
+              ))
+            }
+          </div>
         </div>
       </div>
 
+      <!-- RIGHT PROPORTIONED DEVICE SHOWCASE & ACTION DOCK -->
       <div class="export-col">
-        <div class="mini-home" data-wp-preview aria-hidden="true">
-          <div class="mini-wp" data-mini-wp style="background: linear-gradient(155deg, #240D07 0%, #5B1E0D 52%, #F56A36 100%);"></div>
-          <div class="mini-clock t-display">09:06</div>
-          <div class="mini-tiles" data-mini-tiles data-mini-shape="squircle">
-            <span class="mini-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#brand-youtube" /></svg></span>
-            <span class="mini-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#brand-spotify" /></svg></span>
-            <span class="mini-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#brand-camera" /></svg></span>
-            <span class="mini-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#brand-maps" /></svg></span>
+        <div class="phone-stage-wrap">
+          <div class="phone-aura" aria-hidden="true"></div>
+          <div class="yours-phone" data-wp-preview aria-label="Featured setup live screenshots">
+            <div class="yp-cam" aria-hidden="true"></div>
+            <img
+              src={initialSetup?.screenshots[0] || initialSetup?.wallpaperUrl || '/shots/drawer-folders.webp'}
+              alt={`${initialSetup?.title || 'Setup'} home screen`}
+              class="yp-screen is-visible"
+              data-ys-screen="home"
+            />
+            <img
+              src={initialSetup?.screenshots[1] || initialSetup?.screenshots[0] || '/shots/drawer-folders.webp'}
+              alt={`${initialSetup?.title || 'Setup'} app drawer`}
+              class="yp-screen"
+              data-ys-screen="drawer"
+            />
+
+            <div class="yp-shot-switch" data-ys-shot-switch hidden={!initialSetup?.screenshots[1]}>
+              <button type="button" class="yp-sw-btn t-mono is-active" data-ys-shot-btn="home">Home</button>
+              <button type="button" class="yp-sw-btn t-mono" data-ys-shot-btn="drawer">Drawer</button>
+            </div>
           </div>
         </div>
 
-        <div class="export-meta">
-          <span class="t-mono export-label">ACTIVE PRESET</span>
-          <strong class="export-summary" data-export-summary>Ember Ink · 4 × 4 Squircle</strong>
-          <div class="palette-chips" aria-label="Extracted Material You palette">
-            <span class="palette-chip">
-              <span class="chip-swatch" data-swatch="accent" style="background: #F56A36;"></span>
-              <span class="t-mono" data-hex="accent">#F56A36</span>
-            </span>
-            <span class="palette-chip">
-              <span class="chip-swatch" data-swatch="tint" style="background: #FFB899;"></span>
-              <span class="t-mono" data-hex="tint">#FFB899</span>
-            </span>
-            <span class="palette-chip">
-              <span class="chip-swatch" data-swatch="deep" style="background: #240D07;"></span>
-              <span class="t-mono" data-hex="deep">#240D07</span>
-            </span>
+        <div class="export-dock">
+          <div class="dock-utils" role="group" aria-label="Blueprint inspection and handoff">
+            <button
+              type="button"
+              class="du-btn t-mono"
+              data-preview-orion
+              aria-expanded="false"
+              aria-controls="orion-json-drawer"
+            >
+              &#123; &#125; JSON
+            </button>
+            <span class="du-sep" aria-hidden="true"></span>
+            <button
+              type="button"
+              class="du-btn t-mono"
+              data-yours-qr={initialSetup?.downloadUrl || '/setups'}
+              data-yours-qr-title={`${initialSetup?.title || 'Orion Setup'} (.orion)`}
+              title="Scan QR code to transfer .orion straight to Android"
+            >
+              QR ↗
+            </button>
+            <span class="du-sep" aria-hidden="true"></span>
+            <a href={initialSetup ? `/setups/${initialSetup.slug}` : '/setups'} class="du-btn t-mono" data-ys-blueprint-link>
+              Blueprint →
+            </a>
+            <span class="du-sep" aria-hidden="true"></span>
+            <a href="/setups" class="du-btn t-mono">Store ↗</a>
           </div>
-        </div>
 
-        <div class="export-actions">
-          <button
-            type="button"
-            class="preview-json-btn t-mono"
-            data-preview-orion
-            aria-expanded="false"
-            aria-controls="orion-json-drawer"
+          <a
+            href={initialSetup?.downloadUrl || '/setups'}
+            download={initialSetup?.fileName || undefined}
+            class="btn-primary export-btn"
+            data-export-orion
           >
-            &#123; &#125; Preview
-          </button>
-          <a href="/setups" class="preview-json-btn store-browse-link t-mono">
-            Setups Store ↗
+            {initialSetup ? `Download ${initialSetup.fileName} (${formatBytes(initialSetup.fileSizeBytes)})` : 'Browse .orion Setups →'}
           </a>
-          <button type="button" class="btn-primary export-btn" data-export-orion>
-            Download .orion
-          </button>
         </div>
       </div>
     </div>
 
     <div class="orion-json-drawer" id="orion-json-drawer" data-orion-drawer hidden>
       <div class="json-drawer-head t-mono">
-        <span>ORION-SETUP.ORION</span>
-        <span class="json-schema-tag">ORION-BACKUP-V1</span>
+        <span data-json-filename>{(initialSetup?.fileName || 'BACKUP.ORION').toUpperCase()}</span>
+        <span class="json-schema-tag" data-json-schema>SANITIZED BACKUP.JSON</span>
       </div>
-      <pre class="orion-json-code t-mono" data-orion-json></pre>
+      <pre class="orion-json-code t-mono" data-orion-json>{JSON.stringify(initialSetup?.rawPreviewJson || {}, null, 2)}</pre>
     </div>
 
     <p class="sr-only" data-yours-live aria-live="polite">
-      Active wallpaper accent: Ember Ink
+      Featured setup: {initialSetup?.title || 'Orion Setups'}
     </p>
   </div>
 </section>
@@ -173,7 +279,7 @@ const wallpapers = [
     padding: 0 var(--gutter);
     display: flex;
     flex-direction: column;
-    gap: 36px;
+    gap: 32px;
   }
 
   .yours-top {
@@ -201,8 +307,14 @@ const wallpapers = [
 
   .scene-lead {
     margin: 0;
-    max-width: 44ch;
+    max-width: 46ch;
     color: var(--text-dim);
+  }
+
+  .inline-store-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .mono-inline {
@@ -212,11 +324,30 @@ const wallpapers = [
   }
 
   .yours-strip {
-    padding: 28px 32px;
+    padding: clamp(22px, 3vw, 34px);
     display: grid;
-    grid-template-columns: 1.25fr 0.75fr;
-    gap: 32px;
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+    gap: clamp(24px, 3.6vw, 44px);
     align-items: center;
+  }
+
+  .studio-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .studio-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .studio-sep {
+    height: 1px;
+    width: 100%;
+    background: var(--hairline);
   }
 
   .picker-head {
@@ -224,8 +355,8 @@ const wallpapers = [
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-bottom: 16px;
     color: var(--text-mute);
+    font-size: 10.5px;
     flex-wrap: wrap;
   }
 
@@ -233,229 +364,355 @@ const wallpapers = [
     color: var(--accent);
   }
 
-  .wallpaper-row {
+  .setup-thumbs-row {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
   }
 
-  .wp-thumb {
-    width: 68px;
-    height: 68px;
-    border-radius: 20px;
-    border: 2px solid transparent;
+  .setup-plate {
+    width: 66px;
+    height: 92px;
+    border-radius: 16px;
+    border: 2px solid var(--hairline);
     position: relative;
     overflow: hidden;
     display: grid;
     place-items: center;
     padding: 0;
+    background: #101114;
     transition:
       transform var(--spring-fast),
-      border-color var(--fx-default),
+      border-color var(--fx-fast),
       border-radius var(--spring-fast);
   }
 
-  .wp-art {
+  .sp-cam {
     position: absolute;
-    inset: 0;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: rgba(6, 6, 8, 0.78);
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .sp-img {
     width: 100%;
     height: 100%;
+    object-fit: cover;
     display: block;
-    pointer-events: none;
   }
 
-  .wp-thumb:hover {
-    transform: translateY(-2px);
-    border-radius: 24px;
-  }
-
-  .wp-thumb.is-selected {
-    border-color: var(--accent);
-    transform: scale(1.06);
-  }
-
-  .wp-thumb.is-pulsing::after {
-    content: '';
+  .sp-daily-tag {
     position: absolute;
-    inset: -4px;
-    border-radius: inherit;
-    border: 2px solid var(--accent);
-    animation: wpRing 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    pointer-events: none;
-  }
-
-  @keyframes wpRing {
-    0% {
-      transform: scale(0.88);
-      opacity: 0.9;
-    }
-    100% {
-      transform: scale(1.22);
-      opacity: 0;
-    }
-  }
-
-  .wp-check {
-    position: relative;
-    z-index: 2;
-    width: 24px;
-    height: 24px;
+    left: 50%;
+    bottom: 5px;
+    transform: translateX(-50%);
+    padding: 2px 6px;
     border-radius: 9999px;
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-size: 13px;
-    font-weight: 700;
-    display: grid;
-    place-items: center;
-    opacity: 0;
-    transform: scale(0.5);
-    transition: opacity var(--fx-fast), transform var(--spring-fast);
+    background: rgba(11, 11, 12, 0.86);
+    color: #fff;
+    font-size: 7.5px;
+    letter-spacing: 0.08em;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .sp-daily-tag[hidden] {
+    display: none;
   }
 
-  .wp-thumb.is-selected .wp-check {
-    opacity: 1;
-    transform: scale(1);
+  .setup-plate:hover {
+    transform: translateY(-2px);
+    border-color: var(--plate-accent, var(--accent));
   }
 
-  .export-col {
+  .setup-plate.is-selected {
+    border-color: var(--plate-accent, var(--accent));
+    box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--plate-accent, var(--accent)) 65%, transparent);
+    transform: translateY(-2px) scale(1.04);
+  }
+
+  .sp-submit-plate {
+    border-style: dashed;
+    border-color: var(--hairline-strong);
+    background: var(--surface-2);
+    color: var(--text-dim);
+  }
+  .sp-submit-plate:hover {
+    border-style: solid;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .sp-plus {
+    font-size: 9px;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  .featured-head-row {
     display: flex;
-    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 20px;
-    border-left: 1px solid var(--hairline);
-    padding-left: 32px;
   }
 
-  .mini-home {
-    position: relative;
-    width: 78px;
-    height: 124px;
-    border-radius: 16px;
-    border: 2px solid var(--hairline);
-    overflow: hidden;
-    padding: 10px 8px;
+  .fh-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10.5px;
+    color: var(--text-mute);
+    margin-bottom: 4px;
+  }
+  .fh-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+  }
+
+  .fh-title {
+    margin: 0;
+    font-size: clamp(24px, 2.8vw, 34px);
+    line-height: 1.02;
+  }
+  .fh-title a:hover {
+    color: var(--accent);
+  }
+
+  .copy-hex-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--surface-2);
+    font-size: 10.5px;
+    color: var(--text);
+  }
+  .copy-hex-pill:hover {
+    border-color: var(--accent);
+  }
+  .ch-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+  }
+
+  .fh-desc {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-dim);
+    max-width: 58ch;
+  }
+
+  .ys-specs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ys-cell {
+    padding: 9px 12px;
+    border-radius: var(--r-s);
+    border: 1px solid var(--hairline);
+    background: color-mix(in srgb, var(--bg) 42%, transparent);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    background: #0b0b0c;
-    flex-shrink: 0;
+    gap: 2px;
+    min-width: 0;
+  }
+  .yc-lbl {
+    font-size: 9px;
+    color: var(--text-mute);
+  }
+  .yc-val {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .mini-wp {
+  .site-accent-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .sa-lbl {
+    font-size: 10px;
+    color: var(--text-mute);
+  }
+  .sa-swatches {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .sa-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    transition: transform var(--spring-fast), border-color var(--fx-fast);
+  }
+  .sa-dot:hover {
+    transform: scale(1.14);
+  }
+  .sa-dot.is-selected {
+    border-color: var(--text);
+    transform: scale(1.16);
+  }
+
+  /* RIGHT HARDWARE DEVICE STAGE */
+  .export-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    border-left: 1px solid var(--hairline);
+    padding-left: clamp(20px, 3vw, 38px);
+  }
+
+  .phone-stage-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .phone-aura {
     position: absolute;
-    inset: 0;
-    opacity: 0.72;
+    inset: -14%;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--stage-accent, var(--accent)) 32%, transparent), transparent 68%);
+    filter: blur(26px);
+    pointer-events: none;
     transition: background 320ms ease;
   }
 
-  .mini-clock {
+  .yours-phone {
     position: relative;
-    z-index: 1;
-    font-size: 16px;
-    color: #f2efe8;
-    text-align: center;
-  }
-
-  .mini-tiles {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 5px;
-  }
-
-  .mini-tile {
-    aspect-ratio: 1;
-    border-radius: 7px;
+    width: 196px;
+    aspect-ratio: 9 / 19.2;
+    border-radius: 30px;
+    padding: 6px;
+    background: #0d0e11;
+    border: 2px solid color-mix(in srgb, var(--stage-accent, var(--accent)) 45%, rgba(255, 255, 255, 0.14));
+    box-shadow: 0 28px 60px -18px rgba(0, 0, 0, 0.72);
     overflow: hidden;
-    display: grid;
-    place-items: center;
-    background: rgba(242, 239, 232, 0.14);
-    transition: clip-path var(--spring-fast);
   }
 
-  .mini-tile svg {
+  .yp-cam {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    background: #050507;
+    z-index: 6;
+  }
+
+  .yp-screen {
+    position: absolute;
+    inset: 6px;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+    border-radius: 24px;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 240ms ease;
+  }
+  .yp-screen.is-visible {
+    opacity: 1;
+  }
+
+  .yp-shot-switch {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 6;
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--r-pill);
+    background: rgba(11, 11, 12, 0.84);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    gap: 2px;
+  }
+  .yp-shot-switch[hidden] {
+    display: none;
+  }
+  .yp-sw-btn {
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    font-size: 9px;
+    color: rgba(242, 239, 232, 0.72);
+  }
+  .yp-sw-btn.is-active {
+    background: var(--stage-accent, var(--accent));
+    color: #fff;
+  }
+
+  /* CALIBRATED ACTION DOCK */
+  .export-dock {
     width: 100%;
-    height: 100%;
-    display: block;
-  }
-
-  .mini-tiles[data-mini-shape='squircle'] .mini-tile { clip-path: url(#clip-squircle); }
-  .mini-tiles[data-mini-shape='circle'] .mini-tile { clip-path: circle(50% at 50% 50%); }
-  .mini-tiles[data-mini-shape='teardrop'] .mini-tile { clip-path: url(#clip-teardrop); }
-  .mini-tiles[data-mini-shape='hexagon'] .mini-tile { clip-path: polygon(50% 2%, 95% 26%, 95% 74%, 50% 98%, 5% 74%, 5% 26%); }
-  .mini-tiles[data-mini-shape='square'] .mini-tile { clip-path: inset(0 round 12%); }
-
-  .export-meta {
+    max-width: 320px;
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-  }
-
-  .palette-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 2px;
-  }
-
-  .palette-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
-    border-radius: 9999px;
-    background: var(--surface-2);
-    font-size: 10px;
-    color: var(--text-dim);
-  }
-
-  .chip-swatch {
-    width: 10px;
-    height: 10px;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-  }
-
-  .export-label {
-    color: var(--text-mute);
-    font-size: 11px;
-  }
-
-  .export-summary {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .export-actions {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
     gap: 10px;
   }
 
-  .preview-json-btn {
+  .dock-utils {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline-strong);
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    overflow: hidden;
+  }
+
+  .du-btn {
+    flex: 1;
+    height: 100%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 48px;
-    padding: 0 16px;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--hairline);
+    font-size: 9.5px;
     color: var(--text-dim);
-    font-size: 11px;
-    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
+    white-space: nowrap;
+    padding: 0 6px;
+    transition: color var(--fx-fast), background-color var(--fx-fast);
+  }
+  .du-btn:hover,
+  .du-btn[aria-expanded='true'] {
+    color: var(--text);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .du-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--hairline);
+    flex-shrink: 0;
   }
 
-  .preview-json-btn:hover,
-  .preview-json-btn[aria-expanded='true'] {
-    border-color: var(--accent);
-    color: var(--text);
-    background: var(--surface-2);
+  .export-btn {
+    width: 100%;
+    height: 46px;
+    min-height: 46px;
+    font-size: 13.5px;
+    text-align: center;
   }
 
   .orion-json-drawer {
@@ -491,209 +748,217 @@ const wallpapers = [
   @media (max-width: 959px) {
     .yours-strip {
       grid-template-columns: minmax(0, 1fr);
-      padding: 22px 20px;
       gap: 24px;
     }
 
     .export-col {
-      align-items: flex-start;
       border-left: none;
       border-top: 1px solid var(--hairline);
       padding-left: 0;
-      padding-top: 20px;
+      padding-top: 24px;
     }
+  }
 
-    .export-meta {
-      align-items: flex-start;
+  @media (max-width: 540px) {
+    .ys-specs-grid {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
 
 <script>
+  import { playSnapSfx, playTickSfx } from '../scripts/soundfx';
+
+  interface FeaturedSetupClient {
+    slug: string;
+    title: string;
+    author: string;
+    description: string;
+    fileName: string;
+    sizeLabel: string;
+    downloadUrl: string;
+    detailUrl: string;
+    accentHex: string;
+    grid: string;
+    clock: string;
+    drawer: string;
+    icons: string;
+    homeShot: string;
+    drawerShot: string;
+    rawPreviewJson: Record<string, unknown>;
+  }
+
+  const rawText = document.getElementById('yours-setups-data')?.textContent || '[]';
+  const pool: FeaturedSetupClient[] = JSON.parse(rawText);
+
+  const yoursDeck = document.querySelector<HTMLElement>('[data-yours-deck]');
+  const plateBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-featured-pick]'));
   const wpBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-wp-accent]'));
-  const readout = document.querySelector<HTMLElement>('[data-accent-readout]');
-  const summaryEl = document.querySelector<HTMLElement>('[data-export-summary]');
-  const exportBtn = document.querySelector<HTMLButtonElement>('[data-export-orion]');
   const live = document.querySelector<HTMLElement>('[data-yours-live]');
   const root = document.documentElement;
 
-  let activeName = 'Ember Ink';
-  let activeHex = '#F56A36';
+  const dailyBadgeEl = document.querySelector<HTMLElement>('[data-daily-badge]');
+  const ysDot = document.querySelector<HTMLElement>('[data-ys-dot]');
+  const ysAuthor = document.querySelector<HTMLElement>('[data-ys-author]');
+  const ysSize = document.querySelector<HTMLElement>('[data-ys-size]');
+  const ysTitleLink = document.querySelector<HTMLAnchorElement>('[data-ys-title-link]');
+  const ysDesc = document.querySelector<HTMLElement>('[data-ys-desc]');
+  const ysGrid = document.querySelector<HTMLElement>('[data-ys-grid]');
+  const ysClock = document.querySelector<HTMLElement>('[data-ys-clock]');
+  const ysDrawer = document.querySelector<HTMLElement>('[data-ys-drawer]');
+  const ysIcons = document.querySelector<HTMLElement>('[data-ys-icons]');
+  const ysHexBtn = document.querySelector<HTMLButtonElement>('[data-ys-copy-hex]');
+  const ysHexDot = document.querySelector<HTMLElement>('[data-ys-hex-dot]');
+  const ysHexTxt = document.querySelector<HTMLElement>('[data-ys-hex-txt]');
 
-  function getShapeState() {
-    const gridEl = document.querySelector<HTMLElement>('[data-icon-grid]');
-    const slider = document.querySelector<HTMLInputElement>('[data-grid-slider]');
-    const shape = gridEl?.getAttribute('data-current-shape') || 'squircle';
-    const cols = Number(slider?.value || 4);
-    return { shape, cols };
-  }
+  const homeImg = document.querySelector<HTMLImageElement>('[data-ys-screen="home"]');
+  const drawerImg = document.querySelector<HTMLImageElement>('[data-ys-screen="drawer"]');
+  const shotSwitchWrap = document.querySelector<HTMLElement>('[data-ys-shot-switch]');
+  const shotBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-ys-shot-btn]'));
 
-  function refreshSummary() {
-    const { shape, cols } = getShapeState();
-    const label = shape.charAt(0).toUpperCase() + shape.slice(1);
-    if (summaryEl) summaryEl.textContent = `${activeName} · ${cols} × ${cols} ${label}`;
-  }
-
-  const swAccent = document.querySelector<HTMLElement>('[data-swatch="accent"]');
-  const swTint = document.querySelector<HTMLElement>('[data-swatch="tint"]');
-  const swDeep = document.querySelector<HTMLElement>('[data-swatch="deep"]');
-  const hxAccent = document.querySelector<HTMLElement>('[data-hex="accent"]');
-  const hxTint = document.querySelector<HTMLElement>('[data-hex="tint"]');
-  const hxDeep = document.querySelector<HTMLElement>('[data-hex="deep"]');
-  const miniWp = document.querySelector<HTMLElement>('[data-mini-wp]');
-
-  function syncChips(accent: string, tint: string, deep: string) {
-    if (swAccent) swAccent.style.background = accent;
-    if (swTint) swTint.style.background = tint;
-    if (swDeep) swDeep.style.background = deep;
-    if (hxAccent) hxAccent.textContent = accent;
-    if (hxTint) hxTint.textContent = tint;
-    if (hxDeep) hxDeep.textContent = deep;
-    if (miniWp) {
-      miniWp.style.background = `linear-gradient(155deg, ${deep} 0%, ${accent} 100%)`;
-    }
-  }
-
-  function applyWallpaper(btn: HTMLButtonElement) {
-    const id = btn.dataset.wpAccent || 'orange';
-    activeName = btn.dataset.wpName || 'Ember Ink';
-    activeHex = btn.dataset.wpHex || '#F56A36';
-    const activeTint = btn.dataset.wpTint || '#FFB899';
-    const activeDeep = btn.dataset.wpDeep || '#240D07';
-
-    root.setAttribute('data-accent', id);
-
-    wpBtns.forEach((b) => {
-      const selected = b === btn;
-      b.classList.toggle('is-selected', selected);
-      b.setAttribute('aria-checked', String(selected));
-      b.classList.remove('is-pulsing');
-    });
-    requestAnimationFrame(() => btn.classList.add('is-pulsing'));
-
-    syncChips(activeHex, activeTint, activeDeep);
-    if (readout) readout.textContent = `${activeName.toUpperCase()} · ${activeHex}`;
-    refreshSummary();
-    syncJsonPreview();
-    if (live) live.textContent = `Active wallpaper accent: ${activeName}`;
-  }
-
-  wpBtns.forEach((btn, i) => {
-    btn.addEventListener('click', () => applyWallpaper(btn));
-    btn.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        const next = wpBtns[(i + 1) % wpBtns.length];
-        next.focus();
-        applyWallpaper(next);
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const prev = wpBtns[(i - 1 + wpBtns.length) % wpBtns.length];
-        prev.focus();
-        applyWallpaper(prev);
-      }
-    });
-  });
-
-  // Update summary, live JSON preview & mini-home icon shapes when settings change
-  const miniTiles = document.querySelector<HTMLElement>('[data-mini-tiles]');
   const previewBtn = document.querySelector<HTMLButtonElement>('[data-preview-orion]');
   const jsonDrawer = document.querySelector<HTMLElement>('[data-orion-drawer]');
   const jsonCodeEl = document.querySelector<HTMLElement>('[data-orion-json]');
+  const jsonFileEl = document.querySelector<HTMLElement>('[data-json-filename]');
+  const qrBtn = document.querySelector<HTMLButtonElement>('[data-yours-qr]');
+  const bpLink = document.querySelector<HTMLAnchorElement>('[data-ys-blueprint-link]');
+  const exportLink = document.querySelector<HTMLAnchorElement>('[data-export-orion]');
 
-  function buildPayload(includeTimestamp = false) {
-    const { shape, cols } = getShapeState();
-    const isVelvet = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
-    return {
-      app: 'com.gxdevs.orion',
-      format: 'orion-backup-v1',
-      ...(includeTimestamp ? { exportedAt: new Date().toISOString() } : {}),
-      theme: root.getAttribute('data-theme') || 'dark',
-      skin: isVelvet ? 'velvet' : 'default',
-      accent: { name: activeName, hex: activeHex },
-      desktop: { gridColumns: cols, gridRows: cols, iconShape: shape },
-      scribeGestures: ['Y', 'S', 'O', 'Triangle', 'Z', 'Check', 'Star'],
-    };
+  let activeSetup: FeaturedSetupClient | null = pool[0] || null;
+  let activeShot: 'home' | 'drawer' = 'home';
+
+  function selectShot(which: 'home' | 'drawer') {
+    activeShot = which;
+    shotBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.ysShotBtn === which));
+    if (homeImg) homeImg.classList.toggle('is-visible', which === 'home');
+    if (drawerImg) drawerImg.classList.toggle('is-visible', which === 'drawer');
   }
 
-  function syncJsonPreview() {
-    if (!jsonDrawer || jsonDrawer.hidden || !jsonCodeEl) return;
-    jsonCodeEl.textContent = JSON.stringify(buildPayload(false), null, 2);
+  function renderSetup(setup: FeaturedSetupClient, isDaily = false) {
+    activeSetup = setup;
+    if (yoursDeck) yoursDeck.style.setProperty('--stage-accent', setup.accentHex);
+
+    plateBtns.forEach((btn, idx) => {
+      const match = btn.dataset.featuredPick === setup.slug;
+      btn.classList.toggle('is-selected', match);
+      btn.setAttribute('aria-selected', String(match));
+      const tag = btn.querySelector<HTMLElement>('[data-plate-tag]');
+      if (tag && isDaily) tag.hidden = !match;
+      void idx;
+    });
+
+    if (ysDot) ysDot.style.background = setup.accentHex;
+    if (ysAuthor) ysAuthor.textContent = `@${setup.author}`;
+    if (ysSize) ysSize.textContent = setup.sizeLabel;
+    if (ysTitleLink) {
+      ysTitleLink.textContent = setup.title;
+      ysTitleLink.href = setup.detailUrl;
+    }
+    if (ysDesc) ysDesc.textContent = setup.description;
+    if (ysGrid) ysGrid.textContent = setup.grid;
+    if (ysClock) ysClock.textContent = setup.clock;
+    if (ysDrawer) ysDrawer.textContent = setup.drawer;
+    if (ysIcons) ysIcons.textContent = setup.icons;
+    if (ysHexBtn) ysHexBtn.dataset.ysCopyHex = setup.accentHex;
+    if (ysHexDot) ysHexDot.style.background = setup.accentHex;
+    if (ysHexTxt) ysHexTxt.textContent = setup.accentHex;
+
+    if (homeImg) {
+      homeImg.src = setup.homeShot;
+      homeImg.alt = `${setup.title} home screen`;
+    }
+    if (drawerImg) {
+      drawerImg.src = setup.drawerShot || setup.homeShot;
+      drawerImg.alt = `${setup.title} app drawer`;
+    }
+    if (shotSwitchWrap) shotSwitchWrap.hidden = !setup.drawerShot;
+    selectShot('home');
+
+    if (bpLink) bpLink.href = setup.detailUrl;
+    if (qrBtn) {
+      qrBtn.dataset.yoursQr = setup.downloadUrl;
+      qrBtn.dataset.yoursQrTitle = `${setup.title} (${setup.fileName})`;
+    }
+    if (exportLink) {
+      exportLink.href = setup.downloadUrl;
+      exportLink.setAttribute('download', setup.fileName);
+      exportLink.textContent = `Download ${setup.fileName} (${setup.sizeLabel})`;
+    }
+
+    if (jsonFileEl) jsonFileEl.textContent = setup.fileName.toUpperCase();
+    if (jsonCodeEl) jsonCodeEl.textContent = JSON.stringify(setup.rawPreviewJson, null, 2);
+    if (live) live.textContent = `Selected setup: ${setup.title} by @${setup.author}`;
   }
+
+  // Automatic UTC daily rotation across all uploaded setups in pool
+  if (pool.length > 0) {
+    const utcDay = Math.floor(Date.now() / 86400000);
+    const dailyIdx = utcDay % pool.length;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (dailyBadgeEl) dailyBadgeEl.textContent = `TODAY · ${todayStr} · ${pool.length} IN ARCHIVE`;
+    renderSetup(pool[dailyIdx], true);
+  }
+
+  plateBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = pool.find((x) => x.slug === btn.dataset.featuredPick);
+      if (!item) return;
+      playTickSfx(540, 0.02);
+      renderSetup(item, false);
+    });
+  });
+
+  shotBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      selectShot(b.dataset.ysShotBtn === 'drawer' ? 'drawer' : 'home');
+      playTickSfx(500, 0.02);
+    });
+  });
+
+  ysHexBtn?.addEventListener('click', async () => {
+    const hex = ysHexBtn.dataset.ysCopyHex || '#F56A36';
+    try {
+      await navigator.clipboard.writeText(hex);
+      if (ysHexTxt) ysHexTxt.textContent = `COPIED ${hex}`;
+      playSnapSfx();
+      setTimeout(() => { if (ysHexTxt) ysHexTxt.textContent = hex; }, 1400);
+    } catch {}
+  });
+
+  wpBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.wpAccent || 'orange';
+      root.style.removeProperty('--accent');
+      root.style.removeProperty('--accent-soft');
+      root.setAttribute('data-accent', id);
+      wpBtns.forEach((b) => {
+        const hit = b === btn;
+        b.classList.toggle('is-selected', hit);
+        b.setAttribute('aria-checked', String(hit));
+      });
+      playTickSfx(580, 0.02);
+    });
+  });
 
   previewBtn?.addEventListener('click', () => {
     if (!jsonDrawer) return;
     const opening = jsonDrawer.hidden;
     jsonDrawer.hidden = !opening;
     previewBtn.setAttribute('aria-expanded', String(opening));
-    if (opening) syncJsonPreview();
+    playTickSfx(520, 0.02);
   });
 
-  window.addEventListener('orion:shape-update', (e: Event) => {
-    const d = (e as CustomEvent<{ shape: string }>).detail;
-    if (d && miniTiles) miniTiles.setAttribute('data-mini-shape', d.shape);
-    refreshSummary();
-    syncJsonPreview();
+  qrBtn?.addEventListener('click', () => {
+    const rel = qrBtn.dataset.yoursQr || activeSetup?.downloadUrl || '/setups';
+    const absUrl = new URL(rel, window.location.href).toString();
+    window.dispatchEvent(
+      new CustomEvent('orion:open-qr', {
+        detail: {
+          url: absUrl,
+          title: qrBtn.dataset.yoursQrTitle || 'Download .orion on Android',
+          kicker: 'DIRECT PHONE TRANSFER · SCAN QR',
+        },
+      })
+    );
   });
-  document.querySelector('[data-grid-slider]')?.addEventListener('input', () => {
-    refreshSummary();
-    syncJsonPreview();
-  });
-  document.querySelectorAll('[data-shape-btn]').forEach((b) =>
-    b.addEventListener('click', () =>
-      window.setTimeout(() => {
-        refreshSummary();
-        syncJsonPreview();
-      }, 20)
-    )
-  );
-
-  // Real .orion JSON export
-  exportBtn?.addEventListener('click', () => {
-    const payload = buildPayload(true);
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'orion-setup.orion';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-
-    const prev = exportBtn.textContent;
-    exportBtn.textContent = 'Saved orion-setup.orion';
-    window.setTimeout(() => {
-      exportBtn.textContent = prev;
-    }, 2000);
-  });
-
-  const mo = new MutationObserver(() => {
-    const isVelvet = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
-    if (isVelvet) {
-      const fid = root.getAttribute('data-festival') || 'christmas';
-      const labels: Record<string, [string, string, string, string]> = {
-        christmas: ['Festive Winter', '#C21E3A', '#F3D38C', '#23070D'],
-        newyear: ['New Year Gold', '#F5D061', '#60A5FA', '#0F172A'],
-        holi: ['Holi Gulal', '#F43F5E', '#FACC15', '#1F0924'],
-        diwali: ['Diwali Lights', '#FF8A2B', '#FFD166', '#240E05'],
-        eid: ['Eid Crescent', '#34D399', '#FBBF24', '#06281E'],
-        lantern: ['Sky Lanterns', '#FB923C', '#FDE047', '#261005'],
-        freedom: ['Tricolor Spark', '#FF9933', '#138808', '#0D1B12'],
-        spring: ['Basant Blossom', '#FB7185', '#FDE047', '#290B14'],
-      };
-      const [name, hex, tint, deep] = labels[fid] || labels.christmas;
-      activeName = name;
-      activeHex = hex;
-      wpBtns.forEach((b) => {
-        b.classList.remove('is-selected');
-        b.setAttribute('aria-checked', 'false');
-      });
-      syncChips(hex, tint, deep);
-      if (readout) readout.textContent = `${name.toUpperCase()} · ${hex}`;
-      refreshSummary();
-    }
-    syncJsonPreview();
-  });
-  mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-festival', 'data-accent', 'data-theme'] });
 </script>

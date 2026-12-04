@@ -1,0 +1,848 @@
+---
+import '../styles/clock-fonts.css';
+/**
+ * Clock Studio: a live Immersive clock on a zen wallpaper (monk under a straw hat) that visitors can play with.
+ *   Behind      the clock slips behind the subject (the wallpaper's cut-out is drawn over it)
+ *   Fit around  every digit stretches down until it meets the subject, the way the app fits it
+ *   Front       a plain clock over the wallpaper
+ * Drag the clock up and down, pick one of eight of the app's clock fonts, a colour and a size.
+ * Everything is drawn on one canvas; it only redraws when something changes.
+ */
+const STYLES = [
+  { id: 'brush', label: 'Brush outline', family: 'Clock Caveat Brush', outline: true },
+  { id: 'poster', label: 'Poster', family: 'Clock Bebas' },
+  { id: 'bold', label: 'Bold', family: 'Clock Anton' },
+  { id: 'editorial', label: 'Editorial', family: 'Clock Instrument' },
+  { id: 'bubble', label: 'Bubble', family: 'Clock Fredoka' },
+  { id: 'dots', label: 'Dot matrix', family: 'Clock Doto' },
+  { id: 'neon', label: 'Neon', family: 'Clock Monoton' },
+  { id: 'wide', label: 'Wide', family: 'Clock Unbounded' },
+  { id: 'vogue', label: 'Vogue', family: 'Clock Bodoni' },
+];
+const COLORS = [
+  { id: 'ink', label: 'Ink', value: '#2A2926' },
+  { id: 'cream', label: 'Cream', value: '#FBF6E6' },
+  { id: 'sage', label: 'Sage', value: '#566F52' },
+  { id: 'straw', label: 'Straw', value: '#A9874C' },
+  { id: 'orion', label: 'Orion orange', value: '#FF6A36' },
+  { id: 'rose', label: 'Rose', value: '#E0708F' },
+];
+const MODES = [
+  { id: 'behind', label: 'Behind', note: 'The digits slip behind the monk: depth from one photo.' },
+  { id: 'fit', label: 'Fit around', note: 'Each digit stretches down until it meets the hat.' },
+  { id: 'front', label: 'Front', note: 'A classic clock, over the wallpaper.' },
+];
+---
+
+<article class="studio" data-clock-studio>
+  <div class="studio-screen">
+    <canvas
+      class="studio-canvas"
+      width="540"
+      height="1200"
+      tabindex="0"
+      data-studio-canvas
+      role="img"
+      aria-label="Live clock on a zen wallpaper of a monk under a straw hat. Drag, or use the up and down arrow keys, to move the clock."
+    ></canvas>
+    <span class="studio-hint t-mono" data-studio-hint aria-hidden="true">↕ drag the clock</span>
+  </div>
+
+  <div class="studio-panel">
+    <div class="studio-kicker t-mono">IMMERSIVE CLOCK · PLAY WITH IT</div>
+    <h3 class="studio-title t-display">Wrap the time around your wallpaper.</h3>
+    <p class="studio-lead">
+      Orion finds the subject in your wallpaper. Slip the clock behind it, or let every digit fit around it.
+    </p>
+
+    <div class="studio-group">
+      <span class="studio-label t-mono" id="studio-mode-label">Mode</span>
+      <div class="studio-modes" role="radiogroup" aria-labelledby="studio-mode-label" data-studio-modes style="--i: 1">
+        <span class="mode-pill" aria-hidden="true"></span>
+        {
+          MODES.map((m, i) => (
+            <button type="button" role="radio" aria-checked={i === 1 ? 'true' : 'false'} data-mode={m.id} data-note={m.note}>
+              {m.label}
+            </button>
+          ))
+        }
+      </div>
+      <p class="studio-note" data-studio-note aria-live="polite">{MODES[1].note}</p>
+    </div>
+
+    <div class="studio-group">
+      <span class="studio-label t-mono" id="studio-style-label">Style</span>
+      <div class="studio-styles" role="radiogroup" aria-labelledby="studio-style-label">
+        {
+          STYLES.map((s, i) => (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={i === 0 ? 'true' : 'false'}
+              aria-label={s.label}
+              title={s.label}
+              data-style={s.id}
+              data-family={s.family}
+              data-outline={s.outline ? '1' : undefined}
+              style={`font-family: '${s.family}', var(--font-display, system-ui)`}
+            >
+              08
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="studio-row">
+      <div class="studio-group">
+        <span class="studio-label t-mono" id="studio-colour-label">Colour</span>
+        <div class="studio-swatches" role="radiogroup" aria-labelledby="studio-colour-label">
+          {
+            COLORS.map((c, i) => (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={i === 0 ? 'true' : 'false'}
+                aria-label={c.label}
+                title={c.label}
+                data-color={c.value}
+                style={`--sw: ${c.value}`}
+              />
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="studio-row studio-sliders">
+      <label class="studio-group studio-size">
+        <span class="studio-label t-mono">Width <output data-studio-wv>86%</output></span>
+        <input type="range" min="25" max="100" value="86" data-studio-width aria-label="Clock width, percent of the screen" />
+      </label>
+      <label class="studio-group studio-size">
+        <span class="studio-label t-mono">Height <output data-studio-hv>40%</output></span>
+        <input type="range" min="8" max="70" value="40" data-studio-height aria-label="Clock height, percent of the screen" />
+      </label>
+    </div>
+  </div>
+</article>
+
+<style>
+  .studio {
+    position: relative;
+    height: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(18px, 2.4vw, 34px);
+    align-items: center;
+    padding: clamp(16px, 2vw, 26px);
+  }
+
+  .studio-screen {
+    position: relative;
+    height: min(100%, 620px);
+    aspect-ratio: 1080 / 2400;
+    border-radius: 30px;
+    overflow: hidden;
+    background: #050505;
+    box-shadow:
+      0 0 0 6px #0b0b0c,
+      0 0 0 7px rgba(255, 255, 255, 0.12),
+      0 30px 60px -20px rgba(0, 0, 0, 0.8);
+    touch-action: none;
+  }
+
+  .studio-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    outline: none;
+  }
+
+  .studio-canvas:active {
+    cursor: grabbing;
+  }
+
+  .studio-canvas:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--accent);
+  }
+
+  .studio-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 16%;
+    transform: translateX(-50%);
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(8px);
+    color: #f2efe8;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 400ms ease;
+  }
+
+  .studio-hint.is-gone {
+    opacity: 0;
+  }
+
+  .studio-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .studio-kicker {
+    color: var(--accent);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+  }
+
+  .studio-title {
+    margin: -6px 0 0;
+    font-size: clamp(26px, 2.6vw, 38px);
+    line-height: 1.02;
+    color: var(--text);
+  }
+
+  .studio-lead {
+    margin: -4px 0 0;
+    color: var(--text-dim);
+    font-size: 15px;
+    line-height: 1.5;
+    max-width: 38ch;
+  }
+
+  .studio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .studio-label {
+    color: var(--text-mute);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .studio-modes {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--surface-2, rgba(255, 255, 255, 0.05));
+    border: 1px solid var(--hairline);
+    max-width: 360px;
+  }
+
+  .studio-modes button {
+    position: relative;
+    z-index: 1;
+    min-height: 40px;
+    border-radius: 999px;
+    color: var(--text-dim);
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: color 260ms ease;
+  }
+
+  .studio-modes button[aria-checked='true'] {
+    color: var(--accent-ink, #0b0b0c);
+  }
+
+  .mode-pill {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 3);
+    border-radius: 999px;
+    background: var(--accent);
+    transform: translateX(calc(var(--i, 0) * 100%));
+    transition: transform 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .studio-note {
+    margin: 0;
+    min-height: 1.4em;
+    color: var(--text-mute);
+    font-size: 13px;
+  }
+
+  .studio-styles {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 560px;
+  }
+
+  @media (max-width: 1100px) {
+    .studio-styles {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  .studio-styles button {
+    height: 52px;
+    border-radius: 14px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-2, rgba(255, 255, 255, 0.04));
+    color: var(--text);
+    font-size: 26px;
+    line-height: 1;
+    overflow: hidden;
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease,
+      transform 360ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .studio-styles button:hover {
+    transform: translateY(-2px);
+    border-color: var(--text-mute);
+  }
+
+  .studio-styles button[aria-checked='true'] {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+
+  .studio-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px 28px;
+    align-items: flex-end;
+  }
+
+  .studio-swatches {
+    display: flex;
+    gap: 8px;
+  }
+
+  .studio-swatches button {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--sw);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+    transition: transform 360ms cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 200ms ease;
+  }
+
+  .studio-swatches button[aria-checked='true'] {
+    transform: scale(1.12);
+    box-shadow:
+      0 0 0 2px var(--surface-1, #111),
+      0 0 0 4px var(--sw);
+  }
+
+  .studio-size {
+    flex: 1;
+    min-width: 140px;
+    max-width: 240px;
+  }
+
+  .studio-size output {
+    margin-left: 6px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .studio-size input {
+    accent-color: var(--accent);
+    width: 100%;
+    min-height: 30px;
+  }
+
+  @media (max-width: 760px) {
+    .studio {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      padding: 18px 16px 22px;
+    }
+
+    .studio-screen {
+      height: auto;
+      width: min(68vw, 270px);
+    }
+
+    .studio-panel {
+      width: 100%;
+    }
+
+    .studio-modes,
+    .studio-styles {
+      max-width: none;
+    }
+    .studio-styles {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-clock-studio]');
+  const canvas = root?.querySelector<HTMLCanvasElement>('[data-studio-canvas]');
+  const ctx = canvas?.getContext('2d');
+
+  if (root && canvas && ctx) {
+    const W = 540;
+    const H = 1200;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hint = root.querySelector<HTMLElement>('[data-studio-hint]');
+    const note = root.querySelector<HTMLElement>('[data-studio-note]');
+    const modeGroup = root.querySelector<HTMLElement>('[data-studio-modes]')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mode]'));
+    const styleBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-style]'));
+    const colorBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-color]'));
+    const widthInput = root.querySelector<HTMLInputElement>('[data-studio-width]')!;
+    const heightInput = root.querySelector<HTMLInputElement>('[data-studio-height]')!;
+    const widthOut = root.querySelector<HTMLOutputElement>('[data-studio-wv]');
+    const heightOut = root.querySelector<HTMLOutputElement>('[data-studio-hv]');
+
+    type Mode = 'behind' | 'fit' | 'front';
+    let mode: Mode = 'fit';
+    let family = styleBtns[0].dataset.family || 'Clock Caveat Brush';
+    let outline = styleBtns[0].dataset.outline === '1';
+    let color = colorBtns[0].dataset.color || '#2A2926';
+    // Like the app's Depth Studio: width is a share of the screen's width, height a share of its
+    // height. Digits are stretched to that height; in Fit around it is the most they may reach.
+    let share = Number(widthInput.value) / 100;
+    let heightShare = Number(heightInput.value) / 100;
+    // Where the digits rest in each mode until the visitor drags them (canvas units).
+    // Behind: low enough that the mark covers their feet. Fit / Front: up in the open sky.
+    const REST: Record<string, number> = { behind: 0, fit: 190, front: 250 };
+    let clockTop = 190; // top of the digits, in canvas units (animated)
+    let topGoal = 190;
+    // Offscreen layers for the outline style: the stretched glyphs, then the ring drawn around them
+    const glyphLayer = document.createElement('canvas');
+    const ringLayer = document.createElement('canvas');
+    glyphLayer.width = ringLayer.width = W;
+    glyphLayer.height = ringLayer.height = H;
+    const gctx = glyphLayer.getContext('2d')!;
+    const rctx = ringLayer.getContext('2d')!;
+    let topVel = 0;
+    let dragged = false;
+    let touched = false;
+    let ready = false; // wallpaper + font loaded: until then, show the wallpaper only
+
+    const is24h = (() => {
+      try {
+        return !new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12;
+      } catch {
+        return false;
+      }
+    })();
+    const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const two = (n: number) => String(n).padStart(2, '0');
+    const timeText = (d: Date) => `${two(is24h ? d.getHours() : d.getHours() % 12 || 12)}:${two(d.getMinutes())}`;
+    const dateText = (d: Date) => `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
+
+    // ── Wallpaper layers + the subject's alpha, for "fit around" ──
+    const bg = new Image();
+    const subject = new Image();
+    bg.decoding = 'async';
+    subject.decoding = 'async';
+    let mask: Uint8ClampedArray | null = null;
+    const MW = 135;
+    const MH = 300;
+    const MK = W / MW;
+
+    function buildMask() {
+      const c = document.createElement('canvas');
+      c.width = MW;
+      c.height = MH;
+      const g = c.getContext('2d', { willReadFrequently: true })!;
+      g.drawImage(subject, 0, 0, MW, MH);
+      mask = g.getImageData(0, 0, MW, MH).data;
+    }
+
+    /** First subject row at or below `y` across columns x0..x1 (canvas units); H if none. */
+    function subjectTop(x0: number, x1: number, y: number): number {
+      if (!mask) return H;
+      const c0 = Math.max(0, Math.floor(x0 / MK));
+      const c1 = Math.min(MW - 1, Math.ceil(x1 / MK));
+      const r0 = Math.max(0, Math.floor(y / MK));
+      let best = MH;
+      for (let c = c0; c <= c1; c++) {
+        for (let r = r0; r < best; r++) {
+          if (mask[(r * MW + c) * 4 + 3] > 60) {
+            best = r;
+            break;
+          }
+        }
+      }
+      return best * MK;
+    }
+
+    // ── Per-digit stretch springs (so switching modes morphs the digits) ──
+    const stretch = [1, 1, 1, 1, 1];
+    const vel = [0, 0, 0, 0, 0];
+    const target = [1, 1, 1, 1, 1];
+
+    // Digit change morph
+    let shown = timeText(new Date());
+    let prev = shown;
+    let morphStart = -1e9;
+    const MORPH_MS = 620;
+
+    interface Glyphs {
+      F: number;
+      xs: number[];
+      ws: number[];
+      gh: number;
+      total: number;
+    }
+    function layout(text: string): Glyphs {
+      ctx!.font = `100px '${family}'`;
+      ctx!.textBaseline = 'alphabetic'; // measureText's ascent is relative to the current baseline
+      const raw = text.split('').map((ch) => ctx!.measureText(ch).width);
+      const gap = 6;
+      const sum = raw.reduce((a, b) => a + b, 0) + gap * (raw.length - 1);
+      const F = (100 * W * share) / sum;
+      const k = F / 100;
+      ctx!.font = `${F}px '${family}'`;
+      const gh = ctx!.measureText('0').actualBoundingBoxAscent || F * 0.7;
+      const ws = raw.map((w) => w * k);
+      const total = sum * k;
+      let x = (W - total) / 2;
+      const xs = ws.map((w) => {
+        const at = x;
+        x += w + gap * k;
+        return at;
+      });
+      return { F, xs, ws, gh, total };
+    }
+
+    /** Behind: put the digits so the mark's top edge crosses them a little past half their height. */
+    function behindTop(L: Glyphs): number {
+      const markTop = subjectTop(L.xs[0], L.xs[4] + L.ws[4], 300);
+      return Math.max(110, Math.min(700, markTop - boxH() * 0.55));
+    }
+
+    const boxH = () => H * heightShare;
+
+    function computeTargets(L: Glyphs) {
+      if (!dragged) topGoal = mode === 'behind' ? behindTop(L) : REST[mode];
+      const full = Math.max(0.3, boxH() / L.gh); // stretch that fills the chosen height
+      for (let i = 0; i < 5; i++) {
+        if (i === 2) {
+          target[i] = 1;
+          continue;
+        }
+        if (mode !== 'fit') {
+          target[i] = full;
+          continue;
+        }
+        const bottom = subjectTop(L.xs[i] + L.ws[i] * 0.08, L.xs[i] + L.ws[i] * 0.92, topGoal + L.gh * 0.5) - 14;
+        target[i] = Math.max(Math.min(1, full), Math.min(full, (bottom - topGoal) / L.gh));
+      }
+    }
+
+    let raf = 0;
+    let last = performance.now();
+    function animate(now: number) {
+      raf = 0;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      let moving = false;
+      for (let i = 0; i < 5; i++) {
+        if (reduced) {
+          stretch[i] = target[i];
+          vel[i] = 0;
+          continue;
+        }
+        // Slightly underdamped spring: a soft, single settle
+        const k = 170;
+        const d = 19;
+        const a = k * (target[i] - stretch[i]) - d * vel[i];
+        vel[i] += a * dt;
+        stretch[i] += vel[i] * dt;
+        if (Math.abs(target[i] - stretch[i]) > 0.002 || Math.abs(vel[i]) > 0.01) moving = true;
+        else {
+          stretch[i] = target[i];
+          vel[i] = 0;
+        }
+      }
+      if (dragged || reduced) {
+        clockTop = topGoal;
+        topVel = 0;
+      } else {
+        const a = 150 * (topGoal - clockTop) - 22 * topVel;
+        topVel += a * dt;
+        clockTop += topVel * dt;
+        if (Math.abs(topGoal - clockTop) > 0.3 || Math.abs(topVel) > 0.5) moving = true;
+        else {
+          clockTop = topGoal;
+          topVel = 0;
+        }
+      }
+      if (now - morphStart < MORPH_MS) moving = true;
+      draw(now);
+      if (moving) raf = requestAnimationFrame(animate);
+    }
+    function kick() {
+      if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(animate);
+      }
+    }
+
+    function drawDigits(L: Glyphs, text: string, now: number) {
+      const glow = family === 'Clock Monoton';
+      // Outline style: draw the glyphs into a layer first, so the ring keeps one even width
+      // however far a digit is stretched (a stroke under scale(1, sy) would smear vertically).
+      const g = outline ? gctx : ctx!;
+      if (outline) g.clearRect(0, 0, W, H);
+      g.font = `${L.F}px '${family}'`;
+      g.textBaseline = 'alphabetic';
+      g.textAlign = 'left';
+      g.fillStyle = outline ? '#000' : color;
+      if (!outline) {
+        g.shadowColor = glow ? color : 'rgba(0,0,0,0.3)';
+        g.shadowBlur = glow ? 26 : 16;
+        g.shadowOffsetY = glow ? 0 : 4;
+      }
+      const mt = Math.min(1, (now - morphStart) / MORPH_MS);
+      const ease = 1 - Math.pow(1 - mt, 3);
+      text.split('').forEach((ch, i) => {
+        const sy = stretch[i];
+        const x = L.xs[i];
+        const old = prev[i];
+        const changing = mt < 1 && old !== ch && !reduced;
+        const paint = (c: string, alpha: number, dy: number) => {
+          g.save();
+          g.globalAlpha = alpha;
+          if (i === 2) {
+            // The colon keeps its shape and sits in the middle of its neighbours' height
+            g.translate(x, clockTop + ((Math.min(stretch[1], stretch[3]) - 1) * L.gh) / 2);
+          } else {
+            g.translate(x, clockTop + dy);
+            g.scale(1, sy);
+          }
+          g.fillText(c, 0, L.gh);
+          g.restore();
+        };
+        if (changing) {
+          paint(old, 1 - ease, -L.gh * 0.3 * ease);
+          paint(ch, ease, L.gh * 0.3 * (1 - ease));
+        } else paint(ch, 1, 0);
+      });
+      g.shadowColor = 'transparent';
+      g.shadowBlur = 0;
+      g.shadowOffsetY = 0;
+      if (!outline) return;
+
+      // Ring = the glyphs grown outwards in every direction, minus the glyphs themselves
+      const d = Math.max(3.5, L.F * 0.036);
+      rctx.clearRect(0, 0, W, H);
+      rctx.globalCompositeOperation = 'source-over';
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        rctx.drawImage(glyphLayer, Math.cos(a) * d, Math.sin(a) * d);
+      }
+      rctx.globalCompositeOperation = 'source-in';
+      rctx.fillStyle = color;
+      rctx.fillRect(0, 0, W, H);
+      rctx.globalCompositeOperation = 'destination-out';
+      rctx.drawImage(glyphLayer, 0, 0);
+      // A faint wash inside the digits, like the app's outline over a light wallpaper
+      gctx.globalCompositeOperation = 'source-in';
+      gctx.fillStyle = 'rgba(255, 252, 240, 0.22)';
+      gctx.fillRect(0, 0, W, H);
+      gctx.globalCompositeOperation = 'source-over';
+      rctx.globalCompositeOperation = 'source-over';
+      ctx!.drawImage(glyphLayer, 0, 0);
+      ctx!.drawImage(ringLayer, 0, 0);
+    }
+
+    function draw(now = performance.now()) {
+      ctx!.clearRect(0, 0, W, H);
+      if (bg.complete && bg.naturalWidth) ctx!.drawImage(bg, 0, 0, W, H);
+      else {
+        ctx!.fillStyle = '#E9E1C8';
+        ctx!.fillRect(0, 0, W, H);
+      }
+
+      const d = new Date();
+      if (!ready) return;
+      const L = layout(shown);
+      // Date, above the digits
+      ctx!.save();
+      ctx!.fillStyle = color;
+      ctx!.globalAlpha = 0.95;
+      ctx!.font = outline
+        ? `${Math.round(W * 0.056)}px '${family}', system-ui, sans-serif`
+        : `700 ${Math.round(W * 0.042)}px 'Geist', system-ui, sans-serif`;
+      ctx!.textAlign = 'center';
+      ctx!.textBaseline = 'alphabetic';
+      (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '3px';
+      ctx!.shadowColor = outline ? 'transparent' : 'rgba(0,0,0,0.3)';
+      ctx!.shadowBlur = 10;
+      ctx!.fillText(dateText(d), W / 2, clockTop - 22);
+      ctx!.restore();
+
+      drawDigits(L, shown, now);
+
+      if (mode !== 'front' && subject.complete && subject.naturalWidth) ctx!.drawImage(subject, 0, 0, W, H);
+
+      // Status bar + search pill, so it reads as a home screen
+      // Dark status bar and a frosted search pill: the wallpaper is light
+      ctx!.fillStyle = 'rgba(32,31,28,0.86)';
+      ctx!.font = `600 17px 'Geist', system-ui, sans-serif`;
+      ctx!.textAlign = 'left';
+      ctx!.textBaseline = 'middle';
+      ctx!.fillText(timeText(d), 30, 38);
+      ctx!.fillRect(W - 58, 32, 24, 12);
+      ctx!.fillStyle = 'rgba(255,255,255,0.34)';
+      ctx!.beginPath();
+      ctx!.roundRect(34, H - 112, W - 68, 56, 28);
+      ctx!.fill();
+      ctx!.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx!.lineWidth = 1;
+      ctx!.stroke();
+      ctx!.fillStyle = 'rgba(32,31,28,0.62)';
+      ctx!.font = `400 17px 'Geist', system-ui, sans-serif`;
+      ctx!.fillText('Search apps, contacts…', 76, H - 84);
+    }
+
+    function refresh() {
+      computeTargets(layout(shown));
+      kick();
+    }
+
+    // ── Controls ──
+    function setMode(m: Mode, fromUser = true) {
+      mode = m;
+      if (fromUser) touched = true;
+      modeBtns.forEach((b, i) => {
+        const on = b.dataset.mode === m;
+        b.setAttribute('aria-checked', String(on));
+        if (on) {
+          modeGroup.style.setProperty('--i', String(i));
+          if (note) note.textContent = b.dataset.note || '';
+        }
+      });
+      refresh();
+    }
+    modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode as Mode)));
+
+    function pick(btns: HTMLButtonElement[], on: HTMLButtonElement) {
+      btns.forEach((b) => b.setAttribute('aria-checked', String(b === on)));
+    }
+    styleBtns.forEach((b) =>
+      b.addEventListener('click', async () => {
+        touched = true;
+        pick(styleBtns, b);
+        family = b.dataset.family || family;
+        outline = b.dataset.outline === '1';
+        try {
+          await document.fonts.load(`100px '${family}'`, '0123456789:');
+        } catch {}
+        refresh();
+      })
+    );
+    colorBtns.forEach((b) =>
+      b.addEventListener('click', () => {
+        touched = true;
+        pick(colorBtns, b);
+        color = b.dataset.color || color;
+        draw();
+      })
+    );
+    widthInput.addEventListener('input', () => {
+      touched = true;
+      share = Number(widthInput.value) / 100;
+      if (widthOut) widthOut.textContent = `${widthInput.value}%`;
+      refresh();
+    });
+    heightInput.addEventListener('input', () => {
+      touched = true;
+      heightShare = Number(heightInput.value) / 100;
+      if (heightOut) heightOut.textContent = `${heightInput.value}%`;
+      refresh();
+    });
+
+    // Drag (or arrow keys) to move the clock
+    let dragging = false;
+    let dragY = 0;
+    let dragTop = 0;
+    const toCanvas = (dy: number) => (dy * H) / canvas.getBoundingClientRect().height;
+    const clampTop = (y: number) => Math.max(110, Math.min(760, y));
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      touched = true;
+      dragged = true;
+      dragY = e.clientY;
+      dragTop = clockTop;
+      canvas.setPointerCapture(e.pointerId);
+      hint?.classList.add('is-gone');
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      topGoal = clampTop(dragTop + toCanvas(e.clientY - dragY));
+      refresh();
+    });
+    const endDrag = () => {
+      dragging = false;
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      touched = true;
+      dragged = true;
+      topGoal = clampTop(topGoal + (e.key === 'ArrowUp' ? -20 : 20));
+      hint?.classList.add('is-gone');
+      refresh();
+    });
+
+    // ── Load lazily, tick only while visible, and show off "fit around" once ──
+    let started = false;
+    let visible = false;
+    let timer = 0;
+    function tick() {
+      const t = timeText(new Date());
+      if (t !== shown) {
+        prev = shown;
+        shown = t;
+        morphStart = performance.now();
+        refresh();
+      }
+      timer = window.setTimeout(tick, 1000 - (Date.now() % 1000) + 10);
+    }
+    function start() {
+      if (started) return;
+      started = true;
+      bg.src = '/wallpapers/zen-bg.webp';
+      subject.src = '/wallpapers/zen-subject.webp';
+      const fontsReady = document.fonts.load(`100px '${family}'`, '0123456789:').catch(() => {});
+      Promise.all([bg.decode().catch(() => {}), subject.decode().catch(() => {}), fontsReady]).then(() => {
+        buildMask();
+        ready = true;
+        refresh();
+      });
+      draw();
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries.some((e) => e.isIntersecting);
+        if (visible) {
+          start();
+          window.clearTimeout(timer);
+          tick();
+        } else window.clearTimeout(timer);
+      },
+      { rootMargin: '300px 0px' }
+    );
+    io.observe(root);
+    draw();
+  }
+</script>

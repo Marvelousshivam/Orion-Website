@@ -41,6 +41,15 @@ const quickGestures = [
           </svg>
           Get it on Google Play
         </a>
+        <button
+          type="button"
+          class="btn-quiet qr-play-btn t-mono"
+          data-qr-play={playUrl}
+          aria-label="Scan QR code to install Orion on Android"
+          title="Scan QR code on your Android phone"
+        >
+          Scan QR ↗
+        </button>
       </div>
 
       <!-- Accessible gesture selector -->
@@ -672,7 +681,7 @@ const quickGestures = [
       }
     }
 
-    function triggerLaunch(id: GestureId, anchor?: Point) {
+    function triggerLaunch(id: GestureId, anchor?: Point, score?: number, ptCount?: number) {
       const meta = GESTURE_META[id];
       guide?.classList.add('is-hidden');
       chips.forEach((c) => c.classList.toggle('is-active', c.dataset.gestureTrigger === id));
@@ -717,7 +726,11 @@ const quickGestures = [
       }
 
       if (statusEl) {
-        statusEl.textContent = `${meta.action} → ${meta.app}`;
+        const telemetry =
+          typeof score === 'number' && typeof ptCount === 'number'
+            ? ` · ${Math.round(score * 100)}% MATCH · ${ptCount} PTS`
+            : '';
+        statusEl.textContent = `${meta.action}${telemetry} → ${meta.app}`;
       }
     }
 
@@ -855,7 +868,7 @@ const quickGestures = [
       if (match) {
         fadingStroke = { points: pts, start: performance.now(), duration: 1200, dissolve: false };
         ensureRenderLoop();
-        triggerLaunch(match.id, match.center);
+        triggerLaunch(match.id, match.center, match.score, pts.length);
       } else {
         fadingStroke = { points: pts, start: performance.now(), duration: 480, dissolve: true };
         ensureRenderLoop();

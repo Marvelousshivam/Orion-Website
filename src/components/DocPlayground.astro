@@ -1,0 +1,1378 @@
+---
+import '../styles/clock-fonts.css';
+import PrimeGem from './PrimeGem.astro';
+import { ICON_SHAPES } from '../scripts/iconShapes';
+import { DRAWER_TRANSITIONS } from '../scripts/drawerScreen';
+import { CLOCK_COLORS, CLOCK_STYLES, CLOCK_SUBJECTS } from '../scripts/depthClockPainter';
+
+interface Props {
+  kind:
+    | 'layouts'
+    | 'fit-around'
+    | 'clock-styles'
+    | 'drawer'
+    | 'search'
+    | 'scribe'
+    | 'transitions'
+    | 'look'
+    | 'motion'
+    | 'flex'
+    | 'bedtime'
+    | 'migrator';
+}
+
+const { kind } = Astro.props;
+
+const layoutBrandIcons = ['youtube', 'spotify', 'camera', 'maps', 'chrome', 'gmail', 'notes', 'settings'];
+
+const clockFaceGallery = Array.from({ length: 26 }, (_, i) => ({
+  id: i,
+  src: `/faces/face-${String(i).padStart(2, '0')}.webp`,
+  label: `Clock face ${String(i + 1).padStart(2, '0')}`,
+}));
+
+const freeShapes = new Set(['squircle', 'circle', 'square']);
+const shapesList = ICON_SHAPES.map((s) => ({
+  ...s,
+  prime: !freeShapes.has(s.id),
+}));
+
+const freeTransitions = new Set(['Slide', 'Zoom Fade']);
+const transitionsList = [
+  { id: 'swipe', name: 'Swipe up', mega: 'SWIPE UP', desc: 'Swipe up anywhere: the drawer rises over a frosted wallpaper.', prime: false },
+  ...DRAWER_TRANSITIONS.map((t) => ({
+    ...t,
+    prime: !freeTransitions.has(t.name),
+  })),
+];
+
+const scribeClips = [
+  { id: 'hero', label: 'Hero Swipe', src: '/video/scribe-hero.mp4' },
+  { id: 'camera', label: 'C · Camera', src: '/video/scribe-camera.mp4' },
+  { id: 'spotify', label: 'S · Spotify', src: '/video/scribe-spotify.mp4' },
+  { id: 'maps', label: 'M · Maps', src: '/video/scribe-maps.mp4' },
+  { id: 'clock', label: 'Clock', src: '/video/scribe-clock.mp4' },
+  { id: 'flashlight', label: 'Flashlight', src: '/video/scribe-flashlight.mp4' },
+  { id: 'reminders', label: 'Reminders', src: '/video/scribe-reminders.mp4' },
+];
+
+const flexSwatches = [
+  { hex: '#F56A36', label: 'Solar' },
+  { hex: '#7BC8FF', label: 'Frost' },
+  { hex: '#BFE856', label: 'Acid' },
+  { hex: '#C69EFF', label: 'Iris' },
+];
+---
+
+{
+  kind === 'layouts' && (
+    <div class="lab-clean" data-lab="layouts">
+      <div class="lab-seg">
+        <button type="button" class="lab-pill is-active" data-layout-opt="workspace">Workspace</button>
+        <button type="button" class="lab-pill" data-layout-opt="focus_flow">Focus Flow</button>
+        <button type="button" class="lab-pill" data-layout-opt="text_list">Minimalist Text</button>
+      </div>
+      <div class="layout-stage" data-layout-stage="workspace">
+        <div class="mini-screen l-workspace">
+          <div class="ls-clock t-display">09:06</div>
+          <div class="ls-grid">
+            {layoutBrandIcons.map((id) => (
+              <span class="ls-tile">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href={`#brand-${id}`} /></svg>
+              </span>
+            ))}
+          </div>
+          <div class="ls-dock">
+            {['send', 'chrome', 'camera', 'spotify'].map((id) => (
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href={`#brand-${id}`} /></svg>
+            ))}
+          </div>
+        </div>
+        <div class="mini-screen l-focus">
+          <div class="ls-clock-sm t-display">09:06</div>
+          <div class="ls-list">
+            {[
+              { id: 'camera', name: 'Camera' },
+              { id: 'send', name: 'Messages' },
+              { id: 'spotify', name: 'Spotify' },
+              { id: 'notes', name: 'Notes' },
+            ].map((item) => (
+              <span class="ls-row">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href={`#brand-${item.id}`} /></svg>
+                <span>{item.name}</span>
+              </span>
+            ))}
+          </div>
+          <span class="ls-az t-mono">A–Z</span>
+        </div>
+        <div class="mini-screen l-text">
+          <span class="ls-search">Search…</span>
+          <div class="ls-mono-list">
+            <strong>Calendar</strong>
+            <strong>Chrome</strong>
+            <strong>Settings</strong>
+            <strong>Spotify</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+{
+  kind === 'fit-around' && (
+    <div class="lab-clean" data-lab="fit-around">
+      <div class="lab-bar">
+        <div class="lab-seg" role="group" aria-label="Wallpaper subject or community setup">
+          {
+            CLOCK_SUBJECTS.map((sub, i) => (
+              <button
+                type="button"
+                class:list={['lab-pill', i === 0 && 'is-active']}
+                data-clock-subject={sub.id}
+              >
+                {sub.label}
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="lab-seg" role="group" aria-label="Depth clock layering mode">
+          <button type="button" class="lab-pill" data-depth-mode="behind">Behind</button>
+          <button type="button" class="lab-pill is-active" data-depth-mode="fit" data-tier-item="prime">
+            <span>Fit around</span><PrimeGem size={11} />
+          </button>
+          <button type="button" class="lab-pill" data-depth-mode="front">Front</button>
+        </div>
+      </div>
+
+      <div class="lab-bar">
+        <div class="studio-font-row" role="group" aria-label="Studio clock font">
+          {
+            CLOCK_STYLES.map((st, i) => (
+              <button
+                type="button"
+                class:list={['font-chip', i === 0 && 'is-active']}
+                data-clock-style={st.id}
+                title={st.label}
+                aria-label={`${st.label} clock font`}
+                style={`font-family: '${st.family}', var(--font-display, system-ui)`}
+              >
+                08
+              </button>
+            ))
+          }
+        </div>
+
+        <span class="flex-swatches" role="group" aria-label="Clock ink colour">
+          {
+            CLOCK_COLORS.map((c, i) => (
+              <button
+                type="button"
+                class:list={['swatch-btn', i === 0 && 'is-active']}
+                style={`--sw:${c.value}`}
+                title={c.label}
+                aria-label={`${c.label} clock ink`}
+                data-clock-color={c.value}
+              />
+            ))
+          }
+        </span>
+      </div>
+
+      <div class="lab-bar">
+        <label class="lab-slider t-mono">
+          <span>Clock Y</span>
+          <input type="range" min="10" max="58" value="16" data-clock-y />
+        </label>
+        <label class="lab-slider t-mono">
+          <span>Bg blur (Subject sharp)</span>
+          <input type="range" min="0" max="14" value="0" data-wp-blur />
+        </label>
+      </div>
+
+      <!-- Mobile-only interactive Studio canvas (on desktop >=1160px, right 3D Phone Twin mirrors this live) -->
+      <div class="mob-shot-preview mob-studio-frame">
+        <canvas width="360" height="800" class="mob-studio-canvas" data-doc-studio-mob-canvas aria-label="Live Depth Clock Studio preview"></canvas>
+      </div>
+
+      <div class="prime-draft-bar" data-use-free-bar hidden>
+        <span>Previewing <PrimeGem size={11} /> Prime Fit around studio mode</span>
+        <button type="button" class="pdb-btn" data-use-free-btn>Switch to free</button>
+      </div>
+    </div>
+  )
+}
+
+{
+  kind === 'clock-styles' && (
+    <div class="lab-clean" data-lab="clock-styles">
+      <div class="lab-seg">
+        <button type="button" class="lab-pill is-active" data-cstyle="analog">Analog</button>
+        <button type="button" class="lab-pill" data-cstyle="flip" data-tier-item="prime">
+          <span>Flip</span><PrimeGem size={11} />
+        </button>
+        <button type="button" class="lab-pill" data-cstyle="words" data-tier-item="prime">
+          <span>Words</span><PrimeGem size={11} />
+        </button>
+        <button type="button" class="lab-pill" data-cstyle="digital">Digital</button>
+      </div>
+
+      <div class="cstyle-stage" data-cstyle-stage="analog">
+        <!-- Swiss-Braun 60-tick Analog Dial -->
+        <div class="cs-face face-analog" aria-hidden="true">
+          <svg viewBox="0 0 140 140" class="analog-svg">
+            <circle cx="70" cy="70" r="62" stroke="var(--hairline)" stroke-width="1.3" fill="none" />
+            {
+              Array.from({ length: 60 }, (_, i) => {
+                const isHour = i % 5 === 0;
+                const a = (i * 6 * Math.PI) / 180;
+                const r1 = isHour ? 52 : 56;
+                const r2 = 59.5;
+                return (
+                  <line
+                    x1={(70 + r1 * Math.sin(a)).toFixed(1)}
+                    y1={(70 - r1 * Math.cos(a)).toFixed(1)}
+                    x2={(70 + r2 * Math.sin(a)).toFixed(1)}
+                    y2={(70 - r2 * Math.cos(a)).toFixed(1)}
+                    stroke={isHour ? 'var(--text-dim)' : 'var(--text-mute)'}
+                    stroke-width={i % 15 === 0 ? 2 : isHour ? 1.2 : 0.7}
+                    opacity={isHour ? 0.9 : 0.4}
+                  />
+                );
+              })
+            }
+            <line x1="70" y1="70" x2="70" y2="38" stroke="var(--text)" stroke-width="3" stroke-linecap="round" transform="rotate(-70 70 70)" />
+            <line x1="70" y1="70" x2="70" y2="26" stroke="var(--text)" stroke-width="2" stroke-linecap="round" transform="rotate(38 70 70)" />
+            <line data-analog-sec x1="70" y1="80" x2="70" y2="20" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" transform="rotate(140 70 70)" />
+            <circle cx="70" cy="70" r="3" fill="var(--accent)" />
+          </svg>
+        </div>
+
+        <div class="cs-face face-flip" aria-hidden="true">
+          <span class="flap-card t-display" data-live-hh>09</span>
+          <span class="flap-colon t-display">:</span>
+          <span class="flap-card t-display" data-live-mm>06</span>
+          <span class="flap-card flap-sm t-mono" data-live-ss>42</span>
+        </div>
+
+        <div class="cs-face face-words" aria-hidden="true">
+          <div class="word-card">
+            <span class="wc-top">one</span>
+            <strong class="wc-mid">forty-nine</strong>
+            <span class="wc-bot">fri 4 dec</span>
+          </div>
+          <div class="word-card is-alt">
+            <strong class="wc-script">ten to two</strong>
+            <span class="wc-bot">Friday</span>
+          </div>
+        </div>
+
+        <div class="cs-face face-digital t-display">
+          <span data-live-hh>09</span>:<span data-live-mm>06</span><span class="live-ss t-mono" data-live-ss>42</span>
+        </div>
+
+        <div class="cs-meta">
+          <span class="cs-pill">22°C Clear</span>
+          <span class="cs-sub" data-cstyle-subtext>Smart line · Spotify — Midnight City</span>
+        </div>
+      </div>
+
+      <div class="faces-reel-wrap">
+        <div class="faces-reel-head t-mono">
+          <span>26 CLASSIC &amp; DESIGNER CLOCK RENDERS (60+ TOTAL IN APP)</span>
+          <span>SCROLL →</span>
+        </div>
+        <div class="faces-reel" role="list" aria-label="Orion clock face gallery">
+          {
+            clockFaceGallery.map((f) => (
+              <div class="face-thumb" role="listitem">
+                <img src={f.src} alt={f.label} width="108" height="240" />
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  )
+}
+
+{
+  kind === 'drawer' && (
+    <div class="lab-clean" data-lab="drawer">
+      <div class="lab-bar">
+        <div class="lab-seg" role="group" aria-label="App Drawer Layout">
+          <button type="button" class="lab-pill" data-drawer-mode="paged">Paged Grid</button>
+          <button type="button" class="lab-pill" data-drawer-mode="list">Vertical List</button>
+          <button type="button" class="lab-pill is-active" data-drawer-mode="text" data-tier-item="prime">
+            <span>Text Only</span><PrimeGem size={11} />
+          </button>
+          <button type="button" class="lab-pill" data-drawer-mode="library" data-tier-item="prime">
+            <span>App Library</span><PrimeGem size={11} />
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile real capture (desktop showcases live on Right 3D Phone) -->
+      <div class="mob-shot-preview">
+        <img src="/shots/drawer-minimal.webp" alt="Orion App Drawer preview" data-drawer-mob-img />
+      </div>
+      <p class="lab-note" data-drawer-cap>Text only: app names cleanly sorted with left-edge category tabs.</p>
+    </div>
+  )
+}
+
+{
+  kind === 'search' && (
+    <div class="lab-clean search-lab" data-lab="search">
+      <div class="lab-seg">
+        <button type="button" class="lab-pill t-mono" data-s-preset="128*24">128*24</button>
+        <button type="button" class="lab-pill t-mono" data-s-preset="150 usd to inr">150 usd to inr</button>
+        <button type="button" class="lab-pill t-mono" data-s-preset="time in tokyo">time in tokyo</button>
+        <button type="button" class="lab-pill t-mono" data-s-preset="tip 840 15%">tip 840 15%</button>
+      </div>
+      <div class="us-box">
+        <input
+          type="text"
+          class="us-input"
+          value="128*24"
+          placeholder="Try maths, '150 usd to inr', 'time in tokyo', or app name..."
+          aria-label="Universal Search interactive sandbox"
+          data-us-input
+        />
+        <div class="us-answer" data-us-answer>
+          <span class="us-kind t-mono">Calculator</span>
+          <strong class="us-val t-display">3,072</strong>
+          <button type="button" class="us-btn" data-us-copy>Use result</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+{
+  kind === 'scribe' && (
+    <div class="lab-clean scribe-lab" data-lab="scribe">
+      <div class="lab-bar">
+        <div class="lab-seg">
+          {[
+            { k: 'y', lbl: 'Y' },
+            { k: 's', lbl: 'S' },
+            { k: 'circle', lbl: 'Circle' },
+            { k: 'triangle', lbl: 'Triangle', prime: true },
+            { k: 'star', lbl: 'Star', prime: true },
+          ].map((g) => (
+            <button
+              type="button"
+              class="lab-pill"
+              data-doc-gesture={g.k}
+              data-tier-item={g.prime ? 'prime' : undefined}
+            >
+              <span>{g.lbl}</span>
+              {g.prime && <PrimeGem size={10} />}
+            </button>
+          ))}
+        </div>
+        <label class="lab-slider t-mono">
+          <span>Confidence</span>
+          <input type="range" min="45" max="85" value="65" data-doc-conf />
+        </label>
+      </div>
+      <div class="doc-scribe-pad-wrap">
+        <canvas width="480" height="164" class="doc-scribe-canvas" data-doc-scribe-canvas></canvas>
+        <div class="doc-scribe-readout" data-doc-scribe-out>
+          Draw a glyph above or select one to trigger on the 3D phone
+        </div>
+      </div>
+
+      <div class="scribe-clips-row">
+        <div class="lab-bar">
+          <span class="m-lbl t-mono">ON-DEVICE CAPTURES</span>
+          <div class="lab-seg" role="group" aria-label="Watch real Android Scribe clip">
+            {
+              scribeClips.map((c) => (
+                <button type="button" class="lab-pill" data-scribe-clip={c.src} data-scribe-clip-lbl={c.label}>
+                  {c.label}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+        <div class="scribe-clip-stage" data-scribe-clip-stage hidden>
+          <video playsinline muted loop autoplay preload="none" width="240" height="533" data-scribe-clip-video></video>
+          <div class="scribe-clip-meta">
+            <strong data-scribe-clip-title>Hero Swipe</strong>
+            <span class="t-mono">REAL ON-DEVICE CAPTURE</span>
+            <button type="button" class="lab-pill t-mono" data-scribe-clip-close>Close clip ✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+{
+  kind === 'transitions' && (
+    <div class="lab-clean" data-lab="transitions">
+      <div class="lab-seg" role="group" aria-label="14 Drawer Swipes and Page Transitions">
+        {
+          transitionsList.map((tr, i) => (
+            <button
+              type="button"
+              class:list={['lab-pill', i === 1 && 'is-active']}
+              data-doc-trans={tr.name}
+              data-tr-step={i}
+              data-tr-desc={tr.desc}
+              data-tier-item={tr.prime ? 'prime' : undefined}
+            >
+              <span class="t-mono tr-idx">{i === 0 ? '↑' : String(i).padStart(2, '0')}</span>
+              <span>{tr.name}</span>
+              {tr.prime && <PrimeGem size={10} />}
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="lab-bar trans-ctrl-bar">
+        <span class="lab-note" data-doc-trans-desc>
+          {transitionsList[1].desc}
+        </span>
+        <div class="trans-scrub-pack">
+          <label class="lab-slider t-mono">
+            <span>Scrub</span>
+            <input type="range" min="0" max="100" value="42" data-doc-tr-scrub />
+          </label>
+          <button type="button" class="lab-pill t-mono" data-doc-tr-replay>Replay ↻</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+{
+  (kind === 'look' || kind === 'motion') && (
+    <div class="lab-clean" data-lab="look">
+      <div class="motion-row">
+        <span class="m-lbl t-mono">12 ORION ICON SHAPES (REAL GEOMETRIC PATHS)</span>
+        <div class="lab-seg" role="group" aria-label="Icon mask shape">
+          {
+            shapesList.map((sh, i) => (
+              <button
+                type="button"
+                class:list={['lab-pill', i === 0 && 'is-active']}
+                data-doc-shape={sh.id}
+                data-tier-item={sh.prime ? 'prime' : undefined}
+              >
+                <svg class="mini-shape-icon" viewBox="-0.08 -0.08 1.16 1.16" aria-hidden="true">
+                  <path d={sh.path} />
+                </svg>
+                <span>{sh.label}</span>
+                {sh.prime && <PrimeGem size={10} />}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="lab-bar">
+        <div class="lab-seg" role="group" aria-label="Grid columns">
+          {[3, 4, 5].map((cols) => (
+            <button type="button" class:list={['lab-pill t-mono', cols === 4 && 'is-active']} data-doc-cols={cols}>
+              {cols}×{cols}
+            </button>
+          ))}
+        </div>
+
+        <div class="lab-seg" role="group" aria-label="Surface style toggles">
+          <button type="button" class="lab-pill" aria-pressed="false" data-doc-mono>Monochrome</button>
+          <button type="button" class="lab-pill is-active" aria-pressed="true" data-doc-labels>Labels</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+{
+  kind === 'flex' && (
+    <div class="lab-clean" data-lab="flex">
+      <div class="lab-bar">
+        <div class="lab-seg">
+          <button type="button" class="lab-pill is-active" data-flex-bg="wallpaper">Wallpaper</button>
+          <button type="button" class="lab-pill" data-flex-bg="dark">Obsidian</button>
+          <button type="button" class="lab-pill" data-flex-bg="light">Paper</button>
+        </div>
+        <span class="flex-swatches" role="group" aria-label="Glow colour">
+          {flexSwatches.map((sw, i) => (
+            <button
+              type="button"
+              class:list={['swatch-btn', i === 0 && 'is-active']}
+              style={`--sw:${sw.hex}`}
+              title={sw.label}
+              aria-label={`${sw.label} glow`}
+              data-flex-swatch={sw.hex}
+            />
+          ))}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+{
+  kind === 'bedtime' && (
+    <div class="lab-clean" data-lab="bedtime">
+      <div class="lab-seg">
+        <button type="button" class="lab-pill is-active" data-bedtime-state="day">Daylight home</button>
+        <button type="button" class="lab-pill" data-bedtime-state="night">
+          <span>Bedtime home</span>
+          <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><use href="#orion-moon" /></svg>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+{
+  kind === 'migrator' && (
+    <div class="lab-clean" data-lab="migrator">
+      <div class="lab-seg">
+        <button type="button" class="lab-pill is-active" data-mig-src="orion">.orion</button>
+        <button type="button" class="lab-pill" data-mig-src="Nova">Nova</button>
+        <button type="button" class="lab-pill" data-mig-src="Smart">Smart Launcher</button>
+        <button type="button" class="lab-pill" data-mig-src="Lawnchair">Lawnchair</button>
+        <button type="button" class="lab-pill" data-mig-src="Pixel">Pixel Home</button>
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .lab-clean {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .lab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .lab-seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .lab-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 12px;
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+  }
+  .lab-pill:hover {
+    border-color: var(--text-mute);
+    color: var(--text);
+  }
+  .lab-pill.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .lab-pill.is-active :global(.prime-gem) {
+    color: var(--accent-ink);
+  }
+
+  :global([data-docs-content][data-tier='free'] [data-tier-item='prime']:not(.is-active)) {
+    opacity: 0.42;
+    border-style: dashed;
+  }
+
+  .lab-slider {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+  .lab-slider input {
+    accent-color: var(--accent);
+    width: 78px;
+  }
+
+  .lab-note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  /* Mobile-only fallback screenshots when Sticky 3D Stage is hidden below 1100px */
+  .mob-shot-preview {
+    display: none;
+    border-radius: var(--r-m);
+    overflow: hidden;
+    background: var(--surface-1);
+    max-width: 260px;
+  }
+  .mob-shot-preview img,
+  .mob-studio-canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .mob-studio-frame {
+    aspect-ratio: 9 / 20;
+    border: 1px solid var(--hairline);
+  }
+  @media (max-width: 1159px) {
+    .mob-shot-preview {
+      display: block;
+    }
+  }
+
+  .studio-font-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .font-chip {
+    min-width: 40px;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: 10px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+  }
+  .font-chip:hover {
+    border-color: var(--text-mute);
+    color: var(--text);
+  }
+  .font-chip.is-active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface-1));
+    color: var(--accent);
+  }
+
+  .faces-reel-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 6px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .faces-reel-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-mute);
+    letter-spacing: 0.08em;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .faces-reel {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+  .face-thumb {
+    flex: 0 0 82px;
+    aspect-ratio: 9 / 20;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--hairline);
+    background: #0d0e12;
+    scroll-snap-align: start;
+  }
+  .face-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mini-shape-icon {
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+    opacity: 0.85;
+  }
+  .tr-idx {
+    font-size: 10px;
+    opacity: 0.7;
+  }
+  .trans-ctrl-bar {
+    padding-top: 4px;
+    border-top: 1px dashed var(--hairline);
+  }
+  .trans-scrub-pack {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .scribe-clips-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--hairline);
+  }
+  .scribe-clip-stage {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: var(--r-m);
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+  }
+  .scribe-clip-stage[hidden] {
+    display: none;
+  }
+  .scribe-clip-stage video {
+    width: 120px;
+    height: auto;
+    aspect-ratio: 9 / 20;
+    border-radius: 16px;
+    background: #050507;
+    object-fit: cover;
+  }
+  .scribe-clip-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .scribe-clip-meta .t-mono {
+    font-size: 10px;
+    color: var(--text-mute);
+  }
+
+  .prime-draft-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 14px;
+    border-radius: var(--r-s);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--hairline));
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    font-size: 12px;
+  }
+  .prime-draft-bar[hidden] { display: none; }
+  .pdb-btn {
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 11px;
+  }
+
+  /* Layouts Clean Trio */
+  .layout-stage {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .mini-screen {
+    border-radius: 14px;
+    padding: 12px;
+    background: var(--surface-1);
+    border: 1px solid var(--hairline);
+    min-height: 146px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    opacity: 0.46;
+    transition: opacity 200ms ease, border-color 200ms ease;
+  }
+  [data-layout-stage='workspace'] .l-workspace,
+  [data-layout-stage='focus_flow'] .l-focus,
+  [data-layout-stage='text_list'] .l-text {
+    opacity: 1;
+    border-color: var(--accent);
+  }
+  .ls-clock { font-size: 22px; text-align: center; }
+  .ls-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .ls-tile { aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+  .ls-tile svg { width: 100%; height: 100%; }
+  .ls-dock {
+    display: flex; justify-content: space-around; padding: 4px 8px;
+    border-radius: 999px; background: var(--bg);
+  }
+  .ls-dock svg { width: 14px; height: 14px; }
+  .ls-clock-sm { font-size: 20px; }
+  .ls-list, .ls-mono-list { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-dim); }
+  .ls-row { display: flex; align-items: center; gap: 6px; }
+  .ls-row svg { width: 13px; height: 13px; border-radius: 3px; }
+  .ls-az { font-size: 10px; color: var(--accent); }
+  .ls-search { font-size: 11px; color: var(--text-mute); }
+
+  /* Swiss-Braun Clock Showcase */
+  .cstyle-stage {
+    padding: 20px;
+    border-radius: var(--r-m);
+    background: var(--surface-1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .cs-face { display: none; align-items: center; justify-content: center; min-height: 92px; gap: 8px; }
+  [data-cstyle-stage='analog'] .face-analog { display: flex; }
+  .analog-svg { width: 108px; height: 108px; }
+  [data-cstyle-stage='flip'] .face-flip { display: flex; gap: 6px; align-items: center; }
+  .flap-card {
+    position: relative; padding: 8px 14px; border-radius: 8px; background: var(--bg);
+    border: 1px solid var(--hairline); font-size: 32px; line-height: 1;
+  }
+  .flap-card.flap-sm { font-size: 15px; padding: 7px 9px; color: var(--accent); }
+  .flap-colon { font-size: 28px; color: var(--accent); }
+  [data-cstyle-stage='words'] .face-words { display: flex; gap: 10px; flex-wrap: wrap; }
+  .word-card {
+    padding: 10px 14px; border-radius: 10px; background: #f4efe6; color: #2b1610;
+    display: flex; flex-direction: column; min-width: 124px;
+  }
+  .word-card.is-alt { background: #16181f; color: #ef4444; justify-content: center; }
+  .wc-top { font-size: 11px; color: #8c2d19; }
+  .wc-mid { font-size: 16px; }
+  .wc-script { font-style: italic; font-size: 16px; }
+  .wc-bot { font-size: 10px; opacity: 0.65; margin-top: 2px; }
+  [data-cstyle-stage='digital'] .face-digital { display: flex; font-size: 48px; line-height: 1; }
+  .live-ss { font-size: 14px; color: var(--accent); align-self: flex-end; margin-bottom: 6px; }
+  .cs-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--text-mute); }
+  .cs-pill { padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--hairline); color: var(--text-dim); }
+
+  /* Search & Scribe */
+  .us-box { display: flex; flex-direction: column; gap: 8px; }
+  .us-input {
+    width: 100%; height: 42px; padding: 0 14px; border-radius: var(--r-s);
+    border: 1px solid var(--hairline); background: var(--surface-1); color: var(--text); font-size: 14px;
+  }
+  .us-input:focus { outline: none; border-color: var(--accent); }
+  .us-answer {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; border-radius: var(--r-s); background: var(--surface-1);
+  }
+  .us-kind { font-size: 11px; color: var(--accent); }
+  .us-val { font-size: 20px; margin-right: auto; }
+  .us-btn { padding: 5px 12px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font-size: 11px; }
+
+  .doc-scribe-pad-wrap {
+    border-radius: var(--r-m); border: 1px dashed var(--hairline); background: var(--surface-1); overflow: hidden;
+  }
+  .doc-scribe-canvas { width: 100%; height: 152px; display: block; touch-action: none; cursor: crosshair; }
+  .doc-scribe-readout { padding: 8px 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--accent); }
+
+  /* Progressive Motion Pills */
+  .motion-row { display: flex; flex-direction: column; gap: 6px; }
+  .m-lbl { font-size: 12px; color: var(--text-mute); }
+  [data-expanded='false'] .is-extra { display: none; }
+  [data-expanded='true'] .more-pill { display: none; }
+  .more-pill { border-style: dashed; }
+
+  .flex-swatches { display: inline-flex; gap: 6px; }
+  .swatch-btn {
+    width: 18px; height: 18px; border-radius: 50%; background: var(--sw);
+    border: 2px solid transparent; transition: transform 150ms ease, border-color 150ms ease;
+  }
+  .swatch-btn.is-active { border-color: var(--text); transform: scale(1.15); }
+
+  @media (max-width: 640px) {
+    .layout-stage { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+
+<script>
+  import { DEMO_STROKES, recognizeGesture, type GestureId } from './ScribeRecognizer';
+  import { playTickSfx } from '../scripts/soundfx';
+  import { createDepthClockPainter, CLOCK_SUBJECTS, type DepthLayerMode } from '../scripts/depthClockPainter';
+
+  function emitDocPhone(payload: Record<string, unknown>) {
+    window.dispatchEvent(new CustomEvent('orion:doc-phone', { detail: payload }));
+  }
+
+  // 1. Layouts
+  const layoutStage = document.querySelector<HTMLElement>('[data-layout-stage]');
+  document.querySelectorAll<HTMLButtonElement>('[data-layout-opt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.layoutOpt || 'workspace';
+      document.querySelectorAll('[data-layout-opt]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      if (layoutStage) layoutStage.dataset.layoutStage = mode;
+      playTickSfx(520, 0.02);
+      emitDocPhone({ scene: 'layouts', subMode: mode });
+    });
+  });
+
+  // 2. Depth Clock & Studio (Shared painter drives Desktop 3D Phone + Mobile Canvas)
+  const clockYInput = document.querySelector<HTMLInputElement>('[data-clock-y]');
+  const wpBlur = document.querySelector<HTMLInputElement>('[data-wp-blur]');
+  const mobStudioCanvas = document.querySelector<HTMLCanvasElement>('[data-doc-studio-mob-canvas]');
+  const useFreeBar = document.querySelector<HTMLElement>('[data-use-free-bar]');
+  const useFreeBtn = document.querySelector<HTMLButtonElement>('[data-use-free-btn]');
+
+  let clockSubject = 'zen';
+  let fitMode: DepthLayerMode = 'fit';
+  let clockStyleId: string | undefined = 'brush';
+  let clockColor: string | undefined = undefined;
+  let clockYCaused = false;
+  let activeTier = 'all';
+
+  const mobPainter = mobStudioCanvas
+    ? createDepthClockPainter(() => paintMobileStudio())
+    : null;
+  mobPainter?.preloadDefault();
+
+  function paintMobileStudio() {
+    if (!mobStudioCanvas || !mobPainter || window.innerWidth >= 1160) return;
+    const mctx = mobStudioCanvas.getContext('2d');
+    if (!mctx) return;
+    mobPainter.paint(mctx, mobStudioCanvas.width, mobStudioCanvas.height, {
+      subjectId: clockSubject,
+      mode: fitMode,
+      styleId: clockStyleId,
+      color: clockColor,
+      clockY: clockYCaused ? Number(clockYInput?.value || 16) : undefined,
+      wpBlur: Number(wpBlur?.value || 0),
+    });
+  }
+
+  function syncStudio(emit = true) {
+    paintMobileStudio();
+    if (useFreeBar) {
+      useFreeBar.hidden = !(activeTier === 'free' && fitMode === 'fit');
+    }
+    if (emit) {
+      emitDocPhone({
+        scene: 'depth-clock',
+        clockSubject,
+        fitMode,
+        clockStyleId,
+        clockColor,
+        clockY: clockYCaused ? Number(clockYInput?.value || 16) : undefined,
+        wpBlur: Number(wpBlur?.value || 0),
+      });
+    }
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-clock-subject]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      clockSubject = btn.dataset.clockSubject || 'zen';
+      const subDef = CLOCK_SUBJECTS.find((s) => s.id === clockSubject);
+      document.querySelectorAll('[data-clock-subject]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      // For community setups, default cleanly to their real captured home unless user picks font/blur
+      if (subDef?.setupShotUrl) {
+        clockStyleId = undefined;
+        clockColor = undefined;
+      } else {
+        clockStyleId = clockStyleId || 'brush';
+      }
+      playTickSfx(540, 0.02);
+      syncStudio(true);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-depth-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      fitMode = (btn.dataset.depthMode as DepthLayerMode) || 'fit';
+      document.querySelectorAll('[data-depth-mode]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      clockYCaused = false;
+      clockStyleId = clockStyleId || 'brush';
+      playTickSfx(540, 0.02);
+      syncStudio(true);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-clock-style]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      clockStyleId = btn.dataset.clockStyle || 'brush';
+      document.querySelectorAll('[data-clock-style]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      playTickSfx(560, 0.02);
+      syncStudio(true);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-clock-color]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      clockColor = btn.dataset.clockColor || undefined;
+      document.querySelectorAll('[data-clock-color]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      playTickSfx(600, 0.02);
+      syncStudio(true);
+    });
+  });
+
+  useFreeBtn?.addEventListener('click', () => {
+    fitMode = 'behind';
+    document.querySelectorAll<HTMLButtonElement>('[data-depth-mode]').forEach((b) => b.classList.toggle('is-active', b.dataset.depthMode === 'behind'));
+    playTickSfx(620, 0.03);
+    syncStudio(true);
+  });
+
+  window.addEventListener('orion:tier-change', (e: Event) => {
+    activeTier = (e as CustomEvent<{ tier: string }>).detail?.tier || 'all';
+    syncStudio(false);
+  });
+
+  clockYInput?.addEventListener('input', () => {
+    clockYCaused = true;
+    clockStyleId = clockStyleId || 'brush';
+    syncStudio(true);
+  });
+  wpBlur?.addEventListener('input', () => syncStudio(true));
+  if (mobStudioCanvas) requestAnimationFrame(() => paintMobileStudio());
+
+  // 3. Swiss Clock Styles
+  const cStage = document.querySelector<HTMLElement>('[data-cstyle-stage]');
+  const cSub = document.querySelector<HTMLElement>('[data-cstyle-subtext]');
+  const styleSamples: Record<string, string> = {
+    analog: 'Smart line · Spotify — Midnight City',
+    flip: 'Split-flap display with live seconds',
+    words: 'Words typography · Editorial faces',
+    digital: 'Clean digital · Alarm 07:00',
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-cstyle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.cstyle || 'analog';
+      document.querySelectorAll('[data-cstyle]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      if (cStage) cStage.dataset.cstyleStage = id;
+      if (cSub) cSub.textContent = styleSamples[id] || styleSamples.analog;
+      playTickSfx(560, 0.02);
+    });
+  });
+
+  const liveClockTimer = window.setInterval(() => {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    document.querySelectorAll('[data-live-hh]').forEach((el) => (el.textContent = hh));
+    document.querySelectorAll('[data-live-mm]').forEach((el) => (el.textContent = mm));
+    document.querySelectorAll('[data-live-ss]').forEach((el) => (el.textContent = ss));
+    const secLine = document.querySelector('[data-analog-sec]');
+    if (secLine) secLine.setAttribute('transform', `rotate(${now.getSeconds() * 6} 70 70)`);
+  }, 1000);
+  window.addEventListener('pagehide', () => clearInterval(liveClockTimer));
+
+  // 4. App Drawer Switcher
+  const dCap = document.querySelector<HTMLElement>('[data-drawer-cap]');
+  const dMobImg = document.querySelector<HTMLImageElement>('[data-drawer-mob-img]');
+  const drawerShots: Record<string, string> = {
+    paged: '/shots/drawer-grid.webp',
+    list: '/shots/drawer-list-az.webp',
+    text: '/shots/drawer-minimal.webp',
+    library: '/shots/drawer-folders.webp',
+  };
+  const modeCaps: Record<string, string> = {
+    paged: 'Paged Grid: swipe sideways across crisp icon pages.',
+    list: 'Vertical List: A–Z alphabetical scrolling rows.',
+    text: 'Text only: app names cleanly sorted with left-edge category tabs.',
+    library: 'App Library: apps auto-grouped into category cards.',
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-drawer-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const m = btn.dataset.drawerMode || 'text';
+      document.querySelectorAll('[data-drawer-mode]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      if (dCap) dCap.textContent = modeCaps[m] || '';
+      if (dMobImg) dMobImg.src = drawerShots[m] || drawerShots.text;
+      playTickSfx(540, 0.02);
+      emitDocPhone({ scene: 'drawer', drawerMode: m });
+    });
+  });
+
+  // 5. Safe Live Universal Search
+  const usIn = document.querySelector<HTMLInputElement>('[data-us-input]');
+  const usOut = document.querySelector<HTMLElement>('[data-us-answer]');
+  const usCopyBtn = document.querySelector<HTMLButtonElement>('[data-us-copy]');
+  function evalSafeMath(expr: string): number | null {
+    const clean = expr.replace(/\s+/g, '');
+    if (!/^[0-9+\-*/().]+$/.test(clean)) return null;
+    try {
+      const fn = new Function(`"use strict"; return (${clean});`);
+      const v = fn();
+      return typeof v === 'number' && Number.isFinite(v) ? v : null;
+    } catch {
+      return null;
+    }
+  }
+  function runUniversalSearch() {
+    if (!usIn || !usOut) return;
+    const q = usIn.value.trim();
+    const ql = q.toLowerCase();
+    let kind = 'Shortcut';
+    let val = 'Open in Launcher';
+    let act = 'Open';
+    const mathVal = evalSafeMath(q);
+    if (mathVal !== null) {
+      kind = 'Calculator';
+      val = Number.isInteger(mathVal) ? mathVal.toLocaleString() : mathVal.toFixed(2);
+      act = 'Use result';
+    } else if (/usd\s+(to|in)\s+inr/i.test(ql)) {
+      const amt = parseFloat(ql) || 1;
+      kind = 'Currency';
+      val = `INR ${(amt * 84.6).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+      act = 'Use result';
+    } else if (/time\s+in\s+tokyo/i.test(ql)) {
+      kind = 'World Clock';
+      val = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }).format(new Date());
+      act = 'Set alarm';
+    } else if (/^tip\s+(\d+)\s+(\d+)%?/.test(ql)) {
+      const m = ql.match(/^tip\s+(\d+)\s+(\d+)/)!;
+      const bill = Number(m[1]);
+      const pct = Number(m[2]);
+      kind = 'Tip & Split';
+      val = `Tip ${((bill * pct) / 100).toFixed(0)} · Total ${(bill * (1 + pct / 100)).toFixed(0)}`;
+      act = 'Use result';
+    }
+    const kEl = usOut.querySelector('.us-kind');
+    const vEl = usOut.querySelector('.us-val');
+    const bEl = usOut.querySelector('.us-btn');
+    if (kEl) kEl.textContent = kind;
+    if (vEl) vEl.textContent = val;
+    if (bEl) bEl.textContent = act;
+  }
+  usIn?.addEventListener('input', runUniversalSearch);
+  usCopyBtn?.addEventListener('click', async () => {
+    const valEl = usOut?.querySelector('.us-val');
+    const txt = valEl?.textContent || '';
+    try {
+      if (txt && navigator.clipboard) await navigator.clipboard.writeText(txt);
+    } catch {}
+    const prev = usCopyBtn.textContent;
+    usCopyBtn.textContent = 'Copied';
+    playTickSfx(640, 0.02);
+    window.setTimeout(() => (usCopyBtn.textContent = prev || 'Use result'), 1000);
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-s-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (usIn) {
+        usIn.value = btn.dataset.sPreset || '';
+        runUniversalSearch();
+        emitDocPhone({ scene: 'search' });
+      }
+    });
+  });
+
+  // 6. Scribe Pad
+  const scCanvas = document.querySelector<HTMLCanvasElement>('[data-doc-scribe-canvas]');
+  const scOut = document.querySelector<HTMLElement>('[data-doc-scribe-out]');
+  const scConf = document.querySelector<HTMLInputElement>('[data-doc-conf]');
+  if (scCanvas && scOut) {
+    const sCtx = scCanvas.getContext('2d')!;
+    let drawing = false;
+    let pts: { x: number; y: number }[] = [];
+    const drawStroke = () => {
+      sCtx.clearRect(0, 0, scCanvas.width, scCanvas.height);
+      if (pts.length < 2) return;
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#F56A36';
+      sCtx.save();
+      sCtx.strokeStyle = accent;
+      sCtx.lineWidth = 4;
+      sCtx.lineCap = 'round';
+      sCtx.lineJoin = 'round';
+      sCtx.beginPath();
+      pts.forEach((p, idx) => (idx === 0 ? sCtx.moveTo(p.x, p.y) : sCtx.lineTo(p.x, p.y)));
+      sCtx.stroke();
+      sCtx.restore();
+    };
+    const ptFromEv = (e: PointerEvent) => {
+      const r = scCanvas.getBoundingClientRect();
+      return { x: ((e.clientX - r.left) / r.width) * scCanvas.width, y: ((e.clientY - r.top) / r.height) * scCanvas.height };
+    };
+    scCanvas.addEventListener('pointerdown', (e) => {
+      drawing = true;
+      pts = [ptFromEv(e)];
+      scCanvas.setPointerCapture(e.pointerId);
+    });
+    scCanvas.addEventListener('pointermove', (e) => {
+      if (!drawing) return;
+      pts.push(ptFromEv(e));
+      drawStroke();
+    });
+    scCanvas.addEventListener('pointerup', () => {
+      if (!drawing) return;
+      drawing = false;
+      const threshold = Number(scConf?.value || 65) / 100;
+      const match = recognizeGesture(pts);
+      if (match && match.score >= threshold) {
+        scOut.textContent = `Matched "${(match.glyph || match.id).toUpperCase()}" -> Launch ${match.app}`;
+        playTickSfx(680, 0.03);
+        emitDocPhone({ scene: 'scribe', scribeKey: match.id });
+      } else {
+        scOut.textContent = match ? `Score ${match.score.toFixed(2)} below confidence threshold` : 'Try drawing Y, S, Circle, Triangle, or Star';
+      }
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-doc-gesture]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const k = (btn.dataset.docGesture || 'y') as GestureId;
+        const raw = DEMO_STROKES[k] || DEMO_STROKES.y;
+        pts = raw.map((p) => ({ x: 135 + p.x * 210, y: 16 + p.y * 130 }));
+        drawStroke();
+        const match = recognizeGesture(pts);
+        scOut.textContent = match ? `TRIGGERED "${(match.glyph || match.id).toUpperCase()}" -> LAUNCH ${match.app.toUpperCase()}` : `TRIGGERED "${k.toUpperCase()}"`;
+        playTickSfx(640, 0.02);
+        emitDocPhone({ scene: 'scribe', scribeKey: k });
+      });
+    });
+  }
+
+  // 6B. Scribe Real App Video Preview Strip
+  const clipStage = document.querySelector<HTMLElement>('[data-scribe-clip-stage]');
+  const clipVideo = document.querySelector<HTMLVideoElement>('[data-scribe-clip-video]');
+  const clipTitle = document.querySelector<HTMLElement>('[data-scribe-clip-title]');
+  const clipClose = document.querySelector<HTMLButtonElement>('[data-scribe-clip-close]');
+  document.querySelectorAll<HTMLButtonElement>('[data-scribe-clip]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const src = btn.dataset.scribeClip || '';
+      const lbl = btn.dataset.scribeClipLbl || '';
+      document.querySelectorAll('[data-scribe-clip]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      if (clipStage && clipVideo && src) {
+        clipStage.hidden = false;
+        if (clipTitle) clipTitle.textContent = lbl;
+        if (clipVideo.getAttribute('src') !== src) {
+          clipVideo.src = src;
+        }
+        clipVideo.play().catch(() => {});
+        playTickSfx(600, 0.02);
+      }
+    });
+  });
+  clipClose?.addEventListener('click', () => {
+    if (clipStage && clipVideo) {
+      clipVideo.pause();
+      clipStage.hidden = true;
+      document.querySelectorAll('[data-scribe-clip]').forEach((b) => b.classList.remove('is-active'));
+    }
+  });
+
+  // 7. Transitions & Look/Shapes Labs
+  const transDescEl = document.querySelector<HTMLElement>('[data-doc-trans-desc]');
+  const transScrub = document.querySelector<HTMLInputElement>('[data-doc-tr-scrub]');
+  const transReplay = document.querySelector<HTMLButtonElement>('[data-doc-tr-replay]');
+  let curTransName = 'Slide';
+  let curTransStep = 1;
+
+  document.querySelectorAll<HTMLButtonElement>('[data-doc-trans]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      curTransName = btn.dataset.docTrans || 'Slide';
+      curTransStep = Number(btn.dataset.trStep ?? 1);
+      document.querySelectorAll('[data-doc-trans]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      if (transDescEl) transDescEl.textContent = btn.dataset.trDesc || '';
+      playTickSfx(580, 0.02);
+      emitDocPhone({ scene: 'motion', transition: curTransName, transitionStep: curTransStep });
+    });
+  });
+
+  transScrub?.addEventListener('input', () => {
+    const phase = Number(transScrub.value) / 100;
+    emitDocPhone({ scene: 'motion', transition: curTransName, transitionStep: curTransStep, transitionPhase: phase });
+  });
+
+  transReplay?.addEventListener('click', () => {
+    playTickSfx(620, 0.02);
+    emitDocPhone({ scene: 'motion', transition: curTransName, transitionStep: curTransStep, transitionPhase: undefined });
+  });
+
+  let shapeId = 'squircle';
+  let shapeCols = 4;
+  let shapeMono = false;
+  let shapeLabels = true;
+  const monoBtn = document.querySelector<HTMLButtonElement>('[data-doc-mono]');
+  const labelsBtn = document.querySelector<HTMLButtonElement>('[data-doc-labels]');
+
+  function emitLook() {
+    emitDocPhone({ scene: 'look', shape: shapeId, shapeCols, shapeMonochrome: shapeMono, shapeLabels });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-doc-shape]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      shapeId = btn.dataset.docShape || 'squircle';
+      document.querySelectorAll('[data-doc-shape]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      playTickSfx(520, 0.02);
+      emitLook();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-doc-cols]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      shapeCols = Number(btn.dataset.docCols || 4);
+      document.querySelectorAll('[data-doc-cols]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      playTickSfx(540, 0.02);
+      emitLook();
+    });
+  });
+
+  monoBtn?.addEventListener('click', () => {
+    shapeMono = !shapeMono;
+    monoBtn.classList.toggle('is-active', shapeMono);
+    monoBtn.setAttribute('aria-pressed', String(shapeMono));
+    playTickSfx(600, 0.02);
+    emitLook();
+  });
+
+  labelsBtn?.addEventListener('click', () => {
+    shapeLabels = !shapeLabels;
+    labelsBtn.classList.toggle('is-active', shapeLabels);
+    labelsBtn.setAttribute('aria-pressed', String(shapeLabels));
+    playTickSfx(500, 0.02);
+    emitLook();
+  });
+
+  // 8. Flex, Bedtime, Migrator
+  let flexColor = '#F56A36';
+  let flexBg: 'wallpaper' | 'dark' | 'light' = 'wallpaper';
+  document.querySelectorAll<HTMLButtonElement>('[data-flex-bg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      flexBg = (btn.dataset.flexBg as typeof flexBg) || 'wallpaper';
+      document.querySelectorAll('[data-flex-bg]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      emitDocPhone({ scene: 'flex', flexColor, flexBg });
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-flex-swatch]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      flexColor = btn.dataset.flexSwatch || '#F56A36';
+      document.querySelectorAll('[data-flex-swatch]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      playTickSfx(600, 0.02);
+      emitDocPhone({ scene: 'flex', flexColor, flexBg });
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-bedtime-state]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.bedtimeState || 'day';
+      document.querySelectorAll('[data-bedtime-state]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      playTickSfx(440, 0.02);
+      emitDocPhone({ scene: 'focus', subMode: mode });
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-mig-src]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-mig-src]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      playTickSfx(530, 0.02);
+      emitDocPhone({ scene: 'backup', migratorSource: btn.dataset.migSrc || 'orion' });
+    });
+  });
+</script>

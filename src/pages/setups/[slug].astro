@@ -4,7 +4,7 @@ import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import InkCursor from '../../components/InkCursor.astro';
 import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
-import { SETUPS_CATALOG, formatBytes, type OrionSetupItem } from '../../data/setupsCatalog';
+import { SETUPS_CATALOG, formatBytes, mediaSize, type OrionSetupItem } from '../../data/setupsCatalog';
 
 export function getStaticPaths() {
   return SETUPS_CATALOG.map((setup) => ({
@@ -18,13 +18,16 @@ interface Props {
 }
 
 const { setup } = Astro.props;
+const similarSetups = SETUPS_CATALOG.filter((s) => s.slug !== setup.slug).slice(0, 3);
 const galleryItems = [
   ...setup.screenshots.map((src, i) => ({
     label: i === 0 ? 'Home' : i === 1 ? 'Drawer' : `Screen ${i + 1}`,
     src,
   })),
-  ...(setup.wallpaperUrl && !setup.screenshots.includes(setup.wallpaperUrl)
-    ? [{ label: 'Wallpaper', src: setup.wallpaperUrl }]
+  ...(setup.wallpaperUrl &&
+  !setup.screenshots.includes(setup.wallpaperUrl) &&
+  !setup.screenshots.includes(setup.wallpaperPreviewUrl || '')
+    ? [{ label: 'Wallpaper', src: setup.wallpaperPreviewUrl || setup.wallpaperUrl }]
     : []),
 ];
 ---
@@ -32,12 +35,14 @@ const galleryItems = [
 <BaseLayout
   title={`${setup.title} — Orion Setup Archive`}
   description={setup.description}
+  ogImage={setup.ogImage || '/og-image.png'}
+  ogImageAlt={`${setup.title} by @${setup.author} — Orion Setup Blueprint`}
 >
   <FestiveEnvironment />
   <Nav />
   <InkCursor />
 
-  <main class="detail-main" style={`--setup-accent: ${setup.specs.accentHex};`}>
+  <main id="main-content" class="detail-main" style={`--setup-accent: ${setup.specs.accentHex};`}>
     <section class="detail-hero">
       <div class="detail-shell">
         <a href="/setups" class="back-link t-mono">← ALL ORION SETUPS</a>
@@ -46,11 +51,15 @@ const galleryItems = [
           <!-- Left Sticky Interactive Phone Preview -->
           <div class="detail-stage">
             <div class="stage-glow" aria-hidden="true"></div>
-            <div class="detail-phone">
+            <div class="detail-phone" style={`view-transition-name: setup-phone-${setup.slug};`}>
               <div class="phone-camera" aria-hidden="true"></div>
               {galleryItems.map((item, i) => (
                 <img
                   src={item.src}
+                  {...mediaSize(setup, item.src)}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={i === 0 ? 'high' : undefined}
+                  decoding="async"
                   alt={`${setup.title} — ${item.label}`}
                   class:list={['detail-screen', i === 0 && 'is-active']}
                   data-gallery-img={i}
@@ -99,6 +108,15 @@ const galleryItems = [
               <a href={setup.downloadUrl} download={setup.fileName} class="btn-primary detail-dl">
                 Download .orion ({formatBytes(setup.fileSizeBytes)})
               </a>
+              <button
+                type="button"
+                class="btn-quiet t-mono"
+                data-qr-orion={setup.downloadUrl}
+                data-qr-title={`${setup.title} (.orion)`}
+                aria-label="Scan QR code to download setup straight to your Android phone"
+              >
+                Scan on Phone (QR)
+              </button>
               {setup.wallpaperUrl && (
                 <a href={setup.wallpaperUrl} download={`${setup.slug}-wallpaper.png`} class="btn-quiet">
                   Download Wallpaper ↗
@@ -118,9 +136,9 @@ const galleryItems = [
             <div class="blueprint-json frosted-panel" id="blueprint-drawer" data-blueprint-drawer hidden>
               <div class="bp-head t-mono">
                 <span>EXTRACTED FROM {setup.fileName.toUpperCase()}</span>
-                <span>SANITIZED PUBLIC SCHEMA</span>
+                <button type="button" class="bp-copy t-mono" data-copy-bp-json>Copy JSON</button>
               </div>
-              <pre class="bp-pre t-mono">{JSON.stringify(setup.rawPreviewJson, null, 2)}</pre>
+              <pre class="bp-pre t-mono" data-bp-pre>{JSON.stringify(setup.rawPreviewJson, null, 2)}</pre>
             </div>
 
             <!-- Auto-Parsed Technical Breakdown -->
@@ -161,7 +179,18 @@ const galleryItems = [
                 </div>
                 <div class="dl-row">
                   <dt class="t-mono">ACCENT &amp; MOTION</dt>
-                  <dd>{setup.specs.accentHex} · {setup.specs.darkMode} · {setup.specs.transition} / {setup.specs.appOpenAnimation}</dd>
+                  <dd class="accent-dd">
+                    <button
+                      type="button"
+                      class="hex-copy-btn t-mono"
+                      data-copy-hex={setup.specs.accentHex}
+                      title="Copy accent hex color"
+                    >
+                      <span class="hex-dot" style={`background: ${setup.specs.accentHex};`}></span>
+                      <span>{setup.specs.accentHex}</span>
+                    </button>
+                    <span>· {setup.specs.darkMode} · {setup.specs.transition} / {setup.specs.appOpenAnimation}</span>
+                  </dd>
                 </div>
               </dl>
             </div>
@@ -177,6 +206,29 @@ const galleryItems = [
             </div>
           </div>
         </div>
+
+        {
+          similarSetups.length > 0 && (
+            <div class="similar-rail" aria-label="More setups from archive">
+              <div class="sim-head">
+                <span class="t-mono">EXPLORE MORE IN ARCHIVE</span>
+                <a href="/setups" class="sim-all t-mono">Browse All →</a>
+              </div>
+              <div class="sim-grid">
+                {similarSetups.map((sim) => (
+                  <a href={`/setups/${sim.slug}`} class="sim-card">
+                    <span class="sim-dot" style={`background: ${sim.specs.accentHex};`}></span>
+                    <div class="sim-text">
+                      <strong class="sim-title">{sim.title}</strong>
+                      <span class="sim-sub t-mono">@{sim.author} · {sim.specs.grid}</span>
+                    </div>
+                    <span class="t-mono sim-arr">→</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )
+        }
       </div>
     </section>
   </main>
@@ -410,6 +462,109 @@ const galleryItems = [
     text-underline-offset: 3px;
   }
 
+  .bp-copy {
+    padding: 3px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline);
+    color: var(--text-dim);
+    font-size: 9.5px;
+  }
+  .bp-copy:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .accent-dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .hex-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--bg);
+    font-size: 11px;
+    color: var(--text);
+  }
+  .hex-copy-btn:hover {
+    border-color: var(--accent);
+  }
+  .hex-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+  }
+
+  .similar-rail {
+    margin-top: 56px;
+    padding-top: 28px;
+    border-top: 1px solid var(--hairline);
+  }
+  .sim-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    font-size: 10.5px;
+    color: var(--text-mute);
+  }
+  .sim-all:hover {
+    color: var(--accent);
+  }
+  .sim-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .sim-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--r-m);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    transition: border-color var(--fx-fast), transform var(--fx-fast);
+  }
+  .sim-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .sim-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+  }
+  .sim-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    gap: 2px;
+  }
+  .sim-title {
+    font-size: 14px;
+    color: var(--text);
+  }
+  .sim-sub {
+    font-size: 10px;
+    color: var(--text-mute);
+  }
+  .sim-arr {
+    color: var(--text-mute);
+  }
+  @media (max-width: 820px) {
+    .sim-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   .import-list {
     margin: 0;
     padding-left: 18px;
@@ -443,18 +598,35 @@ const galleryItems = [
 </style>
 
 <script>
+  import { playSnapSfx, playTickSfx } from '../../scripts/soundfx';
+
   const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gallery-tab]'));
   const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('[data-gallery-img]'));
+  function selectGallery(idx: number) {
+    const key = String(idx);
+    tabs.forEach((b) => {
+      const match = b.dataset.galleryTab === key;
+      b.classList.toggle('is-selected', match);
+      b.setAttribute('aria-selected', String(match));
+    });
+    imgs.forEach((img) => img.classList.toggle('is-active', img.dataset.galleryImg === key));
+  }
+
   tabs.forEach((t) => {
     t.addEventListener('click', () => {
-      const idx = t.dataset.galleryTab;
-      tabs.forEach((b) => {
-        const match = b.dataset.galleryTab === idx;
-        b.classList.toggle('is-selected', match);
-        b.setAttribute('aria-selected', String(match));
-      });
-      imgs.forEach((img) => img.classList.toggle('is-active', img.dataset.galleryImg === idx));
+      selectGallery(Number(t.dataset.galleryTab || 0));
+      playTickSfx(490, 0.02);
     });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (tabs.length < 2 || (e.target as HTMLElement)?.closest('input, textarea')) return;
+    const cur = Math.max(0, tabs.findIndex((b) => b.classList.contains('is-selected')));
+    if (e.key === 'ArrowRight') {
+      selectGallery((cur + 1) % tabs.length);
+    } else if (e.key === 'ArrowLeft') {
+      selectGallery((cur - 1 + tabs.length) % tabs.length);
+    }
   });
 
   const bpBtn = document.querySelector<HTMLButtonElement>('[data-toggle-blueprint]');
@@ -464,5 +636,47 @@ const galleryItems = [
     const open = bpDrawer.hidden;
     bpDrawer.hidden = !open;
     bpBtn.setAttribute('aria-expanded', String(open));
+    playTickSfx(520, 0.02);
+  });
+
+  const copyJsonBtn = document.querySelector<HTMLButtonElement>('[data-copy-bp-json]');
+  const bpPre = document.querySelector<HTMLElement>('[data-bp-pre]');
+  copyJsonBtn?.addEventListener('click', async () => {
+    if (!bpPre) return;
+    try {
+      await navigator.clipboard.writeText(bpPre.textContent || '');
+      copyJsonBtn.textContent = 'Copied!';
+      playSnapSfx();
+      setTimeout(() => { copyJsonBtn.textContent = 'Copy JSON'; }, 1600);
+    } catch {}
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-hex]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const hex = btn.dataset.copyHex || '';
+      const span = btn.querySelector('span:last-child');
+      try {
+        await navigator.clipboard.writeText(hex);
+        if (span) span.textContent = `Copied ${hex}`;
+        playSnapSfx();
+        setTimeout(() => { if (span) span.textContent = hex; }, 1600);
+      } catch {}
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-qr-orion]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const rel = btn.dataset.qrOrion || '';
+      const absUrl = new URL(rel, window.location.href).toString();
+      window.dispatchEvent(
+        new CustomEvent('orion:open-qr', {
+          detail: {
+            url: absUrl,
+            title: btn.dataset.qrTitle || 'Download .orion on Android',
+            kicker: 'DIRECT PHONE TRANSFER · SCAN QR',
+          },
+        })
+      );
+    });
   });
 </script>

@@ -30,9 +30,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Resolve Pages URL
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Ingest .orion setups & build static site
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: npm run build
 
       - name: Upload Pages artifact

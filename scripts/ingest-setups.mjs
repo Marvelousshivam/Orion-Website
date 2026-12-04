@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { Resvg } from '@resvg/resvg-js';
 
 const rootDir = process.cwd();
 const setupsRoot = path.join(rootDir, 'setups');
@@ -137,32 +138,69 @@ function cleanDirChildren(dir, keepNames) {
   }
 }
 
+function buildSetupOgSvg({ title, author, summary, accentHex, thumbDataUri }) {
+  const safeHex = /^#[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : '#F56A36';
+  const esc = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const tTitle = esc(title.slice(0, 32));
+  const tAuthor = esc(`@${author}`);
+  const tSum = esc(summary.slice(0, 68));
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="ogGlow" cx="76%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="${safeHex}" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0B0B0C" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="phoneClip">
+      <rect x="850" y="64" width="236" height="502" rx="34"/>
+    </clipPath>
+  </defs>
+  <rect width="1200" height="630" fill="#0B0B0C"/>
+  <rect width="1200" height="630" fill="url(#ogGlow)"/>
+  <circle cx="88" cy="96" r="7" fill="${safeHex}"/>
+  <text x="108" y="102" fill="#9E9B93" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" letter-spacing="3">ORION SETUP BLUEPRINT · ${esc(tAuthor.toUpperCase())}</text>
+  <text x="80" y="255" fill="#F4F2ED" font-family="DejaVu Sans, Arial, sans-serif" font-size="68" font-weight="800">${tTitle}</text>
+  <text x="80" y="318" fill="#B5B2AA" font-family="DejaVu Sans, Arial, sans-serif" font-size="26">${tSum}</text>
+  <rect x="80" y="420" width="290" height="58" rx="29" fill="${safeHex}"/>
+  <text x="225" y="457" text-anchor="middle" fill="#0B0B0C" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700">Download .orion</text>
+  <text x="80" y="544" fill="#686660" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" letter-spacing="2">ANDROID LAUNCHER · ZERO TELEMETRY · PORTABLE ARCHIVE</text>
+  <rect x="842" y="56" width="252" height="518" rx="40" fill="#141519" stroke="${safeHex}" stroke-opacity="0.45" stroke-width="3"/>
+  ${thumbDataUri ? `<image href="${thumbDataUri}" x="850" y="64" width="236" height="502" preserveAspectRatio="xMidYMid slice" clip-path="url(#phoneClip)"/>` : `<rect x="850" y="64" width="236" height="502" rx="34" fill="#18191F"/>`}
+  <circle cx="968" cy="84" r="6" fill="#060608"/>
+</svg>`;
+}
+
 function buildPresetPreviewSvg(slug, accentHex, gridStr, shapeName, accentName) {
   const safeAccent = /^#[0-9a-fA-F]{3,8}$/.test(accentHex) ? accentHex : '#F56A36';
-  const r = shapeName === 'CIRCLE' ? '999' : shapeName === 'SQUARE' ? '6' : '14';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 486 1050" fill="none">
   <defs>
-    <radialGradient id="g-${slug}" cx="28%" cy="22%" r="78%">
-      <stop offset="0%" stop-color="${safeAccent}" stop-opacity="0.32"/>
-      <stop offset="60%" stop-color="#111216" stop-opacity="0.96"/>
-      <stop offset="100%" stop-color="#0B0B0C"/>
+    <linearGradient id="bg-${slug}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141824"/>
+      <stop offset="52%" stop-color="#18121E"/>
+      <stop offset="100%" stop-color="#090A0D"/>
+    </linearGradient>
+    <radialGradient id="g-${slug}" cx="50%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="${safeAccent}" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="${safeAccent}" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="mtn-${slug}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#271D34"/>
+      <stop offset="100%" stop-color="#0A0B0E"/>
+    </linearGradient>
   </defs>
+  <rect width="486" height="1050" fill="url(#bg-${slug})"/>
   <rect width="486" height="1050" fill="url(#g-${slug})"/>
-  <text x="243" y="210" text-anchor="middle" fill="#F2EFE8" font-family="system-ui,sans-serif" font-weight="800" font-size="112" letter-spacing="-4">09:06</text>
-  <text x="243" y="256" text-anchor="middle" fill="${safeAccent}" font-family="monospace" font-size="16" letter-spacing="3">${(accentName || 'ORION PRESET').toUpperCase()}</text>
-  <g transform="translate(83,380)">
-    <rect x="0" y="0" width="64" height="64" rx="${r}" fill="${safeAccent}" fill-opacity="0.88"/>
-    <rect x="85" y="0" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
-    <rect x="170" y="0" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
-    <rect x="255" y="0" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
-    <rect x="0" y="88" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
-    <rect x="85" y="88" width="64" height="64" rx="${r}" fill="${safeAccent}" fill-opacity="0.65"/>
-    <rect x="170" y="88" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
-    <rect x="255" y="88" width="64" height="64" rx="${r}" fill="#1E2026" stroke="#30323B"/>
-  </g>
-  <rect x="48" y="870" width="390" height="58" rx="29" fill="#17181D" stroke="#2D303A"/>
-  <text x="243" y="905" text-anchor="middle" fill="#9A968E" font-family="monospace" font-size="15" letter-spacing="2">${gridStr} · ${shapeName}</text>
+  <text x="243" y="340" text-anchor="middle" fill="#F2EFE8" font-family="system-ui,sans-serif" font-weight="800" font-size="146" letter-spacing="-6">09:06</text>
+  <text x="243" y="392" text-anchor="middle" fill="${safeAccent}" font-family="monospace" font-size="15" letter-spacing="3">${(accentName || 'ORION PRESET').toUpperCase()}</text>
+  <path d="M0 1050 L0 700 L118 545 L243 415 L368 552 L486 675 L486 1050 Z" fill="url(#mtn-${slug})"/>
+  <path d="M118 545 L243 415 L368 552" stroke="${safeAccent}" stroke-opacity="0.55" stroke-width="2" fill="none"/>
+  <rect x="44" y="838" width="398" height="54" rx="27" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.2)"/>
+  <text x="243" y="870" text-anchor="middle" fill="#D5D2CA" font-family="monospace" font-size="14" letter-spacing="1.5">${gridStr} · ${shapeName}</text>
+  <rect x="88" y="920" width="310" height="56" rx="28" fill="rgba(18,19,26,0.75)" stroke="rgba(255,255,255,0.14)"/>
+  <circle cx="150" cy="948" r="14" fill="${safeAccent}" fill-opacity="0.9"/>
+  <circle cx="212" cy="948" r="14" fill="#3B82F6" fill-opacity="0.85"/>
+  <circle cx="274" cy="948" r="14" fill="#10B981" fill-opacity="0.85"/>
+  <circle cx="336" cy="948" r="14" fill="#E2E8F0" fill-opacity="0.85"/>
 </svg>`;
 }
 
@@ -196,7 +234,55 @@ function normalizeV1Preset(v1) {
   };
 }
 
-function run() {
+const WEB_MAX_W = 720;
+
+async function optimiseSetupMedia(record) {
+  let sharp = null;
+  try {
+    sharp = (await import('sharp')).default;
+  } catch {
+    return;
+  }
+
+  const publicDir = path.join(rootDir, 'public');
+  const toFsPath = (url) => path.join(publicDir, ...url.split('/').filter(Boolean));
+
+  async function webCopy(url, outName) {
+    if (!url || !/\.(png|jpe?g|webp|avif)$/i.test(url)) return { url, w: null, h: null };
+    const src = toFsPath(url);
+    if (!fs.existsSync(src)) return { url, w: null, h: null };
+    const outUrl = url.replace(/[^/]+$/, outName);
+    const info = await sharp(src).rotate().resize({ width: WEB_MAX_W, withoutEnlargement: true }).webp({ quality: 80, effort: 5 }).toFile(toFsPath(outUrl));
+    if (outUrl !== url && /\.(png|jpe?g)$/i.test(url) && !/wallpaper_portrait/i.test(url)) {
+      fs.rmSync(src, { force: true });
+    }
+    return { url: outUrl, w: info.width, h: info.height };
+  }
+
+  const dims = {};
+  const shots = [];
+  for (const url of record.screenshots) {
+    if (url === record.wallpaperUrl) {
+      shots.push(url);
+      continue;
+    }
+    const r = await webCopy(url, url.split('/').pop().replace(/\.[a-z0-9]+$/i, '.web.webp'));
+    shots.push(r.url);
+    if (r.w) dims[r.url] = [r.w, r.h];
+  }
+
+  let wallpaperPreviewUrl = record.wallpaperUrl;
+  if (record.wallpaperUrl && /wallpaper_portrait/i.test(record.wallpaperUrl)) {
+    const r = await webCopy(record.wallpaperUrl, 'wallpaper_preview.webp');
+    wallpaperPreviewUrl = r.url;
+    if (r.w) dims[r.url] = [r.w, r.h];
+  }
+  record.screenshots = shots.map((u) => (u === record.wallpaperUrl ? wallpaperPreviewUrl : u));
+  record.wallpaperPreviewUrl = wallpaperPreviewUrl;
+  record.mediaDims = dims;
+}
+
+async function run() {
   fs.mkdirSync(generatedSrcDir, { recursive: true });
   fs.mkdirSync(mediaOutRoot, { recursive: true });
   fs.mkdirSync(downloadsOutRoot, { recursive: true });
@@ -219,7 +305,18 @@ function run() {
   }
   items.sort((a, b) => a.slug.localeCompare(b.slug));
 
+  const cacheFile = path.join(generatedSrcDir, '.ingest-cache.json');
+  const CACHE_VER = 4;
+  let prevCache = {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+    if (parsed?.ver === CACHE_VER && parsed.items) prevCache = parsed.items;
+  } catch {}
+  const nextCache = {};
+
   const setups = [];
+  let cacheHits = 0;
+  let rebuilt = 0;
 
   for (const item of items) {
     const { slug, dir: setupDir, files } = item;
@@ -230,6 +327,22 @@ function run() {
     }
 
     const orionPath = path.join(setupDir, orionFile);
+    const orionStat = fs.statSync(orionPath);
+    const metaFile = files.find((f) => ['post.md', 'readme.md', 'meta.json', 'setup.json'].includes(f.toLowerCase()));
+    const metaMtime = metaFile ? fs.statSync(path.join(setupDir, metaFile)).mtimeMs : 0;
+    const sig = `${orionStat.mtimeMs}:${orionStat.size}:${metaMtime}:${files.join('|')}`;
+
+    const outDlFile = path.join(downloadsOutRoot, slug, orionFile);
+    const outMediaDir = path.join(mediaOutRoot, slug);
+    const cached = prevCache[slug];
+    if (cached && cached.sig === sig && cached.entry && fs.existsSync(outDlFile) && fs.existsSync(outMediaDir)) {
+      setups.push(cached.entry);
+      nextCache[slug] = cached;
+      cacheHits++;
+      continue;
+    }
+    rebuilt++;
+
     const buf = fs.readFileSync(orionPath);
     const isZip = buf.length >= 4 && buf.readUInt32LE(0) === 0x04034b50;
 
@@ -273,7 +386,6 @@ function run() {
     fs.copyFileSync(orionPath, path.join(outDlDir, orionFile));
 
     // Stage screenshots + extract embedded wallpaper from .orion
-    const outMediaDir = path.join(mediaOutRoot, slug);
     fs.mkdirSync(outMediaDir, { recursive: true });
 
     let wallpaperUrl = null;
@@ -348,7 +460,7 @@ function run() {
       widgets: widgets,
     };
 
-    setups.push({
+    const record = {
       slug,
       title: meta.title || humanizeSlug(slug),
       author: String(meta.author || 'Community').replace(/^@/, ''),
@@ -363,9 +475,35 @@ function run() {
       downloadUrl: `/downloads/setups/${slug}/${orionFile}`,
       wallpaperUrl,
       screenshots,
+      ogImage: '/og-image.png',
       specs,
       rawPreviewJson,
-    });
+    };
+
+    try {
+      const thumbRel = screenshots[0] || '';
+      const thumbDisk = thumbRel ? path.join(rootDir, 'public', thumbRel.replace(/^\//, '')) : '';
+      let thumbDataUri = '';
+      if (thumbDisk && fs.existsSync(thumbDisk) && /\.(png|jpe?g)$/i.test(thumbDisk)) {
+        const mime = /\.png$/i.test(thumbDisk) ? 'image/png' : 'image/jpeg';
+        thumbDataUri = `data:${mime};base64,${fs.readFileSync(thumbDisk).toString('base64')}`;
+      }
+      const ogSvg = buildSetupOgSvg({
+        title: record.title,
+        author: record.author,
+        summary: `${specs.grid} ${specs.iconShape.toLowerCase()} · ${specs.iconPackName || 'System Icons'}`,
+        accentHex: specs.accentHex,
+        thumbDataUri,
+      });
+      const resvg = new Resvg(ogSvg, { fitTo: { mode: 'width', value: 1200 } });
+      fs.writeFileSync(path.join(outMediaDir, 'og.png'), resvg.render().asPng());
+      record.ogImage = `/setups-generated/${slug}/og.png`;
+    } catch {}
+
+    await optimiseSetupMedia(record);
+
+    setups.push(record);
+    nextCache[slug] = { sig, entry: record };
   }
 
   // Clean stale directories only (preserves parent folder handle for Vite dev watcher)
@@ -379,8 +517,39 @@ function run() {
     return String(b.createdAt).localeCompare(String(a.createdAt));
   });
 
+  // 1. Full build-time catalog for [slug].astro
   fs.writeFileSync(path.join(generatedSrcDir, 'setups.json'), JSON.stringify(setups, null, 2));
-  console.log(`[ingest-setups] Ingested ${setups.length} setup(s): ${setups.map((x) => x.slug).join(', ')}`);
+  fs.writeFileSync(cacheFile, JSON.stringify({ ver: CACHE_VER, items: nextCache }));
+
+  // 2. Lean public index (~220B/item) supporting instant search/filter/windowing across 1,000+ setups
+  const compactIndex = setups.map((s) => {
+    const clockTxt = s.specs.depthClockEnabled ? `${humanizeSlug(String(s.specs.depthClockFace || 'Depth').toLowerCase())} Clock` : null;
+    const summary = [
+      `${s.specs.grid} ${s.specs.iconShape.toLowerCase()}`,
+      clockTxt,
+      s.specs.iconPackName || null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    return {
+      slug: s.slug,
+      title: s.title,
+      author: s.author,
+      tags: s.tags.slice(0, 5),
+      featured: s.featured,
+      createdAt: s.createdAt,
+      fileName: s.fileName,
+      sizeBytes: s.fileSizeBytes,
+      accentHex: s.specs.accentHex,
+      thumb: s.screenshots[0] || s.wallpaperUrl || '',
+      drawerThumb: s.screenshots[1] || '',
+      summary,
+      downloadUrl: s.downloadUrl,
+    };
+  });
+  fs.writeFileSync(path.join(rootDir, 'public', 'setups-index.json'), JSON.stringify(compactIndex));
+  console.log(`[ingest-setups] Ingested ${setups.length} setup(s) (${cacheHits} cached, ${rebuilt} rebuilt): ${setups.map((x) => x.slug).join(', ')}`);
 }
 
-run();
+await run();

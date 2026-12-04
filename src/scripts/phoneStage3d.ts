@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { APP_BRAND_META, DRAWER_ICON_ORDER } from '../data/appIcons';
+import { SHAPE_GRID_ORDER, faApp } from '../data/faApps';
 import { getFestivalSpec, resolveAutoFestival } from '../data/festivals';
 import { getDrawerShotImages, preloadDrawerShots } from './assetCache';
+import { createDrawerPainter } from './drawerScreen';
 import { getBrandTileCanvas } from './brandTilesCanvas';
+import { SHAPE_INDEX, SHAPE_POINTS, lerpShape, shapePoints } from './iconShapes';
 
 /**
  * Lightweight procedural equirectangular studio map so metallic brushed titanium
@@ -46,6 +48,39 @@ function createStudioEnvTexture(): THREE.CanvasTexture {
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
+}
+
+/** Critically damped settle: no ringing, so outlines never wobble through odd in-between shapes. */
+function settle(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const k = 7.5 * t;
+  return (1 - Math.exp(-k) * (1 + k)) / (1 - Math.exp(-7.5) * 8.5);
+}
+
+/** Trace a resampled outline at (x, y), size s, turned by `ang` radians about its centre. */
+function traceShapeTurned(ctx: CanvasRenderingContext2D, pts: Float32Array, x: number, y: number, s: number, ang: number) {
+  const cx = x + s / 2;
+  const cy = y + s / 2;
+  const c = Math.cos(ang);
+  const sn = Math.sin(ang);
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i += 2) {
+    const dx = (pts[i] - 0.5) * s;
+    const dy = (pts[i + 1] - 0.5) * s;
+    const px = cx + dx * c - dy * sn;
+    const py = cy + dx * sn + dy * c;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+/** Spring-like ease-out with a soft overshoot, like Compose's medium-bouncy spring. */
+function springOut(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  return 1 - Math.exp(-6.2 * t) * Math.cos(7.4 * t) * (1 - t * 0.15);
 }
 
 function easeInOutCubic(t: number): number {
@@ -108,34 +143,9 @@ function getLiveAccentHex(): number {
   }
 }
 
-function traceTileShape(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, shape: string): void {
-  ctx.beginPath();
-  if (shape === 'circle') {
-    ctx.arc(x + s / 2, y + s / 2, s / 2, 0, Math.PI * 2);
-  } else if (shape === 'square') {
-    const r = s * 0.14;
-    ctx.roundRect(x, y, s, s, r);
-  } else if (shape === 'teardrop') {
-    const rBig = s * 0.48;
-    const rSmall = s * 0.14;
-    ctx.roundRect(x, y, s, s, [rBig, rBig, rSmall, rBig]);
-  } else if (shape === 'hexagon') {
-    const cx = x + s / 2;
-    const cy = y + s / 2;
-    const rad = s * 0.5;
-    for (let i = 0; i < 6; i++) {
-      const a = (Math.PI / 3) * i - Math.PI / 6;
-      const px = cx + rad * Math.cos(a);
-      const py = cy + rad * Math.sin(a);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-  } else {
-    // squircle
-    ctx.roundRect(x, y, s, s, s * 0.3);
-  }
-}
+/** Per-tile morph length, layout reflow length, and their worst-case wave delays. */
+const MORPH_MS = 680;
+const LAYOUT_MS = 540;
 
 export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasElement): boolean {
   const video = document.querySelector<HTMLVideoElement>('[data-hero-video]');
@@ -152,19 +162,25 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     return false;
   }
 
+  // Low-end phones keep the full 3D stage, just rendered with fewer pixels and no MSAA.
+  const lite = Boolean((window as unknown as { __orionPerf?: { lite?: boolean } }).__orionPerf?.lite);
+  const maxDpr = lite ? 1 : 1.5;
+
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !lite,
       alpha: true,
       powerPreference: 'high-performance',
+      // No GPU (software rasteriser): a scroll-linked 3D scene would freeze the page, so use the CSS phone instead.
+      failIfMajorPerformanceCaveat: true,
     });
   } catch {
     return false;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.16;
@@ -280,7 +296,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   pwrMesh.position.set(bodyW / 2 + 0.026, 0.14, 0);
   root.add(pwrMesh);
 
-  // 5. High-DPI Dynamic Canvas Screen (drives Hero Video, 8 Transitions, & Shape Icon Grid inside true 3D glass!)
+  // 5. High-DPI Dynamic Canvas Screen (drives Hero Video, the drawer + its 13 page transitions, & Shape Icon Grid inside true 3D glass!)
   const scrW = 1.84;
   const scrH = 4.08;
   const scrR = 0.185;
@@ -413,18 +429,36 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   snowPoints.visible = isFestiveSkin() && activeFestSpec.showPhoneMotes;
   root.add(snowPoints);
 
-  // Reuse shared preloaded 4 drawer screenshots + pre-baked 16 Android brand tiles
+  // Real on-device screens (hero still + the home the drawer opens over), and Font Awesome app tiles
   const shotImages: HTMLImageElement[] = getDrawerShotImages();
+  const drawerPainter = createDrawerPainter(shotImages[1], lite);
   let screenDirty = true;
   let lastPaintKey = '';
   preloadDrawerShots().then(() => {
     screenDirty = true;
   });
-  const brandCanvases = DRAWER_ICON_ORDER.map((id) => ({
+  shotImages.forEach((img) => {
+    img.addEventListener('load', () => (screenDirty = true));
+  });
+  const brandCanvases = SHAPE_GRID_ORDER.map((id) => ({
     id,
-    label: APP_BRAND_META[id]?.label || id,
+    label: faApp(id).label,
     canvas: getBrandTileCanvas(id),
   }));
+  // A diagonal light band that sweeps across each tile while it morphs
+  const sweepCanvas = (() => {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const g = c.getContext('2d')!;
+    const grad = g.createLinearGradient(0, 64, 64, 0);
+    grad.addColorStop(0.3, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.55)');
+    grad.addColorStop(0.7, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return c;
+  })();
 
   // External state driven by Hero, Transitions, & Shape
   let trIdx = 0;
@@ -432,6 +466,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   let shapeName = 'squircle';
   let shapeCols = 4;
   let shapeLabels = true;
+  let shapeMonochrome = false;
 
   window.addEventListener('orion:transition-update', (e: Event) => {
     const d = (e as CustomEvent<{ idx: number; t: number }>).detail;
@@ -442,15 +477,47 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     }
   });
 
+  // Morph + reflow + phone kick state for the icon-shape scene
+  let morphFrom = 'squircle';
+  let morphStart = -1e9;
+  let prevCols = 4;
+  let layoutStart = -1e9;
+  let kickStart = -1e9;
+  let kickDir = 1;
+  let kickAmp = 0;
+  const morphBuf = new Float32Array(SHAPE_POINTS * 2);
+
   window.addEventListener('orion:shape-update', (e: Event) => {
-    const d = (e as CustomEvent<{ shape: string; cols: number; showLabels?: boolean }>).detail;
+    const d = (e as CustomEvent<{ shape: string; cols: number; showLabels?: boolean; monochrome?: boolean }>).detail;
     if (d) {
-      shapeName = d.shape;
-      shapeCols = d.cols;
+      const now = performance.now();
+      if (d.shape !== shapeName) {
+        morphFrom = shapeName;
+        morphStart = now;
+        const delta = (SHAPE_INDEX[d.shape] ?? 0) - (SHAPE_INDEX[shapeName] ?? 0);
+        kickDir = delta >= 0 ? 1 : -1;
+        kickAmp = 1;
+        kickStart = now;
+        shapeName = d.shape;
+      }
+      if (d.cols !== shapeCols) {
+        prevCols = shapeCols;
+        layoutStart = now;
+        if (now - kickStart > 220) {
+          kickDir = d.cols > shapeCols ? 1 : -1;
+          kickAmp = 0.42;
+          kickStart = now;
+        }
+        shapeCols = d.cols;
+      }
       if (typeof d.showLabels === 'boolean') shapeLabels = d.showLabels;
+      if (typeof d.monochrome === 'boolean') shapeMonochrome = d.monochrome;
       screenDirty = true;
     }
   });
+
+  const shapeAnimating = (now: number) =>
+    now - morphStart < MORPH_MS + 420 || now - layoutStart < LAYOUT_MS + 260;
 
   let lightThemeCached = isLightTheme();
   const mo = new MutationObserver(() => {
@@ -494,179 +561,9 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
 
   function drawTransitionsFrame(alpha = 1) {
     if (alpha <= 0.01) return;
-    const imgA = shotImages[trIdx % shotImages.length];
-    const imgB = shotImages[(trIdx + 1) % shotImages.length];
-    const readyA = imgA?.complete && imgA.naturalWidth > 0;
-    const readyB = imgB?.complete && imgB.naturalWidth > 0;
-    const t = trT;
-    const W = 486;
-    const H = 1080;
-
     sCtx.save();
     sCtx.globalAlpha = alpha;
-    sCtx.fillStyle = '#07080B';
-    sCtx.fillRect(0, 0, W, H);
-
-    if (!readyA || !readyB) {
-      sCtx.restore();
-      return;
-    }
-
-    switch (trIdx) {
-      case 0: // Slide
-        sCtx.drawImage(imgA, -t * W, 0, W, H);
-        sCtx.drawImage(imgB, (1 - t) * W, 0, W, H);
-        break;
-      case 1: {
-        // Cube: 3D vertical prism seam with vertical perspective taper on outer edges & bright ridge line
-        const splitX = (1 - t) * W;
-        const strips = 8;
-        if (splitX > 2) {
-          for (let s = 0; s < strips; s++) {
-            const u0 = s / strips;
-            const u1 = (s + 1) / strips;
-            const sx = u0 * W;
-            const sw = (u1 - u0) * W;
-            const dx = u0 * splitX;
-            const dw = (u1 - u0) * splitX;
-            const pinch = (1 - u0) * t * 34;
-            sCtx.drawImage(imgA, sx, 0, sw, H, dx, pinch, dw + 0.6, H - pinch * 2);
-          }
-          const gA = sCtx.createLinearGradient(0, 0, splitX, 0);
-          gA.addColorStop(0, `rgba(0,0,0,${(t * 0.45).toFixed(2)})`);
-          gA.addColorStop(1, 'rgba(0,0,0,0.06)');
-          sCtx.fillStyle = gA;
-          sCtx.fillRect(0, 0, splitX, H);
-        }
-        const remW = W - splitX;
-        if (remW > 2) {
-          for (let s = 0; s < strips; s++) {
-            const u0 = s / strips;
-            const u1 = (s + 1) / strips;
-            const sx = u0 * W;
-            const sw = (u1 - u0) * W;
-            const dx = splitX + u0 * remW;
-            const dw = (u1 - u0) * remW;
-            const pinch = u1 * (1 - t) * 34;
-            sCtx.drawImage(imgB, sx, 0, sw, H, dx, pinch, dw + 0.6, H - pinch * 2);
-          }
-          const gB = sCtx.createLinearGradient(splitX, 0, W, 0);
-          gB.addColorStop(0, 'rgba(0,0,0,0.06)');
-          gB.addColorStop(1, `rgba(0,0,0,${((1 - t) * 0.45).toFixed(2)})`);
-          sCtx.fillStyle = gB;
-          sCtx.fillRect(splitX, 0, remW, H);
-        }
-        sCtx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-        sCtx.fillRect(splitX - 1, 0, 2, H);
-        break;
-      }
-      case 3: {
-        // Fold: Hinged outer book leaves compressing inward from both screen edges with deep gutter shadow
-        const wA = Math.max(1, (1 - t * 0.65) * W);
-        const wB = Math.max(1, (0.35 + 0.65 * t) * W);
-        if (t < 0.98) {
-          sCtx.save();
-          sCtx.globalAlpha = alpha * (1 - t * 0.35);
-          sCtx.drawImage(imgA, 0, 0, wA * 0.62, H);
-          const creaseA = sCtx.createLinearGradient(0, 0, wA * 0.62, 0);
-          creaseA.addColorStop(0, 'rgba(0,0,0,0)');
-          creaseA.addColorStop(1, `rgba(0,0,0,${(0.42 * t).toFixed(2)})`);
-          sCtx.fillStyle = creaseA;
-          sCtx.fillRect(0, 0, wA * 0.62, H);
-          sCtx.restore();
-        }
-        const leftB = (1 - t) * W * 0.52;
-        sCtx.save();
-        sCtx.globalAlpha = alpha * (0.55 + 0.45 * t);
-        sCtx.drawImage(imgB, leftB, 0, W - leftB, H);
-        const creaseB = sCtx.createLinearGradient(leftB, 0, W, 0);
-        creaseB.addColorStop(0, `rgba(0,0,0,${(0.36 * (1 - t)).toFixed(2)})`);
-        creaseB.addColorStop(0.5, 'rgba(0,0,0,0)');
-        sCtx.fillStyle = creaseB;
-        sCtx.fillRect(leftB, 0, W - leftB, H);
-        sCtx.restore();
-        break;
-      }
-      case 5: {
-        // Accordion: Pleated zig-zag bands compressing symmetrically with alternating facet shading
-        const splitX = (1 - t) * W;
-        const pleats = 3;
-        if (splitX > 2) {
-          const pw = splitX / pleats;
-          sCtx.drawImage(imgA, 0, 0, splitX, H);
-          for (let p = 0; p < pleats; p++) {
-            sCtx.fillStyle = p % 2 === 0 ? `rgba(0,0,0,${(t * 0.42).toFixed(2)})` : `rgba(255,255,255,${(t * 0.06).toFixed(2)})`;
-            sCtx.fillRect(p * pw, 0, pw, H);
-          }
-        }
-        const remW = W - splitX;
-        if (remW > 2) {
-          const pw = remW / pleats;
-          sCtx.drawImage(imgB, splitX, 0, remW, H);
-          for (let p = 0; p < pleats; p++) {
-            sCtx.fillStyle = p % 2 === 1 ? `rgba(0,0,0,${((1 - t) * 0.42).toFixed(2)})` : `rgba(255,255,255,${((1 - t) * 0.06).toFixed(2)})`;
-            sCtx.fillRect(splitX + p * pw, 0, pw, H);
-          }
-        }
-        break;
-      }
-      case 2: {
-        // Flip
-        const half = t < 0.5;
-        const scaleX = Math.max(0.03, Math.abs(Math.cos(t * Math.PI)));
-        const drawImg = half ? imgA : imgB;
-        sCtx.save();
-        sCtx.translate(W / 2, H / 2);
-        sCtx.scale(scaleX, 1);
-        sCtx.drawImage(drawImg, -W / 2, -H / 2, W, H);
-        sCtx.restore();
-        break;
-      }
-      case 4: {
-        // Card Stack
-        const scA = 1 - t * 0.1;
-        sCtx.save();
-        sCtx.globalAlpha = alpha * (1 - t * 0.4);
-        sCtx.translate(W / 2, H / 2);
-        sCtx.scale(scA, scA);
-        sCtx.drawImage(imgA, -W / 2, -H / 2, W, H);
-        sCtx.restore();
-        sCtx.drawImage(imgB, (1 - t) * W, 0, W, H);
-        break;
-      }
-      case 6: {
-        // Fan rotate around bottom pivot
-        sCtx.save();
-        sCtx.globalAlpha = alpha * (1 - t * 0.45);
-        sCtx.translate(W / 2, H * 1.25);
-        sCtx.rotate((-t * 28 * Math.PI) / 180);
-        sCtx.drawImage(imgA, -W / 2, -H * 1.25, W, H);
-        sCtx.restore();
-
-        sCtx.save();
-        sCtx.globalAlpha = alpha * (0.4 + 0.6 * t);
-        sCtx.translate(W / 2, H * 1.25);
-        sCtx.rotate(((1 - t) * 28 * Math.PI) / 180);
-        sCtx.drawImage(imgB, -W / 2, -H * 1.25, W, H);
-        sCtx.restore();
-        break;
-      }
-      case 7: // Blur Dissolve
-      default: {
-        sCtx.save();
-        sCtx.globalAlpha = alpha * (1 - t);
-        sCtx.filter = `blur(${(t * 14).toFixed(1)}px)`;
-        sCtx.drawImage(imgA, 0, 0, W, H);
-        sCtx.restore();
-
-        sCtx.save();
-        sCtx.globalAlpha = alpha * t;
-        sCtx.filter = `blur(${((1 - t) * 14).toFixed(1)}px)`;
-        sCtx.drawImage(imgB, 0, 0, W, H);
-        sCtx.restore();
-        break;
-      }
-    }
+    drawerPainter.paint(sCtx, trIdx, trT);
     sCtx.restore();
   }
 
@@ -730,45 +627,112 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     sCtx.fillStyle = 'rgba(236, 233, 225, 0.72)';
     sCtx.fillRect(W - 31.5, 61, 2, 5);
 
-    // 3. Adaptive Real Brand App Grid (up to 12x12, optional labels for cols <= 6)
-    const showLabels = shapeLabels && shapeCols <= 6;
-    const padX = shapeCols >= 8 ? 22 : 28;
-    const gridW = W - padX * 2;
-    const colGap = Math.max(5, Math.round(52 / shapeCols));
-    const rowGap = showLabels ? Math.round(colGap * 1.45) : colGap;
-    const tileS = (gridW - colGap * (shapeCols - 1)) / shapeCols;
-    const cellH = tileS + (showLabels ? 18 : 0);
-    const totalGridH = cellH * shapeCols + rowGap * (shapeCols - 1);
-    const startY = Math.round((H - 130 - totalGridH) / 2 + 64);
+    // 3. Real brand app grid (3x3 to 12x12). Shapes morph tile by tile in a diagonal wave;
+    //    density changes reflow every tile from its old cell to its new one on a spring.
+    const now = performance.now();
+    const layoutFor = (cols: number) => {
+      const showLabels = shapeLabels && cols <= 6;
+      const padX = cols >= 8 ? 22 : 28;
+      const gridW = W - padX * 2;
+      const colGap = Math.max(5, Math.round(52 / cols));
+      const rowGap = showLabels ? Math.round(colGap * 1.45) : colGap;
+      const tileS = (gridW - colGap * (cols - 1)) / cols;
+      const cellH = tileS + (showLabels ? 18 : 0);
+      const totalGridH = cellH * cols + rowGap * (cols - 1);
+      const startY = Math.round((H - 130 - totalGridH) / 2 + 64);
+      return { cols, showLabels, padX, colGap, rowGap, tileS, startY };
+    };
+    const Lnew = layoutFor(shapeCols);
+    const reflowing = prevCols !== shapeCols && now - layoutStart < LAYOUT_MS + 260;
+    const Lold = reflowing ? layoutFor(prevCols) : Lnew;
+    const newCount = Lnew.cols * Lnew.cols;
+    const oldCount = reflowing ? Lold.cols * Lold.cols : 0;
+    const total = Math.max(newCount, oldCount);
+    const fromPts = shapePoints(morphFrom);
+    const toPts = shapePoints(shapeName);
+    const waveStep = Math.min(70, 300 / Math.max(1, (shapeCols - 1) * 0.71));
 
-    for (let i = 0; i < shapeCols * shapeCols; i++) {
-      const r = Math.floor(i / shapeCols);
-      const c = i % shapeCols;
-      const x = padX + c * (tileS + colGap);
-      const y = startY + r * (tileS + rowGap);
+    for (let i = 0; i < total; i++) {
+      const inNew = i < newCount;
+      const inOld = reflowing && i < oldCount;
+      const L = inNew ? Lnew : Lold;
+      const r = Math.floor(i / L.cols);
+      const c = i % L.cols;
+      let x = L.padX + c * (L.tileS + L.colGap);
+      let y = L.startY + r * (L.tileS + L.rowGap);
+      let size = L.tileS;
+      let tileAlpha = 1;
+      let grow = 1;
+
+      if (reflowing) {
+        const lp = clamp((now - layoutStart - (r + c) * 9) / LAYOUT_MS, 0, 1);
+        const e = springOut(lp);
+        if (inNew && inOld) {
+          const or = Math.floor(i / Lold.cols);
+          const oc = i % Lold.cols;
+          const ox = Lold.padX + oc * (Lold.tileS + Lold.colGap);
+          const oy = Lold.startY + or * (Lold.tileS + Lold.rowGap);
+          x = ox + (x - ox) * e;
+          y = oy + (y - oy) * e;
+          size = Lold.tileS + (Lnew.tileS - Lold.tileS) * e;
+        } else if (inNew) {
+          grow = Math.max(0, e);
+          tileAlpha = clamp(lp * 2.2, 0, 1);
+        } else {
+          grow = 1 - lp * lp;
+          tileAlpha = 1 - lp;
+        }
+      }
+      if (tileAlpha <= 0.01 || grow <= 0.01) continue;
+
+      // Ripple out from the grid's centre; each tile settles without ringing, twisting its
+      // outline (not the glyph) and lifting slightly while a light band sweeps across it.
+      const ring = Math.hypot(r - (L.cols - 1) / 2, c - (L.cols - 1) / 2);
+      const mp = clamp((now - morphStart - ring * waveStep) / MORPH_MS, 0, 1);
+      const live = mp > 0 && mp < 1;
+      const pts = mp >= 1 ? toPts : mp <= 0 ? fromPts : lerpShape(fromPts, toPts, settle(mp), morphBuf);
+      const hump = live ? Math.sin(Math.PI * Math.min(1, mp * 1.15)) : 0;
+      const s = size * grow * (1 + 0.07 * hump);
+      const tx = x + (size - s) / 2;
+      const ty = y + (size - s) / 2;
+      const turn = kickDir * 0.32 * hump * (1 - mp * 0.4);
       const entry = brandCanvases[i % brandCanvases.length];
 
       sCtx.save();
-      traceTileShape(sCtx, x, y, tileS, shapeName);
-      sCtx.clip();
-      sCtx.drawImage(entry.canvas, x, y, tileS, tileS);
-      sCtx.restore();
-
-      // Hairline rim polish on adaptive icon boundary
+      sCtx.globalAlpha = alpha * tileAlpha;
+      traceShapeTurned(sCtx, pts, tx, ty, s, turn);
       sCtx.save();
-      traceTileShape(sCtx, x, y, tileS, shapeName);
-      sCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      sCtx.lineWidth = shapeCols >= 8 ? 0.8 : 1.4;
-      sCtx.stroke();
+      sCtx.clip();
+      if (shapeMonochrome) {
+        sCtx.filter = 'grayscale(1) contrast(1.08)';
+      }
+      sCtx.drawImage(entry.canvas, tx, ty, s, s);
+      if (shapeMonochrome) {
+        sCtx.filter = 'none';
+        sCtx.globalCompositeOperation = 'color';
+        sCtx.fillStyle = accentCss;
+        sCtx.fillRect(tx, ty, s, s);
+      }
+      if (live && hump > 0.02) {
+        const sweep = (mp * 1.6 - 0.3) * s * 2;
+        sCtx.globalAlpha = alpha * tileAlpha * hump * 0.6;
+        sCtx.drawImage(sweepCanvas, tx - s + sweep, ty, s, s);
+      }
       sCtx.restore();
+      sCtx.strokeStyle = `rgba(255, 255, 255, ${(0.14 + 0.22 * hump).toFixed(3)})`;
+      sCtx.lineWidth = L.cols >= 8 ? 0.8 : 1.4;
+      sCtx.stroke();
 
-      if (showLabels) {
+      if (L.showLabels && (inNew || !Lnew.showLabels)) {
+        const labelAlpha = inNew && reflowing && !Lold.showLabels ? clamp((now - layoutStart) / LAYOUT_MS, 0, 1) : 1;
+        sCtx.globalAlpha = alpha * tileAlpha * labelAlpha * grow;
         sCtx.fillStyle = 'rgba(242, 239, 232, 0.82)';
-        sCtx.font = shapeCols === 3 ? '500 14px system-ui, sans-serif' : '500 12.5px system-ui, sans-serif';
+        sCtx.font = L.cols === 3 ? '500 14px system-ui, sans-serif' : '500 12.5px system-ui, sans-serif';
         sCtx.textAlign = 'center';
         sCtx.textBaseline = 'top';
-        sCtx.fillText(entry.label, x + tileS / 2, y + tileS + 5);
+        sCtx.fillText(entry.label, x + size / 2, y + size + 5);
       }
+      sCtx.restore();
     }
 
     // 4. Frosted Orion Bottom Search Dock with Lens Glyph & Accent Dot
@@ -925,7 +889,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     vh = window.innerHeight || 860;
     camera.aspect = vw / vh;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(vw, vh, false);
     syncLayoutCache();
   };
@@ -943,9 +907,19 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     rafId = requestAnimationFrame(renderFrame);
   };
 
+  let lastFrameScrollY = -1;
+
   const renderFrame = (nowMs: number) => {
     rafId = 0;
     if (document.hidden) return;
+
+    // Low-end tier: while the page is at rest (no scroll, no drag) the only motion is the slow idle
+    // sway and the 30fps screen video, so ~30fps is visually identical and halves GPU work.
+    if (lite && !isDraggingPhone && window.scrollY === lastFrameScrollY && nowMs - lastNowMs < 30) {
+      rafId = requestAnimationFrame(renderFrame);
+      return;
+    }
+    lastFrameScrollY = window.scrollY;
 
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastNowMs) / 1000));
     lastNowMs = nowMs;
@@ -1094,7 +1068,13 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     root.position.x = (scrX / vw - 0.5) * worldW;
     root.position.y = (0.5 - scrY / vh) * worldH;
     const targetScale = (scrH / vh) * (worldH / totalWorldPhoneH);
-    root.scale.setScalar(targetScale);
+    // Shape/grid change: a short damped spring tilt + pop, only once the phone has settled in the scene
+    const kickT = (nowMs - kickStart) / 1000;
+    const kickLive = !reduced && kickT < 1.8 ? kickAmp * clamp(p2, 0, 1) : 0;
+    const kickWave = kickLive ? Math.exp(-kickT * 3.2) * Math.sin(kickT * 10.5) * kickLive : 0;
+    const kickPop = kickLive && kickT < 0.5 ? Math.sin((kickT / 0.5) * Math.PI) * kickLive : 0;
+    root.scale.setScalar(targetScale * (1 + 0.035 * kickPop));
+    root.position.y += 0.06 * kickPop * targetScale;
 
     // Smooth rotations
     if (!reduced) {
@@ -1111,11 +1091,13 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
         transitionTiltY +
         pointerX * pointerStrength +
         dragOrbitY +
-        impulseY * heroIdleFade;
+        impulseY * heroIdleFade +
+        kickDir * 0.36 * kickWave;
 
       const targetRotX =
         (0.05 * heroIdleFade - pointerY * 0.11 + dragOrbitX) * (p1 > 0.05 && p1 < 0.95 ? 0.35 : 1);
-      const targetRotZ = Math.sin(t * 0.85) * 0.012 * heroIdleFade + flight2BankZ + impulseZ * heroIdleFade;
+      const targetRotZ =
+        Math.sin(t * 0.85) * 0.012 * heroIdleFade + flight2BankZ + impulseZ * heroIdleFade - kickDir * 0.05 * kickWave;
 
       const damp = isDraggingPhone ? 13 : 8.5;
       root.rotation.y += (targetRotY - root.rotation.y) * Math.min(1, dt * damp);
@@ -1152,6 +1134,8 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     } else {
       nextPaintKey = `s:${shapeName}:${shapeCols}:${shapeLabels}:${accentCss}`;
     }
+
+    if (p2 > 0.6 && shapeAnimating(nowMs)) screenDirty = true;
 
     if (screenDirty || nextPaintKey !== lastPaintKey) {
       lastPaintKey = nextPaintKey;

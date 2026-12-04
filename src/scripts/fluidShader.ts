@@ -111,6 +111,10 @@ export function initFluidInk(canvas: HTMLCanvasElement, wrapper: HTMLElement) {
   const uLight = gl.getUniformLocation(prog, 'u_light');
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Low-end phones: same ink, fewer shader pixels (soft content upscales cleanly) and ~20fps drift.
+  const lite = Boolean((window as unknown as { __orionPerf?: { lite?: boolean } }).__orionPerf?.lite);
+  const renderScale = lite ? 0.34 : 0.5;
+  const minFrameMs = lite ? 48 : 31;
   const heroEl = document.querySelector<HTMLElement>('[data-hero]');
   let scrollThreshold = 400;
   let active = false;
@@ -120,8 +124,8 @@ export function initFluidInk(canvas: HTMLCanvasElement, wrapper: HTMLElement) {
 
   const resize = () => {
     // Render ambient low-frequency marbled ink at 0.5x scale (6.25x fewer shader pixels; bilinear upscaling makes it silkier)
-    canvas.width = Math.max(2, Math.round(window.innerWidth * 0.5));
-    canvas.height = Math.max(2, Math.round(window.innerHeight * 0.5));
+    canvas.width = Math.max(2, Math.round(window.innerWidth * renderScale));
+    canvas.height = Math.max(2, Math.round(window.innerHeight * renderScale));
     gl.viewport(0, 0, canvas.width, canvas.height);
     scrollThreshold = heroEl ? heroEl.offsetTop + heroEl.offsetHeight * 0.55 : 400;
   };
@@ -149,7 +153,7 @@ export function initFluidInk(canvas: HTMLCanvasElement, wrapper: HTMLElement) {
     if (!active || document.hidden) return;
     if (last) {
       const elapsed = now - last;
-      if (elapsed < 31) {
+      if (elapsed < minFrameMs) {
         raf = requestAnimationFrame(tick);
         return;
       }

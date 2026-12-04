@@ -134,8 +134,9 @@ export function buildSetupBundleZip(slug: string, files: SetupUploadFile[]): Blo
   const centrals: Uint8Array[] = [];
   let offset = 0;
 
+  const prefix = slug ? `${slug}/` : '';
   for (const f of files) {
-    const nameBytes = enc.encode(`${slug}/${f.relativePath}`);
+    const nameBytes = enc.encode(`${prefix}${f.relativePath}`);
     const crc = crc32(f.bytes);
     const size = f.bytes.length;
 

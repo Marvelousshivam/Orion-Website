@@ -1,0 +1,67 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+
+interface Props {
+  file: string;
+  alt: string;
+  caption?: string;
+}
+
+const { file, alt, caption } = Astro.props;
+const publicFile = path.join(process.cwd(), 'public', 'docs-images', file);
+const hasRealImage = fs.existsSync(publicFile);
+const imgUrl = `/docs-images/${file}`;
+---
+
+<figure class="doc-media" data-doc-media={file}>
+  {
+    hasRealImage ? (
+      <div class="dm-img-wrap">
+        <img src={imgUrl} alt={alt} loading="lazy" class="dm-real-img" />
+      </div>
+    ) : (
+      <div class="dm-live-wrap">
+        <slot />
+      </div>
+    )
+  }
+
+  {caption && <figcaption class="dm-cap">{caption}</figcaption>}
+</figure>
+
+<style>
+  .doc-media {
+    margin: 18px 0 6px;
+    padding: 18px 0 0;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .dm-live-wrap {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .dm-img-wrap {
+    border-radius: var(--r-m);
+    overflow: hidden;
+    background: var(--surface-1);
+  }
+
+  .dm-real-img {
+    width: 100%;
+    max-height: 460px;
+    object-fit: contain;
+    margin: 0 auto;
+  }
+
+  .dm-cap {
+    font-size: 13px;
+    color: var(--text-mute);
+    line-height: 1.5;
+  }
+</style>

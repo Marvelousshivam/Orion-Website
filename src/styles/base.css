@@ -80,6 +80,22 @@ a {
   border: 0;
 }
 
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: -64px;
+  z-index: 200;
+  padding: 10px 14px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  transition: top 160ms var(--ease-out-expo);
+}
+.skip-link:focus {
+  top: 14px;
+}
+
 /* Buttons (48px min touch target, 56px primary height, spring radius morph) */
 .btn-primary {
   display: inline-flex;
@@ -151,14 +167,18 @@ a {
   border-radius: var(--r-m);
 }
 
+@view-transition {
+  navigation: auto;
+}
+
 /* View Transitions radial clip-path wipe for theme toggle (500ms) */
-::view-transition-old(root),
-::view-transition-new(root) {
+html.is-theme-wiping::view-transition-old(root),
+html.is-theme-wiping::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-new(root) {
+html.is-theme-wiping::view-transition-new(root) {
   animation: theme-wipe 500ms var(--ease-out-expo) both;
 }
 
@@ -175,7 +195,43 @@ a {
   html {
     scroll-behavior: auto;
   }
+  html.is-theme-wiping::view-transition-new(root),
   ::view-transition-new(root) {
     animation: none;
   }
+}
+
+/* Low-end device tier (html.perf-lite set in BaseLayout <head>) */
+html.perf-lite .site-header.is-scrolled,
+html.perf-lite .festive-popover,
+html.perf-lite .frosted-panel {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html.perf-lite .tr-chip,
+html.perf-lite .blur-veil,
+html.perf-lite .shot-switch {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+html.perf-lite .grain-overlay {
+  mix-blend-mode: normal;
+  opacity: 0.022;
+}
+
+/* Lenis owns smooth scrolling on desktop: native smooth-scroll must not fight it */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+html.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+html.lenis.lenis-stopped {
+  overflow: clip;
 }

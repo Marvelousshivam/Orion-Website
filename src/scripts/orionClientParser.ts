@@ -33,6 +33,11 @@ export interface ClientParsedOrion {
   wallpaperBlobUrl: string | null;
   specs: ClientParsedSpecs;
   sanitizedPreviewJson: Record<string, unknown>;
+  privacyAudit: {
+    strippedPackages: number;
+    strippedHiddenCount: number;
+    sanitizedKeys: string[];
+  };
 }
 
 function humanizeToken(raw: string): string {
@@ -250,6 +255,11 @@ export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
     widgets,
   };
 
+  const strippedPackages = Array.isArray(backup.appPreferencesList) ? backup.appPreferencesList.length : 0;
+  const strippedHiddenCount =
+    (Array.isArray(backup.hiddenApps) ? backup.hiddenApps.length : 0) +
+    (Array.isArray(backup.lockedApps) ? backup.lockedApps.length : 0);
+
   return {
     fileName: file.name,
     fileSizeBytes: buf.length,
@@ -263,6 +273,11 @@ export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
     wallpaperBlobUrl,
     specs,
     sanitizedPreviewJson,
+    privacyAudit: {
+      strippedPackages,
+      strippedHiddenCount,
+      sanitizedKeys: ['grid', 'depthClock', 'drawerTabs', 'themeAccent', 'motion', 'widgets'],
+    },
   };
 }
 

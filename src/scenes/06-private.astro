@@ -79,6 +79,11 @@ const pinKeys = [
             <span class="grip-bars"><span></span><span></span></span>
           </span>
         </div>
+
+        <div class="notif-shield t-mono" data-notif-shield>
+          <span class="ns-dot" aria-hidden="true"></span>
+          <span data-notif-text>2 SENSITIVE NOTIFICATIONS · CONTENT MASKED IN RECENTS</span>
+        </div>
       </div>
 
       <div class="vault-divider" aria-hidden="true"></div>
@@ -504,6 +509,32 @@ const pinKeys = [
     color: var(--accent-ink);
   }
 
+  .notif-shield {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border-radius: var(--r-s);
+    border: 1px dashed var(--hairline);
+    background: color-mix(in srgb, var(--bg) 56%, transparent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    color: var(--text-mute);
+    transition: border-color var(--fx-fast), color var(--fx-fast);
+  }
+  .vault-unified.is-engaged .notif-shield {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    color: var(--text);
+  }
+  .ns-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
   @media (max-width: 959px) {
     .private-shell {
       grid-template-columns: minmax(0, 1fr);
@@ -531,6 +562,7 @@ const pinKeys = [
 
   const fpRipple = document.querySelector<HTMLElement>('[data-fp-ripple]');
   const authPills = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-auth-method]'));
+  const notifText = document.querySelector<HTMLElement>('[data-notif-text]');
 
   let revealed = false;
   let dragging = false;
@@ -547,6 +579,11 @@ const pinKeys = [
     if (pinCard) pinCard.classList.toggle('is-engaged', revealed);
     if (veilHint) veilHint.style.opacity = clamped > 20 ? '0' : '1';
     if (toggleBtn) toggleBtn.textContent = revealed ? 'Lock again' : 'Drag or tap to reveal';
+    if (notifText) {
+      notifText.textContent = revealed
+        ? 'VAULT UNLOCKED · BANKING & NOTES PREVIEWS VISIBLE'
+        : '2 SENSITIVE NOTIFICATIONS · CONTENT MASKED IN RECENTS';
+    }
   }
 
   if (strip) {
