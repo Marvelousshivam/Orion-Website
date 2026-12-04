@@ -20,11 +20,11 @@ const faqs = [
   },
   {
     q: 'Will my existing icon packs work?',
-    a: 'Yes — standard Nova, AOSP, and ADW icon packs work alongside Orion’s built-in monochrome icons and 5 live shapes.',
+    a: 'Yes — standard Nova, AOSP, and ADW icon packs work alongside Orion’s built-in monochrome icons and 14 live shapes.',
   },
   {
     q: 'How do I back up or move my setup?',
-    a: 'Export your entire setup — grids, clock styles, accent palette, and Scribe bindings — into one portable .orion JSON file.',
+    a: 'Export your entire setup — grids, clock styles, accent palette, and Scribe bindings — into one portable .orion archive.',
   },
 ];
 
@@ -71,6 +71,15 @@ const faqJsonLd = {
           </svg>
           Get it on Google Play
         </a>
+
+        <button
+          type="button"
+          class="btn-quiet t-mono"
+          data-qr-play={playUrl}
+          aria-label="Scan QR code to install Orion on Android"
+        >
+          Scan QR ↗
+        </button>
 
         <a
           href="https://www.reddit.com/r/OrionLauncherApp/"
@@ -493,6 +502,16 @@ const faqJsonLd = {
         e.preventDefault();
         faqTriggers[(idx - 1 + faqTriggers.length) % faqTriggers.length]?.focus();
       }
+    });
+  });
+  document.querySelectorAll<HTMLElement>('[data-qr-play]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const url = btn.dataset.qrPlay || 'https://play.google.com/store/apps/details?id=com.gxdevs.orion';
+      window.dispatchEvent(
+        new CustomEvent('orion:open-qr', {
+          detail: { url, title: 'Install Orion on Android', kicker: 'GOOGLE PLAY · SCAN QR' },
+        })
+      );
     });
   });
 </script>

@@ -18,21 +18,31 @@ const sceneLinks = [
 ---
 
 <footer class="site-footer" data-site-footer>
+  <div class="footer-glow" data-footer-glow aria-hidden="true"></div>
+
   <div class="footer-inner">
     <div class="footer-grid">
-      <!-- Brand identity column -->
+      <!-- Brand identity & primary Play Store CTA -->
       <div class="footer-brand-col">
-        <div class="footer-lockup">
-          <OrionMark size={34} idPrefix="footer-orion" />
+        <a href={isHome ? '#top' : '/'} class="footer-lockup" data-footer-jump={isHome ? '#top' : undefined}>
+          <span class="footer-mark-spin">
+            <OrionMark size={34} idPrefix="footer-orion" />
+          </span>
           <span class="footer-brand-name t-display">ORION</span>
-        </div>
+        </a>
         <p class="footer-tagline">
           Draw it. Launch it. An Android launcher engineered for immediate physical control.
         </p>
-        <span class="footer-status t-mono">
-          <span class="status-dot" aria-hidden="true"></span>
-          ANDROID · FREE CORE · V1.0
-        </span>
+        <div class="footer-cta-row">
+          <a href={playUrl} target="_blank" rel="noopener noreferrer" class="footer-play-btn t-mono">
+            <span>Get Orion</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <span class="footer-status t-mono">
+            <span class="status-dot" aria-hidden="true"></span>
+            ANDROID · V2.5.1 · ZERO TELEMETRY
+          </span>
+        </div>
       </div>
 
       <!-- Structured index columns -->
@@ -44,7 +54,7 @@ const sceneLinks = [
               sceneLinks.map((s) => (
                 <li>
                   <a href={isHome ? s.href : `/${s.href}`} class="col-link" data-footer-jump={isHome ? s.href : undefined}>
-                    {s.label}
+                    <span class="cl-txt">{s.label}</span>
                   </a>
                 </li>
               ))
@@ -56,58 +66,37 @@ const sceneLinks = [
           <div class="col-heading t-mono">COMMUNITY</div>
           <ul class="col-list">
             <li>
-              <a href="/setups" class="col-link">
-                Orion Setups →
+              <a href="/setups" class="col-link"><span class="cl-txt">Orion Setups →</span></a>
+            </li>
+            <li>
+              <a href="/docs" class="col-link"><span class="cl-txt">User Guide (Docs) →</span></a>
+            </li>
+            <li>
+              <a href={playUrl} target="_blank" rel="noopener noreferrer" class="col-link"><span class="cl-txt">Google Play ↗</span></a>
+            </li>
+            <li>
+              <a href="https://www.reddit.com/r/OrionLauncherApp/" target="_blank" rel="noopener noreferrer" class="col-link">
+                <span class="cl-txt">r/OrionLauncherApp ↗</span>
               </a>
             </li>
             <li>
-              <a href="/guide" class="col-link">
-                User guide →
+              <a href="https://t.me/GxDevs" target="_blank" rel="noopener noreferrer" class="col-link">
+                <span class="cl-txt">Telegram ↗</span>
               </a>
             </li>
             <li>
-              <a href={playUrl} target="_blank" rel="noopener noreferrer" class="col-link">
-                Google Play ↗
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://www.reddit.com/r/OrionLauncherApp/"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="col-link"
-              >
-                r/OrionLauncherApp ↗
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://t.me/GxDevs"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="col-link"
-              >
-                Telegram ↗
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://play.google.com/store/apps/developer?id=GxDevs"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="col-link"
-              >
-                Built by GxDevs ↗
+              <a href="https://play.google.com/store/apps/developer?id=GxDevs" target="_blank" rel="noopener noreferrer" class="col-link">
+                <span class="cl-txt">Built by GxDevs ↗</span>
               </a>
             </li>
           </ul>
         </div>
       </div>
 
-      <!-- Actions & skin controls -->
+      <!-- Tactile Controls Deck: Festive Orbs + Magnetic Orbital Back-to-Top -->
       <div class="footer-controls-col">
         <div class="col-heading t-mono">CONTROLS</div>
-        <div class="controls-stack">
+        <div class="controls-top-row">
           <button
             type="button"
             class="footer-pill t-mono"
@@ -118,36 +107,67 @@ const sceneLinks = [
             <span data-festive-footer-label>Festive Season</span>
           </button>
 
-          <button type="button" class="footer-pill footer-top-btn t-mono" data-back-to-top>
-            Back to top ↑
+          <button
+            type="button"
+            class="orbital-top-btn"
+            data-back-to-top
+            aria-label="Back to top"
+            title="Back to top"
+          >
+            <svg class="otb-ring" viewBox="0 0 52 52" aria-hidden="true">
+              <circle class="otb-track" cx="26" cy="26" r="22" />
+              <circle class="otb-prog" cx="26" cy="26" r="22" data-scroll-ring />
+            </svg>
+            <span class="otb-arrow" aria-hidden="true">↑</span>
           </button>
         </div>
 
         {
           ENABLE_FESTIVAL_PICKER && (
-            <div class="footer-fest-row" data-festival-picker aria-label="Test festivals preview">
-              <button type="button" class="f-chip t-mono is-selected" data-festive-choice="auto">
-                Auto
-              </button>
+            <div class="fest-orbs-row" data-festival-picker aria-label="Festival atmosphere swatches">
+              <button
+                type="button"
+                class="f-orb is-auto is-selected"
+                data-festive-choice="auto"
+                data-tip="Auto"
+                aria-label="Auto seasonal festival"
+              />
               {
                 FESTIVAL_LIST.map((f) => (
-                  <button type="button" class="f-chip t-mono" data-festive-choice={f.id}>
-                    {f.shortLabel}
-                  </button>
+                  <button
+                    type="button"
+                    class="f-orb"
+                    data-festive-choice={f.id}
+                    data-tip={f.shortLabel}
+                    aria-label={`${f.shortLabel} festival palette`}
+                    style={`--fc1:${f.colors[0]};--fc2:${f.colors[1]};`}
+                  />
                 ))
               }
             </div>
           )
         }
+
         <p class="footer-legal t-mono">
           OFFLINE · ZERO TRACKING · © 2026 GXDEVS
         </p>
       </div>
     </div>
 
-    <!-- Edge-to-edge full-width giant wordmark -->
-    <div class="footer-wordmark-wrap" data-footer-wordmark-wrap aria-hidden="true">
-      <span class="footer-wordmark t-display">ORION</span>
+    <!-- Unclipped Kinetic Light-Field ORION Wordmark -->
+    <div
+      class="footer-wordmark-stage"
+      data-wordmark-stage
+      role="button"
+      tabindex="0"
+      aria-label="Interactive ORION wordmark — move cursor or click for constellation spark"
+    >
+      <div class="footer-wordmark t-display" data-footer-wordmark>
+        {['O', 'R', 'I', 'O', 'N'].map((ch, idx) => (
+          <span class="fw-char" data-fw-char={idx}>{ch}</span>
+        ))}
+      </div>
+      <div class="fw-horizon" aria-hidden="true"></div>
     </div>
   </div>
 </footer>
@@ -158,11 +178,30 @@ const sceneLinks = [
     z-index: 1;
     border-top: 1px solid var(--hairline);
     background: var(--bg);
-    padding: clamp(48px, 6vw, 72px) var(--gutter) 0;
+    padding: clamp(52px, 6vw, 80px) var(--gutter) 0;
     overflow: hidden;
+    --spot-x: 50%;
+    --spot-y: 82%;
+    --spot-op: 0;
+  }
+
+  .footer-glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      520px circle at var(--spot-x) var(--spot-y),
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      transparent 72%
+    );
+    opacity: var(--spot-op);
+    transition: opacity 320ms ease;
+    z-index: 0;
   }
 
   .footer-inner {
+    position: relative;
+    z-index: 1;
     max-width: 1360px;
     margin: 0 auto;
     display: flex;
@@ -172,11 +211,12 @@ const sceneLinks = [
 
   .footer-grid {
     display: grid;
-    grid-template-columns: 1.2fr 1.2fr 0.8fr;
+    grid-template-columns: 1.25fr 1.15fr 0.85fr;
     gap: clamp(28px, 4vw, 48px);
     align-items: start;
   }
 
+  /* Brand Column */
   .footer-brand-col {
     display: flex;
     flex-direction: column;
@@ -188,6 +228,14 @@ const sceneLinks = [
     display: inline-flex;
     align-items: center;
     gap: 12px;
+    text-decoration: none;
+  }
+  .footer-mark-spin {
+    display: inline-flex;
+    transition: transform 520ms var(--spring-fast);
+  }
+  .footer-lockup:hover .footer-mark-spin {
+    transform: rotate(90deg) scale(1.06);
   }
 
   .footer-brand-name {
@@ -205,13 +253,38 @@ const sceneLinks = [
     max-width: 34ch;
   }
 
+  .footer-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-top: 4px;
+  }
+
+  .footer-play-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 220ms var(--spring-fast), box-shadow 220ms ease;
+  }
+  .footer-play-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px -6px color-mix(in srgb, var(--accent) 48%, transparent);
+  }
+
   .footer-status {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 11px;
+    font-size: 10px;
     color: var(--text-mute);
-    margin-top: 4px;
   }
 
   .status-dot {
@@ -219,8 +292,16 @@ const sceneLinks = [
     height: 7px;
     border-radius: 9999px;
     background: var(--accent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+    animation: pulseLive 2.6s ease-out infinite;
+  }
+  @keyframes pulseLive {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
   }
 
+  /* Navigation Columns with Animated Hairline Sweep */
   .footer-nav-cols {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -229,7 +310,8 @@ const sceneLinks = [
 
   .col-heading {
     color: var(--text-mute);
-    font-size: 11px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
     margin-bottom: 14px;
   }
 
@@ -243,29 +325,50 @@ const sceneLinks = [
   }
 
   .col-link {
+    display: inline-block;
     font-size: 14px;
     color: var(--text-dim);
-    transition: color var(--fx-fast), transform var(--fx-fast);
+    text-decoration: none;
+    transition: color 180ms ease;
+  }
+
+  .cl-txt {
+    position: relative;
     display: inline-block;
+    padding-bottom: 2px;
   }
-
+  .cl-txt::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 240ms var(--spring-fast);
+  }
   .col-link:hover {
-    color: var(--accent);
-    transform: translateX(3px);
+    color: var(--text);
+  }
+  .col-link:hover .cl-txt::after {
+    transform: scaleX(1);
   }
 
+  /* Tactile Controls + Magnetic Orbital Scroll Button */
   .footer-controls-col {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 12px;
+    gap: 14px;
   }
 
-  .controls-stack {
+  .controls-top-row {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
-    gap: 8px;
+    gap: 12px;
   }
 
   .footer-pill {
@@ -279,27 +382,15 @@ const sceneLinks = [
     background: var(--surface-1);
     color: var(--text-dim);
     font-size: 11px;
-    transition:
-      border-color var(--fx-fast),
-      color var(--fx-fast),
-      border-radius var(--spring-fast),
-      background-color var(--fx-fast);
+    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
   }
-
   .footer-pill:hover {
     color: var(--text);
     border-color: var(--text-mute);
-    border-radius: var(--r-m);
   }
-
   .footer-pill[aria-pressed='true'] {
     border-color: var(--accent);
     color: var(--text);
-  }
-
-  .footer-top-btn:hover {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 
   .festive-dot {
@@ -309,66 +400,172 @@ const sceneLinks = [
     background: var(--festive-1, #c21e3a);
   }
 
-  .footer-fest-row {
-    margin-top: 2px;
+  .orbital-top-btn {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--surface-1);
+    color: var(--text);
+    transform: translate3d(var(--mx, 0px), var(--my, 0px), 0);
+    transition: transform 240ms var(--spring-fast), color 180ms ease;
+  }
+  .orbital-top-btn:hover {
+    color: var(--accent);
+  }
+  .otb-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .otb-track {
+    fill: none;
+    stroke: var(--hairline);
+    stroke-width: 1.8;
+  }
+  .otb-prog {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 138.23;
+    stroke-dashoffset: 138.23;
+    transition: stroke-dashoffset 80ms linear;
+  }
+  .otb-arrow {
+    font-size: 15px;
+    line-height: 1;
+    transition: transform 220ms var(--spring-fast);
+  }
+  .orbital-top-btn:hover .otb-arrow {
+    transform: translateY(-3px);
+  }
+
+  /* Compact Swatch Orbs (Replaces Cluttered 10-Pill Cloud) */
+  .fest-orbs-row {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 6px;
-    max-width: 340px;
-  }
-
-  .f-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 5px 10px;
+    gap: 8px;
+    padding: 6px 10px;
     border-radius: var(--r-pill);
     border: 1px solid var(--hairline);
     background: var(--surface-1);
-    color: var(--text-mute);
-    font-size: 10px;
-    min-height: 28px;
-    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
   }
 
-  .f-chip:hover,
-  .f-chip.is-selected {
-    border-color: var(--accent);
-    color: var(--text);
-    background: color-mix(in srgb, var(--accent) 14%, var(--surface-1));
+  .f-orb {
+    position: relative;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--fc1, #f56a36), var(--fc2, #ff9d2f));
+    border: 2px solid transparent;
+    transition: transform 200ms var(--spring-fast), border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .f-orb.is-auto {
+    background: conic-gradient(from 0deg, #f56a36, #ef4444, #3b82f6, #10b981, #f56a36);
+  }
+  .f-orb:hover {
+    transform: scale(1.26);
+  }
+  .f-orb.is-selected {
+    border-color: var(--text);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
+    transform: scale(1.16);
+  }
+  .f-orb::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: var(--text);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease, transform 150ms ease;
+  }
+  .f-orb:hover::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
   }
 
   .footer-legal {
-    margin: 6px 0 0;
+    margin: 4px 0 0;
     font-size: 10px;
     color: var(--text-mute);
     text-align: right;
   }
 
-  /* Full-width bone/ink giant ORION wordmark spanning entire width */
-  .footer-wordmark-wrap {
+  /* Monumental Unclipped Kinetic Light-Field ORION Wordmark */
+  .footer-wordmark-stage {
     position: relative;
     width: 100%;
-    height: clamp(84px, 16.5vw, 226px);
-    overflow: hidden;
+    padding: clamp(18px, 2.5vw, 34px) 0 clamp(14px, 2vw, 24px);
+    border-top: 1px solid var(--hairline);
     display: flex;
-    align-items: flex-start;
     justify-content: center;
+    align-items: center;
+    cursor: pointer;
     user-select: none;
-    pointer-events: none;
+    outline: none;
+  }
+  .footer-wordmark-stage:focus-visible {
+    border-top-color: var(--accent);
   }
 
   .footer-wordmark {
-    display: block;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
     width: 100%;
-    text-align: center;
-    font-size: clamp(118px, 28vw, 398px);
-    font-variation-settings: 'opsz' 96, 'wdth' 86, 'wght' 800;
-    line-height: 0.78;
-    letter-spacing: -0.045em;
-    color: var(--text);
-    opacity: 0.94;
+    padding: 0 clamp(4px, 1vw, 12px);
+    font-size: clamp(68px, 18vw, 252px);
+    line-height: 0.92;
+    letter-spacing: -0.04em;
     will-change: transform;
+  }
+
+  .fw-char {
+    --prox: 0;
+    display: inline-block;
+    color: color-mix(in srgb, var(--accent) calc(var(--prox) * 78%), var(--text));
+    font-variation-settings:
+      'opsz' 96,
+      'wdth' calc(86 + var(--prox) * 14),
+      'wght' calc(700 + var(--prox) * 180);
+    transform: translate3d(0, calc(var(--prox) * -14px), 0);
+    text-shadow: 0 18px 42px color-mix(in srgb, var(--accent) calc(var(--prox) * 26%), transparent);
+    transition: color 120ms linear, text-shadow 140ms linear;
+    will-change: transform;
+  }
+
+  .fw-char.is-spark {
+    animation: charRipple 480ms var(--spring-fast);
+  }
+  @keyframes charRipple {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    45% { transform: translate3d(0, -22px, 0) scale(1.06); color: var(--accent); }
+    100% { transform: translate3d(0, 0, 0) scale(1); }
+  }
+
+  .fw-horizon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 36%;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 78%, transparent));
+    pointer-events: none;
   }
 
   @media (max-width: 959px) {
@@ -376,16 +573,13 @@ const sceneLinks = [
       grid-template-columns: minmax(0, 1fr);
       gap: 32px;
     }
-
     .footer-controls-col {
       align-items: flex-start;
     }
-
-    .controls-stack,
-    .footer-fest-row {
+    .controls-top-row,
+    .fest-orbs-row {
       justify-content: flex-start;
     }
-
     .footer-legal {
       text-align: left;
     }
@@ -397,6 +591,9 @@ const sceneLinks = [
   import { playFestiveChimeSfx, playTickSfx } from '../scripts/soundfx';
   import { getFestivalSpec, resolveAutoFestival, type FestivalId } from '../data/festivals';
 
+  const footerEl = document.querySelector<HTMLElement>('[data-site-footer]');
+  const wmStage = document.querySelector<HTMLElement>('[data-wordmark-stage]');
+  const fwChars = Array.from(document.querySelectorAll<HTMLElement>('[data-fw-char]'));
   const festiveBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-festive-toggle]'));
   const choiceBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-festive-choice]'));
   const menuBtn = document.querySelector<HTMLButtonElement>('[data-festive-menu-btn]');
@@ -405,31 +602,151 @@ const sceneLinks = [
   const footerLabel = document.querySelector<HTMLElement>('[data-festive-footer-label]');
   const autoTag = document.querySelector<HTMLElement>('[data-festive-auto-tag]');
   const topBtn = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
+  const scrollRing = document.querySelector<SVGCircleElement>('[data-scroll-ring]');
   const jumpLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-footer-jump]'));
   const root = document.documentElement;
-  const wordmark = document.querySelector<HTMLElement>('.footer-wordmark');
 
   const MONTH_TAGS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   if (autoTag) autoTag.textContent = MONTH_TAGS[new Date().getMonth()];
 
-  if (wordmark && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 1. Staggered Scroll Reveal for Kinetic ORION Letters
+  if (fwChars.length && !reduced) {
     gsap.fromTo(
-      wordmark,
-      { y: 40 },
+      fwChars,
+      { y: 48, opacity: 0.14 },
       {
         y: 0,
-        ease: 'none',
+        opacity: 1,
+        stagger: 0.05,
+        duration: 0.75,
+        ease: 'power3.out',
         scrollTrigger: {
           trigger: '.site-footer',
-          start: 'top bottom',
-          end: 'bottom bottom',
-          scrub: 0.5,
+          start: 'top 90%',
+          once: true,
         },
       }
     );
   }
 
+  // 2. Scroll Progress Ring inside Orbital Back-to-Top
+  const CIRC = 2 * Math.PI * 22; // ~138.23
+  function updateScrollRing() {
+    if (!scrollRing) return;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const pct = Math.min(1, Math.max(0, window.scrollY / max));
+    scrollRing.style.strokeDashoffset = (CIRC * (1 - pct)).toFixed(2);
+  }
+  window.addEventListener('scroll', updateScrollRing, { passive: true });
+  updateScrollRing();
+
+  // Magnetic pointer nudge on Orbital Back-to-Top button
+  if (topBtn && !reduced) {
+    topBtn.addEventListener('pointermove', (e) => {
+      const r = topBtn.getBoundingClientRect();
+      const dx = (e.clientX - (r.left + r.width / 2)) * 0.25;
+      const dy = (e.clientY - (r.top + r.height / 2)) * 0.25;
+      topBtn.style.setProperty('--mx', `${dx.toFixed(1)}px`);
+      topBtn.style.setProperty('--my', `${dy.toFixed(1)}px`);
+    });
+    topBtn.addEventListener('pointerleave', () => {
+      topBtn.style.setProperty('--mx', '0px');
+      topBtn.style.setProperty('--my', '0px');
+    });
+  }
+
+  // 3. Cursor Light-Field Spotlight + Proximity Variable-Font Wave
+  if (footerEl && wmStage && fwChars.length && !reduced) {
+    let targetX = 0.5;
+    let curX = 0.5;
+    let activeHover = false;
+    let rafId = 0;
+
+    function tickWave() {
+      rafId = 0;
+      curX += (targetX - curX) * 0.16;
+
+      const stageRect = wmStage!.getBoundingClientRect();
+      const pointerScreenX = stageRect.left + curX * stageRect.width;
+
+      fwChars.forEach((ch) => {
+        if (!activeHover) {
+          const prev = parseFloat(ch.style.getPropertyValue('--prox') || '0');
+          const next = prev * 0.84;
+          ch.style.setProperty('--prox', next < 0.01 ? '0' : next.toFixed(3));
+          return;
+        }
+        const cr = ch.getBoundingClientRect();
+        const center = cr.left + cr.width / 2;
+        const dist = Math.abs(pointerScreenX - center);
+        const radius = Math.max(120, stageRect.width * 0.24);
+        const prox = Math.max(0, Math.pow(1 - Math.min(1, dist / radius), 1.65));
+        ch.style.setProperty('--prox', prox.toFixed(3));
+      });
+
+      const moving = activeHover || fwChars.some((c) => parseFloat(c.style.getPropertyValue('--prox') || '0') > 0.01);
+      if (moving) rafId = requestAnimationFrame(tickWave);
+    }
+
+    footerEl.addEventListener('pointermove', (e) => {
+      const r = footerEl.getBoundingClientRect();
+      footerEl.style.setProperty('--spot-x', `${e.clientX - r.left}px`);
+      footerEl.style.setProperty('--spot-y', `${e.clientY - r.top}px`);
+      footerEl.style.setProperty('--spot-op', '1');
+
+      const wr = wmStage.getBoundingClientRect();
+      if (e.clientY >= wr.top - 40) {
+        activeHover = true;
+        targetX = Math.min(1, Math.max(0, (e.clientX - wr.left) / Math.max(1, wr.width)));
+        if (!rafId) rafId = requestAnimationFrame(tickWave);
+      } else {
+        activeHover = false;
+      }
+    });
+
+    footerEl.addEventListener('pointerleave', () => {
+      activeHover = false;
+      footerEl.style.setProperty('--spot-op', '0');
+      if (!rafId) rafId = requestAnimationFrame(tickWave);
+    });
+
+    function triggerWordmarkRipple(originIdx: number, bx?: number, by?: number) {
+      fwChars.forEach((ch, idx) => {
+        const delay = Math.abs(idx - originIdx) * 55;
+        window.setTimeout(() => {
+          ch.classList.remove('is-spark');
+          void ch.offsetWidth;
+          ch.classList.add('is-spark');
+        }, delay);
+      });
+      playTickSfx(360 + originIdx * 65, 0.025);
+      if (typeof bx === 'number' && typeof by === 'number') {
+        window.dispatchEvent(
+          new CustomEvent('orion:festive-burst', { detail: { x: bx, y: by, count: 18 } })
+        );
+      }
+    }
+
+    fwChars.forEach((ch, idx) => {
+      ch.addEventListener('click', () => {
+        const r = ch.getBoundingClientRect();
+        triggerWordmarkRipple(idx, r.left + r.width / 2, r.top + r.height * 0.35);
+      });
+    });
+
+    wmStage.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const r = wmStage.getBoundingClientRect();
+        triggerWordmarkRipple(2, r.left + r.width / 2, r.top + r.height / 2);
+      }
+    });
+  }
+
   topBtn?.addEventListener('click', () => {
+    playTickSfx(620, 0.02);
     scrollToY(0);
   });
 
@@ -445,6 +762,7 @@ const sceneLinks = [
     });
   });
 
+  // 4. Shared Festive Controller (Powers both Nav + Footer Swatch Orbs)
   function getSavedPref(): string {
     try {
       return localStorage.getItem('orion-festival') || 'auto';
@@ -473,7 +791,7 @@ const sceneLinks = [
     choiceBtns.forEach((c) => c.classList.toggle('is-selected', c.dataset.festiveChoice === pref));
     if (navLabel) navLabel.textContent = spec.shortLabel;
     if (footerLabel) {
-      footerLabel.textContent = active ? `Festive · ${spec.shortLabel}` : `Festive · ${spec.shortLabel}`;
+      footerLabel.textContent = `Festive · ${spec.shortLabel}`;
     }
   }
 
@@ -491,7 +809,7 @@ const sceneLinks = [
       const r = burstEl.getBoundingClientRect();
       window.dispatchEvent(
         new CustomEvent('orion:festive-burst', {
-          detail: { x: r.left + r.width / 2, y: r.top + r.height / 2, count: 26 },
+          detail: { x: r.left + r.width / 2, y: r.top + r.height / 2, count: 24 },
         })
       );
     }

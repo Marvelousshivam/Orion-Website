@@ -460,11 +460,15 @@ import OrionMark from './OrionMark.astro';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function fireDone() {
+    try { sessionStorage.setItem('orion-intro-seen', '1'); } catch {}
     window.dispatchEvent(new CustomEvent('orion:intro-done'));
   }
 
+  let introSeen = false;
+  try { introSeen = sessionStorage.getItem('orion-intro-seen') === '1'; } catch {}
+
   if (curtain) {
-    if (reduced) {
+    if (reduced || introSeen) {
       curtain.classList.add('is-done');
       curtain.style.display = 'none';
       fireDone();

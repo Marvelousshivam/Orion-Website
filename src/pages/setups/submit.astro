@@ -14,7 +14,7 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   <Nav />
   <InkCursor />
 
-  <main class="studio-main">
+  <main id="main-content" class="studio-main">
     <section class="studio-section">
       <div class="studio-shell">
         <div class="studio-header">
@@ -52,6 +52,11 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
                 <strong class="drop-title">Drop <code class="mono-inline">.orion</code> backup file or click to browse</strong>
                 <span class="drop-sub t-mono">PRIVATE APP LISTS &amp; LOCATION ARE STRIPPED AUTOMATICALLY</span>
               </label>
+
+              <details class="privacy-receipt" data-privacy-receipt hidden>
+                <summary class="pr-sum t-mono" data-privacy-summary>PRIVACY HYGIENE RECEIPT · ZERO PERSONAL DATA RETAINED</summary>
+                <div class="pr-body t-mono" data-privacy-body></div>
+              </details>
             </div>
 
             <!-- Step 2: Setup Details (Auto-Populated) -->
@@ -108,15 +113,28 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
                   <span class="shot-box-hint" data-shot-name="drawer">Optional 2nd screenshot</span>
                 </label>
               </div>
+              <div class="comp-row" data-auto-comp-row hidden>
+                <button type="button" class="btn-quiet t-mono" data-auto-composite>
+                  Render Framed Preview from Embedded Wallpaper →
+                </button>
+              </div>
             </div>
 
             <!-- Step 4: Publish to GitHub or Export Ready Bundle -->
             <div class="studio-panel frosted-panel">
+              <div class="readiness-row t-mono" data-readiness-row>
+                <span class="rd-dot" data-rd="orion"><i></i> .ORION PARSED</span>
+                <span class="rd-dot" data-rd="privacy"><i></i> PRIVACY CLEAN</span>
+                <span class="rd-dot" data-rd="meta"><i></i> SPECS READY</span>
+                <span class="rd-dot" data-rd="screen"><i></i> SCREENSHOT OK</span>
+              </div>
+
               <div class="step-head">
                 <span class="step-num t-mono">04 · PUBLISH TO SITE</span>
                 <div class="pub-mode-tabs" role="tablist">
                   <button type="button" class="pub-tab t-mono is-selected" data-pub-mode="github">Direct GitHub</button>
                   <button type="button" class="pub-tab t-mono" data-pub-mode="bundle">Bundle .zip</button>
+                  <button type="button" class="pub-tab t-mono" data-pub-mode="issue">Easy Issue (No Token)</button>
                 </div>
               </div>
 
@@ -170,6 +188,18 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
                   <a href="https://github.com/Marvelousshivam/Orion-Website/upload/main/setups" target="_blank" rel="noopener noreferrer" class="btn-quiet">
                     Open GitHub Upload ↗
                   </a>
+                </div>
+              </div>
+
+              <!-- Mode C: Zero-Token Pre-Filled GitHub Issue Flow -->
+              <div class="pub-pane" data-pub-pane="issue" hidden>
+                <p class="pub-note">
+                  No GitHub token needed: click below to download your clean <code class="mono-inline">.zip</code> bundle AND launch a pre-filled GitHub Submission Issue — simply drag your bundle into the issue description.
+                </p>
+                <div class="pub-actions">
+                  <button type="button" class="btn-primary" data-issue-launch disabled>
+                    Download Bundle &amp; Open Pre-Filled Issue ↗
+                  </button>
                 </div>
               </div>
             </div>
@@ -628,6 +658,64 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     line-height: 1.5;
   }
 
+  .privacy-receipt {
+    margin-top: 12px;
+    border-radius: var(--r-s);
+    border: 1px solid var(--hairline);
+    background: color-mix(in srgb, var(--bg) 60%, transparent);
+    padding: 8px 12px;
+  }
+  .privacy-receipt[hidden] {
+    display: none;
+  }
+  .pr-sum {
+    cursor: pointer;
+    font-size: 10px;
+    color: var(--accent);
+  }
+  .pr-body {
+    margin-top: 8px;
+    font-size: 10.5px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    text-transform: none;
+  }
+
+  .comp-row {
+    margin-top: 10px;
+  }
+  .comp-row[hidden] {
+    display: none;
+  }
+
+  .readiness-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 9.5px;
+    color: var(--text-mute);
+  }
+  .rd-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rd-dot i {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--hairline-strong);
+  }
+  .rd-dot.is-ok {
+    color: var(--text);
+  }
+  .rd-dot.is-ok i {
+    background: #34d399;
+  }
+
   .prev-specs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -733,6 +821,12 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   const ghLogEl = document.querySelector<HTMLElement>('[data-gh-log]');
   const bundleDlBtn = document.querySelector<HTMLButtonElement>('[data-bundle-dl]');
   const copyMdBtn = document.querySelector<HTMLButtonElement>('[data-copy-postmd]');
+  const issueLaunchBtn = document.querySelector<HTMLButtonElement>('[data-issue-launch]');
+  const privacyReceipt = document.querySelector<HTMLElement>('[data-privacy-receipt]');
+  const privacySummary = document.querySelector<HTMLElement>('[data-privacy-summary]');
+  const privacyBody = document.querySelector<HTMLElement>('[data-privacy-body]');
+  const autoCompRow = document.querySelector<HTMLElement>('[data-auto-comp-row]');
+  const autoCompBtn = document.querySelector<HTMLButtonElement>('[data-auto-composite]');
 
   // Live preview elements
   const prevCard = document.querySelector<HTMLElement>('[data-preview-card]');
@@ -821,6 +915,17 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     if (ghPublishBtn) ghPublishBtn.disabled = !ready;
     if (bundleDlBtn) bundleDlBtn.disabled = !ready;
     if (copyMdBtn) copyMdBtn.disabled = !ready;
+    if (issueLaunchBtn) issueLaunchBtn.disabled = !ready;
+
+    const rdMap: Record<string, boolean> = {
+      orion: ready,
+      privacy: ready,
+      meta: ready && Boolean(titleEl?.value.trim()),
+      screen: Boolean(homeShot || parsed?.wallpaperBlobUrl),
+    };
+    Object.entries(rdMap).forEach(([k, ok]) => {
+      document.querySelector(`[data-rd="${k}"]`)?.classList.toggle('is-ok', ok);
+    });
   }
 
   async function handleOrionFile(file: File) {
@@ -835,6 +940,12 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
       if (orionStatus) {
         orionStatus.textContent = `VERIFIED V${res.specs.backupVersion} · ${formatBytes(res.fileSizeBytes)}${res.wallpaperBlobUrl ? ' · WALLPAPER FOUND' : ''}`;
       }
+      if (privacyReceipt && privacySummary && privacyBody) {
+        privacyReceipt.hidden = false;
+        privacySummary.textContent = `PRIVACY AUDIT · ${res.privacyAudit.strippedPackages} PERSONAL PKG RECORDS STRIPPED`;
+        privacyBody.textContent = `Stripped appPreferencesList (${res.privacyAudit.strippedPackages} items) & hidden/locked lists (${res.privacyAudit.strippedHiddenCount} items). Safe public keys retained: ${res.privacyAudit.sanitizedKeys.join(', ')}.`;
+      }
+      if (autoCompRow) autoCompRow.hidden = !res.wallpaperBlobUrl;
       if (ghLogEl) ghLogEl.textContent = 'Ready to commit to GitHub.';
       syncPreview();
     } catch (err) {
@@ -928,6 +1039,60 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  autoCompBtn?.addEventListener('click', async () => {
+    if (!parsed?.wallpaperBlobUrl) return;
+    const img = new Image();
+    img.src = parsed.wallpaperBlobUrl;
+    await new Promise((r) => { img.onload = r; img.onerror = r; });
+    const c = document.createElement('canvas');
+    c.width = 486;
+    c.height = 1050;
+    const cx = c.getContext('2d')!;
+    const scale = Math.max(486 / Math.max(1, img.width), 1050 / Math.max(1, img.height));
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    cx.drawImage(img, (486 - dw) / 2, (1050 - dh) / 2, dw, dh);
+    cx.fillStyle = 'rgba(255,255,255,0.92)';
+    cx.font = '800 124px system-ui, sans-serif';
+    cx.textAlign = 'center';
+    cx.fillText('08:34', 243, 270);
+    cx.fillStyle = 'rgba(20,21,25,0.72)';
+    cx.beginPath();
+    cx.roundRect(42, 855, 402, 54, 27);
+    cx.fill();
+    cx.fillStyle = '#F2EFE8';
+    cx.font = '600 15px monospace';
+    cx.fillText(`${parsed.specs.grid} · ${parsed.specs.iconShape}`, 243, 888);
+    const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej()), 'image/jpeg', 0.88));
+    homeShot = { bytes: new Uint8Array(await blob.arrayBuffer()), previewUrl: URL.createObjectURL(blob) };
+    if (homeNameEl) homeNameEl.textContent = `auto-framed-home.jpg (${formatBytes(homeShot.bytes.length)})`;
+    activePrevShot = 'home';
+    syncPreview();
+  });
+
+  issueLaunchBtn?.addEventListener('click', () => {
+    const { slug, title, md, files } = collectUploadFiles();
+    const zipBlob = buildSetupBundleZip(slug, files);
+    const dlUrl = URL.createObjectURL(zipBlob);
+    const a = document.createElement('a');
+    a.href = dlUrl;
+    a.download = `${slug}-setup-bundle.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
+
+    const repoSlug = (ghRepoEl?.value || 'Marvelousshivam/Orion-Website').trim();
+    const issueUrl = new URL(`https://github.com/${repoSlug}/issues/new`);
+    issueUrl.searchParams.set('template', 'submit-setup.yml');
+    issueUrl.searchParams.set('title', `[Setup] ${title}`);
+    issueUrl.searchParams.set(
+      'body',
+      `### ${title}\n\n\`\`\`yaml\n${md.trim()}\n\`\`\`\n\n> Attached \`${slug}-setup-bundle.zip\` below (drag & drop onto this comment before clicking Submit).`
+    );
+    window.open(issueUrl.toString(), '_blank', 'noopener,noreferrer');
   });
 
   copyMdBtn?.addEventListener('click', async () => {

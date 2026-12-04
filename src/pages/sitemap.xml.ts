@@ -2,24 +2,41 @@ import type { APIRoute } from 'astro';
 import { SETUPS_CATALOG } from '../data/setupsCatalog';
 
 export const GET: APIRoute = ({ site }) => {
-  const origin = site ?? new URL('http://localhost:4321');
+  const origin = site ? site.toString().replace(/\/$/, '') : 'https://marvelousshivam.github.io';
   const today = new Date().toISOString().slice(0, 10);
-  const pages: { path: string; priority: string; lastmod: string }[] = [
-    { path: '/', priority: '1.0', lastmod: today },
-    { path: '/setups/', priority: '0.8', lastmod: today },
-    { path: '/guide/', priority: '0.8', lastmod: today },
-    { path: '/setups/submit/', priority: '0.4', lastmod: today },
-    ...SETUPS_CATALOG.map((s) => ({ path: `/setups/${s.slug}/`, priority: '0.6', lastmod: s.createdAt || today })),
+
+  const staticRoutes = [
+    { path: '/', priority: '1.0', changefreq: 'weekly', lastmod: today },
+    { path: '/docs', priority: '0.9', changefreq: 'weekly', lastmod: today },
+    { path: '/setups', priority: '0.9', changefreq: 'daily', lastmod: today },
+    { path: '/setups/submit', priority: '0.7', changefreq: 'monthly', lastmod: today },
   ];
-  const body =
-    '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    pages
-      .map(
-        (p) =>
-          `  <url><loc>${new URL(p.path, origin).toString()}</loc><lastmod>${p.lastmod}</lastmod><priority>${p.priority}</priority></url>`
-      )
-      .join('\n') +
-    '\n</urlset>\n';
-  return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
+
+  const setupRoutes = SETUPS_CATALOG.map((s) => ({
+    path: `/setups/${s.slug}`,
+    priority: s.featured ? '0.85' : '0.75',
+    changefreq: 'weekly',
+    lastmod: s.createdAt || today,
+  }));
+
+  const urls = [...staticRoutes, ...setupRoutes]
+    .map(
+      (r) => `  <url>
+    <loc>${origin}${r.path}</loc>
+    <lastmod>${r.lastmod}</lastmod>
+    <changefreq>${r.changefreq}</changefreq>
+    <priority>${r.priority}</priority>
+  </url>`
+    )
+    .join('\n');
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls}
+</urlset>
+`;
+
+  return new Response(xml, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8' },
+  });
 };

@@ -73,6 +73,20 @@ const STEPS = steps.length;
         <div class="progress-track" aria-hidden="true">
           <div class="progress-fill" data-progress-fill></div>
         </div>
+        <div class="tr-scrub-row">
+          <span class="t-mono tr-scrub-lbl">SCRUB PHASE</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value="12"
+            step="1"
+            class="tr-scrub-slider"
+            data-tr-scrub
+            aria-label="Manually scrub active page transition"
+          />
+          <span class="t-mono tr-scrub-val" data-tr-scrub-val>12%</span>
+        </div>
       </div>
 
       <p class="sr-only" data-tr-live aria-live="polite">Step 1 of {STEPS}: Swipe up</p>
@@ -297,6 +311,37 @@ const STEPS = steps.length;
     transform: scaleX(0.07);
   }
 
+  .tr-scrub-row {
+    width: min(360px, 100%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+  }
+
+  .tr-scrub-lbl,
+  .tr-scrub-val {
+    font-size: 9.5px;
+    color: var(--text-mute);
+    white-space: nowrap;
+  }
+
+  .tr-scrub-val {
+    min-width: 32px;
+    text-align: right;
+    color: var(--accent);
+  }
+
+  .tr-scrub-slider {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 4px;
+    cursor: ew-resize;
+  }
+
   @media (max-width: 959px) {
     .transitions-scene {
       height: 280vh;
@@ -411,6 +456,8 @@ const STEPS = steps.length;
   const counterEl = document.querySelector<HTMLElement>('[data-transition-counter]');
   const descEl = document.querySelector<HTMLElement>('[data-transition-desc]');
   const progressFill = document.querySelector<HTMLElement>('[data-progress-fill]');
+  const scrubInput = document.querySelector<HTMLInputElement>('[data-tr-scrub]');
+  const scrubValEl = document.querySelector<HTMLElement>('[data-tr-scrub-val]');
   const canvas = document.querySelector<HTMLCanvasElement>('[data-tr-canvas]');
   const liveEl = document.querySelector<HTMLElement>('[data-tr-live]');
   const dock = document.querySelector<HTMLElement>('[data-transition-list]');
@@ -481,6 +528,9 @@ const STEPS = steps.length;
       setActiveMeta(idx);
       lastIdx = idx;
       lastT = reduced ? (t < 0.5 ? 0 : 1) : t;
+      const pct = Math.round(Math.max(0, Math.min(1, lastT)) * 100);
+      if (scrubInput && document.activeElement !== scrubInput) scrubInput.value = String(pct);
+      if (scrubValEl) scrubValEl.textContent = `${pct}%`;
       window.dispatchEvent(new CustomEvent('orion:transition-update', { detail: { idx, t: lastT } }));
       paintFallback();
     }
@@ -525,6 +575,13 @@ const STEPS = steps.length;
         },
       });
     }
+
+    scrubInput?.addEventListener('input', () => {
+      if (manualTween) manualTween.kill();
+      const idx = Math.max(0, currentIdx);
+      const t = Number(scrubInput.value) / 100;
+      applyTransition(idx, t);
+    });
 
     chips.forEach((chip, i) => {
       chip.addEventListener('click', () => previewIndex(i));

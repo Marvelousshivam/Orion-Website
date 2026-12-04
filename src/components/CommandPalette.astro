@@ -1,0 +1,760 @@
+---
+import { DOC_CHAPTERS, SETTINGS_REFERENCE } from '../data/orionGuideData';
+import { FESTIVAL_LIST } from '../data/festivals';
+import { SETUPS_CATALOG } from '../data/setupsCatalog';
+
+const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=palette';
+
+const paletteStaticItems = [
+  { kind: 'route', group: 'Routes', title: 'Overview', detail: 'Scribe, transitions, shapes, clocks & privacy', url: '/', kbd: '1' },
+  { kind: 'route', group: 'Routes', title: 'Orion Setups Store', detail: 'Browse, compare & download .orion community setups', url: '/setups', kbd: '2' },
+  { kind: 'route', group: 'Routes', title: 'User Guide (v2.5.1)', detail: 'Interactive manual & 84-setting reference', url: '/docs', kbd: '3' },
+  { kind: 'route', group: 'Routes', title: 'Setup Studio', detail: 'Drop any .orion archive to extract & publish', url: '/setups/submit', kbd: '4' },
+
+  { kind: 'chapter', group: 'Overview', title: 'Scribe Gesture Pad', detail: 'Draw Y, S, O, triangle, Z, check or star', url: '/#top' },
+  { kind: 'chapter', group: 'Overview', title: 'Page Transitions', detail: '8 live 3D transitions & touch scrub', url: '/#transitions' },
+  { kind: 'chapter', group: 'Overview', title: 'Icon Shapes & Grid Density', detail: 'Squircle, Circle, Teardrop, Hexagon, 3x3 to 12x12', url: '/#shape' },
+  { kind: 'chapter', group: 'Overview', title: 'Live Clock Showcase', detail: 'Flip, Analog, Rings, Binary & Word Clocks', url: '/#time' },
+  { kind: 'chapter', group: 'Overview', title: 'App Lock & Private Vault', detail: 'Fingerprint hold sensor, Face & 4-digit PIN', url: '/#private' },
+  { kind: 'chapter', group: 'Overview', title: 'Material You & .orion Backup', detail: 'Wallpaper color engine & portable archive', url: '/#yours' },
+
+  { kind: 'action', group: 'Actions', title: 'Send Current Page to Android (QR)', detail: 'Scan QR code to open this URL directly on your phone', action: 'qr-page', kbd: 'QR' },
+  { kind: 'action', group: 'Actions', title: 'Get Orion on Google Play (QR)', detail: 'Scan to open Orion Launcher in Google Play Store', action: 'qr-play', kbd: 'PLAY' },
+  { kind: 'action', group: 'Actions', title: 'Toggle Light / Dark Theme', detail: 'Switch between Dark Obsidian and Light Bone', action: 'theme', kbd: 'T' },
+  { kind: 'action', group: 'Actions', title: 'Toggle UI Sound Effects', detail: 'Mute or enable WebAudio mechanical clicks', action: 'sound', kbd: 'M' },
+  { kind: 'action', group: 'Actions', title: 'Keyboard Shortcuts Cheatsheet', detail: 'Inspect all hotkeys across Orion site', action: 'shortcuts', kbd: '?' },
+  { kind: 'action', group: 'Festival', title: 'Festival Theme · Auto Calendar', detail: 'Follow real-world seasonal date automatically', action: 'festival:auto' },
+  ...FESTIVAL_LIST.map((f) => ({
+    kind: 'action',
+    group: 'Festival',
+    title: `Festival Theme · ${f.shortLabel}`,
+    detail: `Preview ${f.label} accents & particles`,
+    action: `festival:${f.id}`,
+  })),
+
+  ...SETUPS_CATALOG.slice(0, 12).map((s) => ({
+    kind: 'setup',
+    group: 'Setups',
+    title: s.title,
+    detail: `@${s.author} · ${s.specs.grid} · ${s.specs.iconPackName}`,
+    url: `/setups/${s.slug}`,
+  })),
+
+  ...DOC_CHAPTERS.map((c) => ({
+    kind: 'docs',
+    group: 'Docs',
+    title: `${c.num} · ${c.title}`,
+    detail: c.kicker,
+    url: `/docs#${c.id}`,
+    docId: c.id,
+  })),
+
+  ...SETTINGS_REFERENCE.flatMap((grp) =>
+    grp.rows.map((r) => ({
+      kind: 'setting',
+      group: grp.title,
+      title: r.name,
+      detail: `${r.prime ? 'Prime · ' : 'Free · '}${r.description}`,
+      url: `/docs#${r.id}`,
+      docId: r.id,
+      prime: Boolean(r.prime),
+    }))
+  ),
+];
+
+const shortcuts = [
+  { keys: ['Ctrl', 'K'], desc: 'Open global command palette' },
+  { keys: ['/'], desc: 'Focus search / open command palette' },
+  { keys: ['?'], desc: 'Toggle keyboard shortcuts guide' },
+  { keys: ['T'], desc: 'Toggle Dark Obsidian / Light Bone' },
+  { keys: ['M'], desc: 'Toggle tactile UI audio' },
+  { keys: ['J', 'K'], desc: 'Step between chapters on Overview' },
+  { keys: ['Esc'], desc: 'Close overlays, popovers & QR sheets' },
+];
+---
+
+<script type="application/json" id="orion-cmdk-index" set:html={JSON.stringify(paletteStaticItems)} />
+
+<div
+  class="cmdk-backdrop"
+  id="orion-cmdk"
+  data-cmdk-modal
+  data-play-url={playUrl}
+  hidden
+  aria-hidden="true"
+>
+  <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="Orion Command Palette">
+    <div class="cmdk-head">
+      <svg class="cmdk-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
+      </svg>
+      <input
+        type="text"
+        class="cmdk-input"
+        data-cmdk-input
+        placeholder="Jump to page, 84 settings, setups, or QR handoff…"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="button" class="cmdk-esc t-mono" data-cmdk-close>ESC</button>
+    </div>
+
+    <!-- Main Search Results Pane -->
+    <div class="cmdk-body" data-cmdk-results role="listbox" aria-label="Command palette results"></div>
+
+    <!-- Android QR Code Handoff Pane -->
+    <div class="cmdk-qr-pane" data-cmdk-qr-pane hidden>
+      <div class="qr-box" data-cmdk-qr-svg></div>
+      <div class="qr-meta">
+        <span class="qr-kicker t-mono" data-cmdk-qr-kicker>ANDROID HANDOFF · QR</span>
+        <h3 class="qr-title t-display" data-cmdk-qr-title>Scan with your phone camera</h3>
+        <p class="qr-url t-mono" data-cmdk-qr-url></p>
+        <div class="qr-btns">
+          <button type="button" class="btn-primary qr-copy-btn" data-cmdk-qr-copy>Copy Link</button>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn-quiet" data-cmdk-qr-open>Open Link ↗</a>
+          <button type="button" class="btn-quiet t-mono" data-cmdk-pane-back>← Back</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard Shortcuts Cheatsheet Pane -->
+    <div class="cmdk-keys-pane" data-cmdk-keys-pane hidden>
+      <div class="keys-head">
+        <span class="t-mono">KEYBOARD TELEMETRY</span>
+        <button type="button" class="btn-quiet t-mono" data-cmdk-pane-back>← Back</button>
+      </div>
+      <ul class="keys-list">
+        {
+          shortcuts.map((s) => (
+            <li class="key-row">
+              <span class="key-desc">{s.desc}</span>
+              <span class="key-caps">
+                {s.keys.map((k) => <kbd class="keycap t-mono">{k}</kbd>)}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="cmdk-foot t-mono">
+      <span><kbd>↑↓</kbd> MOVE</span>
+      <span><kbd>↵</kbd> EXECUTE</span>
+      <span><kbd>?</kbd> SHORTCUTS</span>
+      <span class="cmdk-count" data-cmdk-count></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .cmdk-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: color-mix(in srgb, #050506 72%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: clamp(48px, 11vh, 112px) 16px 24px;
+  }
+
+  .cmdk-backdrop[hidden],
+  .cmdk-body[hidden],
+  .cmdk-qr-pane[hidden],
+  .cmdk-keys-pane[hidden] {
+    display: none;
+  }
+
+  .cmdk-panel {
+    width: 100%;
+    max-width: 640px;
+    border-radius: var(--r-xl);
+    border: 1px solid var(--hairline-strong);
+    background: var(--bg-elev);
+    box-shadow: 0 36px 90px -18px rgba(0, 0, 0, 0.72);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    color: var(--text);
+  }
+
+  .cmdk-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .cmdk-ico {
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .cmdk-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    outline: none;
+  }
+
+  .cmdk-input::placeholder {
+    color: var(--text-mute);
+  }
+
+  .cmdk-esc {
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline);
+    color: var(--text-mute);
+    font-size: 10px;
+  }
+
+  .cmdk-esc:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .cmdk-body {
+    max-height: min(400px, 56vh);
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  :global(.cmdk-item) {
+    width: 100%;
+    text-align: left;
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    border: 1px solid transparent;
+    transition: background var(--fx-fast), border-color var(--fx-fast);
+  }
+
+  :global(.cmdk-item:hover),
+  :global(.cmdk-item.is-selected) {
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+  }
+
+  :global(.cmdk-grp) {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.cmdk-text) {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  :global(.cmdk-title) {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.cmdk-sub) {
+    font-size: 12px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.cmdk-kbd) {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline);
+    color: var(--text-mute);
+  }
+
+  .cmdk-empty {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13.5px;
+  }
+
+  .cmdk-qr-pane {
+    padding: 24px 20px;
+    display: grid;
+    grid-template-columns: 164px minmax(0, 1fr);
+    gap: 22px;
+    align-items: center;
+  }
+
+  .qr-box {
+    width: 164px;
+    height: 164px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--hairline-strong);
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  }
+
+  .qr-box :global(svg) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .qr-kicker {
+    display: block;
+    font-size: 10.5px;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .qr-title {
+    margin: 0 0 8px;
+    font-size: 24px;
+    line-height: 1.04;
+  }
+
+  .qr-url {
+    margin: 0 0 14px;
+    font-size: 10.5px;
+    color: var(--text-mute);
+    word-break: break-all;
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  .qr-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .qr-btns .btn-primary,
+  .qr-btns .btn-quiet {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+
+  .cmdk-keys-pane {
+    padding: 16px 18px;
+  }
+
+  .keys-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .keys-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+
+  .key-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--hairline);
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+    font-size: 13px;
+  }
+
+  .key-caps {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .keycap {
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--hairline-strong);
+    background: var(--bg);
+    font-size: 10px;
+    color: var(--text);
+  }
+
+  .cmdk-foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--hairline);
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+    font-size: 10px;
+    color: var(--text-mute);
+  }
+
+  .cmdk-foot kbd {
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--hairline);
+    background: var(--bg);
+    color: var(--text-dim);
+    margin-right: 4px;
+  }
+
+  .cmdk-count {
+    margin-left: auto;
+  }
+
+  @media (max-width: 580px) {
+    .cmdk-qr-pane {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      text-align: center;
+    }
+    .qr-btns {
+      justify-content: center;
+    }
+    :global(.cmdk-item) {
+      grid-template-columns: 68px minmax(0, 1fr);
+    }
+    :global(.cmdk-kbd) {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { buildQrSvg } from '../scripts/qrSvg';
+  import { isSoundEnabled, playSnapSfx, playTickSfx, setSoundEnabled } from '../scripts/soundfx';
+
+  interface CmdItem {
+    kind: string;
+    group: string;
+    title: string;
+    detail: string;
+    url?: string;
+    docId?: string;
+    action?: string;
+    kbd?: string;
+    prime?: boolean;
+  }
+
+  const modal = document.querySelector<HTMLElement>('[data-cmdk-modal]');
+  const input = document.querySelector<HTMLInputElement>('[data-cmdk-input]');
+  const resultsEl = document.querySelector<HTMLElement>('[data-cmdk-results]');
+  const qrPane = document.querySelector<HTMLElement>('[data-cmdk-qr-pane]');
+  const keysPane = document.querySelector<HTMLElement>('[data-cmdk-keys-pane]');
+  const countEl = document.querySelector<HTMLElement>('[data-cmdk-count]');
+  const qrBox = document.querySelector<HTMLElement>('[data-cmdk-qr-svg]');
+  const qrKicker = document.querySelector<HTMLElement>('[data-cmdk-qr-kicker]');
+  const qrTitle = document.querySelector<HTMLElement>('[data-cmdk-qr-title]');
+  const qrUrlEl = document.querySelector<HTMLElement>('[data-cmdk-qr-url]');
+  const qrOpenEl = document.querySelector<HTMLAnchorElement>('[data-cmdk-qr-open]');
+  const qrCopyBtn = document.querySelector<HTMLButtonElement>('[data-cmdk-qr-copy]');
+
+  const rawData = document.getElementById('orion-cmdk-index')?.textContent || '[]';
+  const baseItems: CmdItem[] = JSON.parse(rawData);
+  let dynamicItems: CmdItem[] = [];
+  let loadedDynamic = false;
+  let filtered: CmdItem[] = [];
+  let selectedIdx = 0;
+  let currentQrUrl = '';
+
+  async function ensureDynamicSetups() {
+    if (loadedDynamic) return;
+    loadedDynamic = true;
+    try {
+      const res = await fetch('/setups-index.json');
+      if (!res.ok) return;
+      const rows = (await res.json()) as Array<{ slug: string; title: string; author: string; summary: string }>;
+      const seen = new Set(baseItems.filter((x) => x.kind === 'setup').map((x) => x.url));
+      dynamicItems = rows
+        .map((r) => ({
+          kind: 'setup',
+          group: 'Setups',
+          title: r.title,
+          detail: `@${r.author} · ${r.summary}`,
+          url: `/setups/${r.slug}`,
+        }))
+        .filter((r) => !seen.has(r.url));
+      renderList(input?.value || '');
+    } catch {}
+  }
+
+  function showPane(mode: 'list' | 'qr' | 'keys') {
+    if (!resultsEl || !qrPane || !keysPane) return;
+    resultsEl.hidden = mode !== 'list';
+    qrPane.hidden = mode !== 'qr';
+    keysPane.hidden = mode !== 'keys';
+  }
+
+  function openQrView(url: string, title: string, kicker = 'ANDROID HANDOFF · QR') {
+    if (!modal || !qrBox || !qrTitle || !qrUrlEl || !qrOpenEl) return;
+    currentQrUrl = url;
+    modal.hidden = false;
+    modal.setAttribute('aria-hidden', 'false');
+    showPane('qr');
+    qrBox.innerHTML = buildQrSvg(url, { label: title });
+    if (qrKicker) qrKicker.textContent = kicker;
+    qrTitle.textContent = title;
+    qrUrlEl.textContent = url;
+    qrOpenEl.href = url;
+    if (qrCopyBtn) qrCopyBtn.textContent = 'Copy Link';
+    playSnapSfx();
+  }
+
+  function closeModal() {
+    if (!modal) return;
+    modal.hidden = true;
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function openPalette(mode: 'list' | 'keys' = 'list') {
+    if (!modal) return;
+    modal.hidden = false;
+    modal.setAttribute('aria-hidden', 'false');
+    showPane(mode);
+    if (mode === 'list') {
+      ensureDynamicSetups();
+      if (input) {
+        input.value = '';
+        setTimeout(() => input.focus(), 20);
+      }
+      renderList('');
+    }
+    playTickSfx(560, 0.02);
+  }
+
+  function runItem(item: CmdItem) {
+    if (item.action === 'qr-page') {
+      openQrView(window.location.href, 'Open this page on Android', 'PAGE HANDOFF · QR');
+      return;
+    }
+    if (item.action === 'qr-play') {
+      const playUrl = modal?.dataset.playUrl || 'https://play.google.com/store/apps/details?id=com.gxdevs.orion';
+      openQrView(playUrl, 'Install Orion on Android', 'GOOGLE PLAY · QR');
+      return;
+    }
+    if (item.action === 'shortcuts') {
+      showPane('keys');
+      playTickSfx(620, 0.02);
+      return;
+    }
+    if (item.action === 'theme') {
+      document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.click();
+      closeModal();
+      return;
+    }
+    if (item.action === 'sound') {
+      const next = !isSoundEnabled();
+      setSoundEnabled(next);
+      window.dispatchEvent(new CustomEvent('orion:sound-change', { detail: { enabled: next } }));
+      closeModal();
+      return;
+    }
+    if (item.action?.startsWith('festival:')) {
+      const id = item.action.split(':')[1];
+      document.querySelector<HTMLButtonElement>(`[data-festive-choice="${id}"]`)?.click();
+      closeModal();
+      return;
+    }
+    if (item.docId && window.location.pathname.replace(/\/$/, '') === '/docs') {
+      closeModal();
+      window.dispatchEvent(new CustomEvent('orion:docs-jump', { detail: { id: item.docId } }));
+      return;
+    }
+    if (item.url) {
+      playSnapSfx();
+      closeModal();
+      window.location.href = item.url;
+    }
+  }
+
+  function renderList(query: string) {
+    if (!resultsEl) return;
+    const q = query.trim().toLowerCase();
+    const all = [...baseItems, ...dynamicItems];
+    filtered = all
+      .filter((x) => {
+        if (!q) return x.kind === 'route' || x.kind === 'action' || x.kind === 'setup';
+        return (
+          x.title.toLowerCase().includes(q) ||
+          x.detail.toLowerCase().includes(q) ||
+          x.group.toLowerCase().includes(q)
+        );
+      })
+      .slice(0, 16);
+
+    selectedIdx = 0;
+    resultsEl.innerHTML = '';
+
+    if (countEl) {
+      countEl.textContent = `${filtered.length} SHOWN · ${all.length} INDEXED`;
+    }
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'cmdk-empty';
+      empty.textContent = `No matches for "${query}" across routes, docs, setups, or actions.`;
+      resultsEl.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `cmdk-item${idx === selectedIdx ? ' is-selected' : ''}`;
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', idx === selectedIdx ? 'true' : 'false');
+
+      const grp = document.createElement('span');
+      grp.className = 'cmdk-grp';
+      grp.textContent = item.group;
+
+      const text = document.createElement('span');
+      text.className = 'cmdk-text';
+      const ttl = document.createElement('strong');
+      ttl.className = 'cmdk-title';
+      ttl.textContent = item.title;
+      const sub = document.createElement('span');
+      sub.className = 'cmdk-sub';
+      sub.textContent = item.detail;
+      text.append(ttl, sub);
+
+      btn.append(grp, text);
+      if (item.kbd) {
+        const k = document.createElement('span');
+        k.className = 'cmdk-kbd';
+        k.textContent = item.kbd;
+        btn.appendChild(k);
+      }
+
+      btn.addEventListener('click', () => runItem(item));
+      resultsEl.appendChild(btn);
+    });
+  }
+
+  function highlightSelected() {
+    if (!resultsEl) return;
+    const rows = resultsEl.querySelectorAll<HTMLElement>('.cmdk-item');
+    rows.forEach((el, i) => {
+      const active = i === selectedIdx;
+      el.classList.toggle('is-selected', active);
+      el.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (active) el.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  input?.addEventListener('input', () => {
+    showPane('list');
+    renderList(input.value);
+  });
+
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  document.querySelectorAll('[data-cmdk-close]').forEach((el) => el.addEventListener('click', closeModal));
+  document.querySelectorAll('[data-cmdk-pane-back]').forEach((el) =>
+    el.addEventListener('click', () => {
+      ensureDynamicSetups();
+      showPane('list');
+      renderList(input?.value || '');
+      playTickSfx(480, 0.02);
+      input?.focus();
+    })
+  );
+
+  qrCopyBtn?.addEventListener('click', async () => {
+    if (!currentQrUrl) return;
+    try {
+      await navigator.clipboard.writeText(currentQrUrl);
+      qrCopyBtn.textContent = 'Copied!';
+      playSnapSfx();
+      setTimeout(() => {
+        if (qrCopyBtn) qrCopyBtn.textContent = 'Copy Link';
+      }, 1800);
+    } catch {}
+  });
+
+  document.querySelectorAll('[data-open-cmdk]').forEach((el) => {
+    el.addEventListener('click', () => openPalette('list'));
+  });
+
+  window.addEventListener('orion:open-cmdk', () => openPalette('list'));
+  window.addEventListener('orion:open-qr', (e: Event) => {
+    const d = (e as CustomEvent<{ url?: string; title?: string; kicker?: string }>).detail || {};
+    openQrView(d.url || window.location.href, d.title || 'Scan on Android Phone', d.kicker);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const activeInput = Boolean((document.activeElement as HTMLElement)?.closest('input, textarea, select'));
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (modal && !modal.hidden) closeModal();
+      else openPalette('list');
+      return;
+    }
+
+    if (modal && !modal.hidden) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+      } else if (e.key === 'ArrowDown' && resultsEl && !resultsEl.hidden && filtered.length) {
+        e.preventDefault();
+        selectedIdx = (selectedIdx + 1) % filtered.length;
+        highlightSelected();
+      } else if (e.key === 'ArrowUp' && resultsEl && !resultsEl.hidden && filtered.length) {
+        e.preventDefault();
+        selectedIdx = (selectedIdx - 1 + filtered.length) % filtered.length;
+        highlightSelected();
+      } else if (e.key === 'Enter' && resultsEl && !resultsEl.hidden && filtered[selectedIdx]) {
+        e.preventDefault();
+        runItem(filtered[selectedIdx]);
+      }
+      return;
+    }
+
+    if (activeInput) return;
+
+    if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      openPalette('keys');
+    } else if (e.key === '/' && !document.querySelector('[data-setup-search]')) {
+      e.preventDefault();
+      openPalette('list');
+    } else if (e.key.toLowerCase() === 't' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.click();
+    } else if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const next = !isSoundEnabled();
+      setSoundEnabled(next);
+      window.dispatchEvent(new CustomEvent('orion:sound-change', { detail: { enabled: next } }));
+    }
+  });
+</script>

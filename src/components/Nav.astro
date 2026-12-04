@@ -6,7 +6,7 @@ const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&
 
 const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html';
 const isSetups = Astro.url.pathname.startsWith('/setups');
-const isGuide = Astro.url.pathname.startsWith('/guide');
+const isDocs = Astro.url.pathname.startsWith('/docs');
 
 const navLinks = [
   { href: '#transitions', label: 'Transitions' },
@@ -23,7 +23,7 @@ const navLinks = [
     <div class="nav-left">
       <a href={isHome ? '#top' : '/'} class="nav-brand" aria-label="Orion home" data-nav-link={isHome ? '#top' : undefined}>
         <span class="logo-wrap">
-          <OrionMark size={28} class="orion-logo" idPrefix="nav-orion" />
+          <OrionMark size={26} class="orion-logo" idPrefix="nav-orion" />
         </span>
         <span class="nav-wordmark">ORION</span>
       </a>
@@ -37,7 +37,9 @@ const navLinks = [
       </a>
     </div>
 
-    <div class="nav-links" aria-label="Page sections">
+    <!-- Kinetic Center Navigation Track with Smooth Sliding Runner -->
+    <div class="nav-track" data-nav-track aria-label="Page sections">
+      <span class="nav-runner" data-nav-runner aria-hidden="true"></span>
       {
         navLinks.map((item) => (
           <a href={isHome ? item.href : `/${item.href}`} class="nav-jump is-section" data-nav-link={isHome ? item.href : undefined}>
@@ -45,159 +47,210 @@ const navLinks = [
           </a>
         ))
       }
-      <a href="/setups" class:list={['nav-jump', isSetups && 'is-active']}>
+      <a href="/setups" class:list={['nav-jump', isSetups && 'is-active']} data-nav-route="setups">
         Setups
       </a>
-      <a href="/guide" class:list={['nav-jump', isGuide && 'is-active']}>
-        Guide
+      <a href="/docs" class:list={['nav-jump', isDocs && 'is-active']} data-nav-route="docs">
+        Docs
       </a>
     </div>
 
+    <!-- Calibrated 38px Action Cluster -->
     <div class="nav-actions">
       <div class="nav-festive-wrap">
-        <button
-          type="button"
-          class="theme-btn festive-btn"
-          data-festive-toggle
-          aria-label="Toggle festive environment"
-          aria-pressed="false"
-          title="Festive mode"
-        >
-          <!-- Snowflake (Christmas / Winter default) -->
-          <svg class="f-glyph f-glyph-christmas" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="12" y1="2" x2="12" y2="22" />
-            <line x1="3.34" y1="7" x2="20.66" y2="17" />
-            <line x1="20.66" y1="7" x2="3.34" y2="17" />
-            <polyline points="9.5 4.5 12 7 14.5 4.5" />
-            <polyline points="9.5 19.5 12 17 14.5 19.5" />
-            <polyline points="5.5 10.5 7 7 3.8 6.5" />
-            <polyline points="18.5 13.5 17 17 20.2 17.5" />
-            <polyline points="20.2 6.5 17 7 18.5 10.5" />
-            <polyline points="3.8 17.5 7 17 5.5 13.5" />
-          </svg>
-          <!-- Diwali Lit Diya Flame -->
-          <svg class="f-glyph f-glyph-diwali" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3c-2.2 3-2.2 5.5 0 7.2 2.2-1.7 2.2-4.2 0-7.2z" />
-            <path d="M4 13h16c-.6 4-3.8 6.5-8 6.5S4.6 17 4 13z" />
-          </svg>
-          <!-- Holi Color Splash -->
-          <svg class="f-glyph f-glyph-holi" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3.5c-3 4-5.5 6.8-5.5 10a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6-5.5-10z" />
-            <circle cx="17.5" cy="7" r="1.5" />
-            <circle cx="6" cy="8.5" r="1.2" />
-          </svg>
-          <!-- New Year Starburst -->
-          <svg class="f-glyph f-glyph-newyear" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2-2.2 6.3-2.2-6.3-6.3-2.2 6.3-2.2 2.2-6.3z" />
-          </svg>
-          <!-- Eid Crescent -->
-          <svg class="f-glyph f-glyph-eid" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5c0-.7.1-1.3.3-1.9A7.5 7.5 0 1 0 19.4 14.2c-.6.2-1.2.3-1.9.3z" />
-            <circle cx="17.5" cy="6.5" r="1.2" />
-          </svg>
-          <!-- Tricolor Ashoka Wheel (Republic & Independence Day) -->
-          <svg class="f-glyph f-glyph-freedom" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="8.5" />
-            <circle cx="12" cy="12" r="2" />
-            <path d="M12 3.5v6.5M12 14v6.5M3.5 12H10M14 12h6.5M6 6l4.6 4.6M13.4 13.4L18 18M18 6l-4.6 4.6M10.6 13.4L6 18" />
-          </svg>
-          <!-- Lantern / Spring Flame-Bloom -->
-          <svg class="f-glyph f-glyph-alt" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="7" y="4" width="10" height="13" rx="3" />
-            <path d="M9.5 17h5M12 17v3.5" />
-          </svg>
-        </button>
+        <div class="festive-split">
+          <button
+            type="button"
+            class="festive-btn"
+            data-festive-toggle
+            aria-label="Toggle festive environment"
+            aria-pressed="false"
+            title="Festive mode"
+          >
+            <svg class="f-glyph f-glyph-christmas" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="2" x2="12" y2="22" />
+              <line x1="3.34" y1="7" x2="20.66" y2="17" />
+              <line x1="20.66" y1="7" x2="3.34" y2="17" />
+              <polyline points="9.5 4.5 12 7 14.5 4.5" />
+              <polyline points="9.5 19.5 12 17 14.5 19.5" />
+              <polyline points="5.5 10.5 7 7 3.8 6.5" />
+              <polyline points="18.5 13.5 17 17 20.2 17.5" />
+              <polyline points="20.2 6.5 17 7 18.5 10.5" />
+              <polyline points="3.8 17.5 7 17 5.5 13.5" />
+            </svg>
+            <svg class="f-glyph f-glyph-diwali" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3c-2.2 3-2.2 5.5 0 7.2 2.2-1.7 2.2-4.2 0-7.2z" />
+              <path d="M4 13h16c-.6 4-3.8 6.5-8 6.5S4.6 17 4 13z" />
+            </svg>
+            <svg class="f-glyph f-glyph-holi" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3.5c-3 4-5.5 6.8-5.5 10a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6-5.5-10z" />
+              <circle cx="17.5" cy="7" r="1.5" />
+              <circle cx="6" cy="8.5" r="1.2" />
+            </svg>
+            <svg class="f-glyph f-glyph-newyear" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2-2.2 6.3-2.2-6.3-6.3-2.2 6.3-2.2 2.2-6.3z" />
+            </svg>
+            <svg class="f-glyph f-glyph-eid" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5c0-.7.1-1.3.3-1.9A7.5 7.5 0 1 0 19.4 14.2c-.6.2-1.2.3-1.9.3z" />
+              <circle cx="17.5" cy="6.5" r="1.2" />
+            </svg>
+            <svg class="f-glyph f-glyph-freedom" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" />
+              <circle cx="12" cy="12" r="2" />
+              <path d="M12 3.5v6.5M12 14v6.5M3.5 12H10M14 12h6.5M6 6l4.6 4.6M13.4 13.4L18 18M18 6l-4.6 4.6M10.6 13.4L6 18" />
+            </svg>
+            <svg class="f-glyph f-glyph-alt" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="7" y="4" width="10" height="13" rx="3" />
+              <path d="M9.5 17h5M12 17v3.5" />
+            </svg>
+          </button>
+
+          {
+            ENABLE_FESTIVAL_PICKER && (
+              <>
+                <span class="split-sep" aria-hidden="true"></span>
+                <button
+                  type="button"
+                  class="festive-picker-trigger t-mono"
+                  data-festive-menu-btn
+                  aria-expanded="false"
+                  aria-controls="nav-festival-popover"
+                  title="Switch festival preview"
+                >
+                  <span data-festive-nav-label>Winter</span>
+                  <svg class="fpt-chev" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="M3 4.5l3 3 3-3" />
+                  </svg>
+                </button>
+              </>
+            )
+          }
+        </div>
 
         {
           ENABLE_FESTIVAL_PICKER && (
-            <>
-              <button
-                type="button"
-                class="festive-picker-trigger t-mono"
-                data-festive-menu-btn
-                aria-expanded="false"
-                aria-controls="nav-festival-popover"
-                title="Switch festival preview"
-              >
-                <span data-festive-nav-label>Winter</span>
-                <span aria-hidden="true">▾</span>
+            <div
+              id="nav-festival-popover"
+              class="festive-popover"
+              data-festival-picker
+              data-festive-menu
+              hidden
+              role="menu"
+              aria-label="Choose festival theme"
+            >
+              <button type="button" class="f-pop-btn t-mono is-selected" data-festive-choice="auto">
+                <span>Auto · Calendar</span>
+                <small data-festive-auto-tag>DEC</small>
               </button>
-
-              <div
-                id="nav-festival-popover"
-                class="festive-popover"
-                data-festival-picker
-                data-festive-menu
-                hidden
-                role="menu"
-                aria-label="Choose festival theme"
-              >
-                <button type="button" class="f-pop-btn t-mono is-selected" data-festive-choice="auto">
-                  <span>Auto · Calendar</span>
-                  <small data-festive-auto-tag>DEC</small>
-                </button>
-                <div class="f-pop-grid">
-                  {
-                    FESTIVAL_LIST.map((f) => (
-                      <button type="button" class="f-pop-btn t-mono" data-festive-choice={f.id}>
-                        <span class="f-pop-dot" style={`background: ${f.colors[0]};`}></span>
-                        <span>{f.shortLabel}</span>
-                      </button>
-                    ))
-                  }
-                </div>
+              <div class="f-pop-grid">
+                {
+                  FESTIVAL_LIST.map((f) => (
+                    <button type="button" class="f-pop-btn t-mono" data-festive-choice={f.id}>
+                      <span class="f-pop-dot" style={`background: linear-gradient(135deg, ${f.colors[0]}, ${f.colors[1]});`}></span>
+                      <span>{f.shortLabel}</span>
+                    </button>
+                  ))
+                }
               </div>
-            </>
+            </div>
           )
         }
       </div>
 
-      <button
-        type="button"
-        class="theme-btn sound-btn"
-        data-sound-toggle
-        aria-label="Enable tactile sound effects"
-        aria-pressed="false"
-        title="Tactile sound effects"
-      >
-        <svg class="icon-sound-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-          <line x1="22" y1="9" x2="16" y2="15" />
-          <line x1="16" y1="9" x2="22" y2="15" />
-        </svg>
-        <svg class="icon-sound-on" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-        </svg>
-      </button>
+      <!-- Paired System Controls Capsule (Cmd+K | Sound | Theme) -->
+      <div class="utility-pill" role="group" aria-label="Search, audio, and display controls">
+        <button
+          type="button"
+          class="util-btn cmdk-btn"
+          data-open-cmdk
+          aria-label="Open command palette (Ctrl+K)"
+          title="Search & shortcuts (Ctrl+K)"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
+          </svg>
+        </button>
 
-      <button
-        type="button"
-        class="theme-btn"
-        data-theme-toggle
-        aria-label="Switch to light theme"
-        aria-pressed="false"
-      >
-        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-        </svg>
-        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-      </button>
+        <span class="split-sep" aria-hidden="true"></span>
+
+        <button
+          type="button"
+          class="util-btn sound-btn"
+          data-sound-toggle
+          aria-label="Enable tactile sound effects"
+          aria-pressed="false"
+          title="Tactile sound effects"
+        >
+          <svg class="icon-sound-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+          <svg class="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        </button>
+
+        <span class="split-sep" aria-hidden="true"></span>
+
+        <button
+          type="button"
+          class="util-btn theme-toggle-btn"
+          data-theme-toggle
+          aria-label="Switch to light theme"
+          aria-pressed="false"
+        >
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
 
       <a href={playUrl} target="_blank" rel="noopener noreferrer" class="nav-get">
-        Get Orion
+        <span>Get Orion</span>
+        <span class="ng-arrow" aria-hidden="true">↗</span>
       </a>
+
+      <!-- Mobile Menu Toggle (<= 959px) -->
+      <button
+        type="button"
+        class="mob-menu-btn"
+        data-mob-nav-toggle
+        aria-expanded="false"
+        aria-controls="mob-nav-sheet"
+        aria-label="Open navigation menu"
+      >
+        <span class="mm-line mm-a"></span>
+        <span class="mm-line mm-b"></span>
+      </button>
     </div>
   </nav>
 
-  <!-- Minimalist string lights along bottom hairline when Festive mode is active -->
+  <!-- Mobile Navigation Glass Sheet -->
+  <div id="mob-nav-sheet" class="mob-nav-sheet" data-mob-nav-sheet hidden>
+    <div class="mns-inner">
+      <a href="/" class="mns-link"><span>Overview</span><span class="t-mono mns-num">01</span></a>
+      <a href="/setups" class="mns-link"><span>Orion Setups</span><span class="t-mono mns-num">STORE</span></a>
+      <a href="/docs" class="mns-link"><span>User Guide (Docs)</span><span class="t-mono mns-num">MANUAL</span></a>
+      <a href="/setups/submit" class="mns-link"><span>Upload Setup</span><span class="t-mono mns-num">+</span></a>
+      <button type="button" class="mns-link" data-open-cmdk><span>Command Palette</span><span class="t-mono mns-num">CTRL K</span></button>
+      <a href={playUrl} target="_blank" rel="noopener noreferrer" class="mns-cta">
+        Get Orion on Google Play ↗
+      </a>
+    </div>
+  </div>
+
+  <!-- Quiet seasonal lights only in Festive Velvet skin -->
   <div class="festive-garland" aria-hidden="true">
     {
-      Array.from({ length: 15 }, (_, i) => (
+      Array.from({ length: 13 }, (_, i) => (
         <span class:list={['garland-bulb', `is-b${(i % 3) + 1}`]} style={`--b-i: ${i};`} />
       ))
     }
@@ -215,105 +268,123 @@ const navLinks = [
     width: 100%;
     border-bottom: 1px solid transparent;
     transition:
-      background-color var(--fx-default),
-      border-color var(--fx-default),
-      backdrop-filter var(--fx-default);
+      background-color 260ms ease,
+      border-color 260ms ease,
+      box-shadow 260ms ease;
   }
 
   .site-header.is-scrolled {
-    background: color-mix(in srgb, var(--bg) 94%, transparent);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
     border-bottom-color: var(--hairline);
+    box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.45);
   }
 
   .site-nav {
     max-width: 1360px;
     margin: 0 auto;
-    padding: 16px var(--gutter);
+    padding: 13px var(--gutter);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 14px;
+    transition: padding 240ms ease;
+  }
+  .site-header.is-scrolled .site-nav {
+    padding-top: 9px;
+    padding-bottom: 9px;
   }
 
   .nav-left {
     display: flex;
     align-items: center;
     gap: 12px;
+    flex-shrink: 0;
   }
 
   .nav-brand {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    min-height: 48px;
-  }
-
-  .logo-wrap {
-    display: inline-flex;
-    flex-shrink: 0;
+    gap: 9px;
+    height: 38px;
   }
 
   .nav-wordmark {
     font-family: var(--font-display);
     font-variation-settings: 'opsz' 48, 'wdth' 82, 'wght' 760;
-    font-size: 22px;
+    font-size: 20px;
     letter-spacing: -0.02em;
     line-height: 1;
   }
 
   .nav-byline {
     color: var(--text-mute);
-    padding: 6px 0 6px 12px;
+    font-size: 11px;
+    padding: 4px 0 4px 12px;
     border-left: 1px solid var(--hairline);
     transition: color var(--fx-fast);
   }
-
   .nav-byline:hover {
     color: var(--text);
   }
 
-  .nav-links {
-    display: flex;
+  /* Kinetic Navigation Track with Sliding Highlight Runner */
+  .nav-track {
+    position: relative;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 2px;
+    padding: 3px;
+    height: 38px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: color-mix(in srgb, var(--surface-1) 72%, transparent);
+    backdrop-filter: blur(12px);
+    --rx: 0px;
+    --rw: 0px;
+    --ro: 0;
+  }
+
+  .nav-runner {
+    position: absolute;
+    left: 0;
+    top: 3px;
+    height: calc(100% - 6px);
+    width: var(--rw);
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--hairline));
+    transform: translate3d(var(--rx), 0, 0);
+    opacity: var(--ro);
+    pointer-events: none;
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease;
+    z-index: 0;
   }
 
   .nav-jump {
     position: relative;
-    padding: 8px 12px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 12px;
     border-radius: var(--r-pill);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
-    color: var(--text-mute);
-    transition: color var(--fx-fast), background-color var(--fx-fast);
+    color: var(--text-dim);
+    white-space: nowrap;
+    transition: color 160ms ease;
   }
-
-  .nav-jump::after {
-    content: '';
-    position: absolute;
-    left: 14px;
-    right: 14px;
-    bottom: 4px;
-    height: 1.5px;
-    border-radius: 9999px;
-    background: var(--accent);
-    transform: scaleX(0);
-    transition: transform var(--spring-fast);
-  }
-
   .nav-jump:hover,
   .nav-jump.is-active {
     color: var(--text);
   }
-
-  .nav-jump:hover {
-    background: var(--surface-1);
-  }
-
-  .nav-jump.is-active::after {
-    transform: scaleX(1);
+  .nav-jump.is-active {
+    color: var(--accent);
   }
 
   .nav-scroll-track {
@@ -325,12 +396,11 @@ const navLinks = [
     pointer-events: none;
     overflow: hidden;
   }
-
   .nav-scroll-fill {
     width: 100%;
     height: 100%;
     background: var(--accent);
-    opacity: 0.72;
+    opacity: 0.78;
     transform-origin: left center;
     transform: scaleX(0);
   }
@@ -338,84 +408,63 @@ const navLinks = [
   :global(.orion-half) {
     transition: transform var(--spring-fast);
   }
-
   .nav-brand:hover :global(.orion-half-a) {
-    transform: translate(-3px, -2px);
+    transform: translate(-2.5px, -2px);
   }
-
   .nav-brand:hover :global(.orion-half-b) {
-    transform: translate(3px, 2px);
+    transform: translate(2.5px, 2px);
   }
-
   :global([data-skin='velvet']:not([data-accent])) .nav-brand :global(.orion-half-b) {
     color: var(--accent);
   }
 
+  /* Unified Calibrated 38px Right Instrument Cluster */
   .nav-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
-  }
-
-  .theme-btn {
-    width: 48px;
-    height: 48px;
-    border-radius: 24px;
-    border: 1px solid var(--hairline);
-    background: var(--surface-1);
-    color: var(--text);
-    display: grid;
-    place-items: center;
-    transition:
-      background-color var(--fx-fast),
-      border-radius var(--spring-fast),
-      transform var(--spring-fast);
-  }
-
-  .theme-btn:hover {
-    background: var(--surface-2);
-    border-radius: var(--r-m);
-  }
-
-  .theme-btn:active {
-    transform: scale(0.94);
-  }
-
-  .icon-moon,
-  .icon-sound-on {
-    display: none;
-  }
-
-  .sound-btn[aria-pressed='true'] {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .sound-btn[aria-pressed='true'] .icon-sound-off {
-    display: none;
-  }
-
-  .sound-btn[aria-pressed='true'] .icon-sound-on {
-    display: block;
+    gap: 8px;
+    flex-shrink: 0;
   }
 
   .nav-festive-wrap {
     position: relative;
+  }
+
+  .festive-split {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    height: 38px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    overflow: hidden;
   }
 
+  .split-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--hairline);
+    flex-shrink: 0;
+  }
+
+  .festive-btn {
+    width: 38px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    color: var(--text-dim);
+    transition: color 180ms ease, background-color 180ms ease;
+  }
+  .festive-btn:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
   .festive-btn[aria-pressed='true'] {
-    border-color: var(--accent);
-    color: var(--festive-1, #f3d38c);
-    background: color-mix(in srgb, var(--accent) 18%, var(--surface-1));
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
   }
 
-  /* Dynamic per-festival button glyph visibility */
-  .f-glyph {
-    display: none;
-  }
+  .f-glyph { display: none; }
   :global(html:not([data-festival])) .f-glyph-christmas,
   :global(html[data-festival='christmas']) .f-glyph-christmas,
   :global(html[data-festival='diwali']) .f-glyph-diwali,
@@ -433,19 +482,21 @@ const navLinks = [
     align-items: center;
     gap: 5px;
     height: 36px;
-    padding: 0 11px;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--hairline);
-    background: var(--surface-1);
-    color: var(--text-dim);
+    padding: 0 11px 0 9px;
     font-size: 10px;
-    transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
+    color: var(--text-dim);
+    transition: color 160ms ease, background-color 160ms ease;
   }
-
   .festive-picker-trigger:hover,
   .festive-picker-trigger[aria-expanded='true'] {
-    border-color: var(--accent);
     color: var(--text);
+    background: var(--surface-2);
+  }
+  .fpt-chev {
+    transition: transform 220ms var(--spring-fast);
+  }
+  .festive-picker-trigger[aria-expanded='true'] .fpt-chev {
+    transform: rotate(180deg);
   }
 
   .festive-popover {
@@ -455,19 +506,24 @@ const navLinks = [
     width: 248px;
     padding: 10px;
     border-radius: var(--r-m);
-    background: color-mix(in srgb, var(--surface-1) 92%, transparent);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: color-mix(in srgb, var(--surface-1) 94%, transparent);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
     border: 1px solid var(--hairline);
-    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.52);
     display: flex;
     flex-direction: column;
     gap: 6px;
     z-index: 50;
+    transform-origin: top right;
+    animation: popReveal 180ms var(--spring-fast);
   }
-
   .festive-popover[hidden] {
     display: none;
+  }
+  @keyframes popReveal {
+    from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
   }
 
   .f-pop-grid {
@@ -475,7 +531,6 @@ const navLinks = [
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
-
   .f-pop-btn {
     display: inline-flex;
     align-items: center;
@@ -490,26 +545,163 @@ const navLinks = [
     text-align: left;
     transition: border-color var(--fx-fast), color var(--fx-fast), background-color var(--fx-fast);
   }
-
   .f-pop-btn:hover,
   .f-pop-btn.is-selected {
     border-color: var(--accent);
     color: var(--text);
     background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
   }
-
   .f-pop-dot {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     border-radius: 9999px;
     flex-shrink: 0;
   }
 
+  /* Paired Utility Capsule (Sound | Theme) — Exact 38px Height */
+  .utility-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 2px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+  }
+  .util-btn {
+    width: 34px;
+    height: 32px;
+    border-radius: 9999px;
+    display: grid;
+    place-items: center;
+    color: var(--text-dim);
+    transition: color 160ms ease, background-color 160ms ease, transform 200ms var(--spring-fast);
+  }
+  .util-btn:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .util-btn:active {
+    transform: scale(0.9);
+  }
+
+  .icon-moon,
+  .icon-sound-on {
+    display: none;
+  }
+  .sound-btn[aria-pressed='true'] {
+    color: var(--accent);
+  }
+  .sound-btn[aria-pressed='true'] .icon-sound-off { display: none; }
+  .sound-btn[aria-pressed='true'] .icon-sound-on { display: block; }
+  :global([data-theme='light']) .icon-sun { display: none; }
+  :global([data-theme='light']) .icon-moon { display: block; }
+
+  .nav-get {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+  .ng-arrow {
+    color: var(--accent);
+    transition: transform 200ms var(--spring-fast);
+  }
+  .nav-get:hover {
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+  .nav-get:hover .ng-arrow {
+    transform: translate(1.5px, -1.5px);
+  }
+
+  /* Responsive Mobile Hamburger & Glass Navigation Sheet */
+  .mob-menu-btn {
+    display: none;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .mm-line {
+    width: 15px;
+    height: 1.5px;
+    background: var(--text);
+    border-radius: 2px;
+    transition: transform 220ms var(--spring-fast);
+  }
+  .mob-menu-btn[aria-expanded='true'] .mm-a {
+    transform: translateY(3.25px) rotate(45deg);
+  }
+  .mob-menu-btn[aria-expanded='true'] .mm-b {
+    transform: translateY(-3.25px) rotate(-45deg);
+  }
+
+  .mob-nav-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 45;
+    padding: 12px var(--gutter) 18px;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border-bottom: 1px solid var(--hairline);
+    box-shadow: 0 22px 44px -16px rgba(0, 0, 0, 0.65);
+  }
+  .mob-nav-sheet[hidden] {
+    display: none;
+  }
+  .mns-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mns-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .mns-num {
+    font-size: 10px;
+    color: var(--accent);
+  }
+  .mns-cta {
+    margin-top: 10px;
+    text-align: center;
+    padding: 11px 16px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* Calibrated Festive Micro-Lights */
   .festive-garland {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -4px;
+    bottom: 2px;
     max-width: 1360px;
     margin: 0 auto;
     padding: 0 var(--gutter);
@@ -519,104 +711,43 @@ const navLinks = [
     opacity: 0;
     transition: opacity 360ms ease;
   }
-
   :global(html[data-skin='velvet']:not([data-accent])) .festive-garland {
-    opacity: 1;
+    opacity: 0.72;
   }
-
   .garland-bulb {
-    width: 6px;
-    height: 6px;
+    width: 4px;
+    height: 4px;
     border-radius: 9999px;
-    animation: bulbTwinkle 2.8s ease-in-out calc(var(--b-i, 0) * 0.28s) infinite;
+    animation: bulbTwinkle 3.2s ease-in-out calc(var(--b-i, 0) * 0.28s) infinite;
   }
-
-  .garland-bulb.is-b1 {
-    background: var(--festive-1, #f3d38c);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--festive-1, #f3d38c) 78%, transparent);
-  }
-
-  .garland-bulb.is-b2 {
-    background: var(--festive-2, #c21e3a);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--festive-2, #c21e3a) 78%, transparent);
-  }
-
-  .garland-bulb.is-b3 {
-    background: var(--festive-3, #2e7d4f);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--festive-3, #2e7d4f) 78%, transparent);
-  }
-
+  .garland-bulb.is-b1 { background: var(--festive-1, #f3d38c); }
+  .garland-bulb.is-b2 { background: var(--festive-2, #c21e3a); }
+  .garland-bulb.is-b3 { background: var(--festive-3, #2e7d4f); }
   @keyframes bulbTwinkle {
-    0%, 100% { opacity: 0.45; transform: scale(0.88); }
-    50% { opacity: 1; transform: scale(1.18); }
+    0%, 100% { opacity: 0.35; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.15); }
   }
 
-  :global([data-theme='light']) .icon-sun {
-    display: none;
-  }
-
-  :global([data-theme='light']) .icon-moon {
-    display: block;
-  }
-
-  .nav-get {
-    display: inline-flex;
-    align-items: center;
-    height: 48px;
-    padding: 0 20px;
-    border-radius: 24px;
-    border: 1px solid var(--hairline);
-    font-size: 14px;
-    font-weight: 500;
-    transition:
-      background-color var(--fx-fast),
-      border-radius var(--spring-fast);
-  }
-
-  .nav-get:hover {
-    background: var(--surface-2);
-    border-radius: var(--r-m);
-  }
-
-  /* Tighter rows as the window narrows, so the actions never get pushed off */
-  @media (max-width: 1279px) {
-    .nav-jump {
-      padding: 8px 9px;
-      font-size: 13.5px;
-    }
-
-    .nav-links {
-      gap: 2px;
-    }
-
-    .nav-byline {
-      display: none;
-    }
-  }
-
-  /* Only the page links (Setups, Guide) when the section links no longer fit */
-  @media (max-width: 1139px) {
+  /* When the section links no longer fit beside the actions, keep only Setups and Docs */
+  @media (max-width: 1199px) {
     .nav-jump.is-section {
       display: none;
     }
   }
 
   @media (max-width: 959px) {
-    .nav-links {
+    .nav-track {
       display: none;
     }
-  }
-
-  /* Small phones: the logo, wordmark and three buttons need the whole row */
-  @media (max-width: 480px) {
-    .nav-byline {
-      display: none;
+    .mob-menu-btn {
+      display: inline-flex;
     }
   }
 
   @media (max-width: 640px) {
     .nav-get,
-    .festive-picker-trigger {
+    .festive-picker-trigger,
+    .split-sep:first-of-type {
       display: none;
     }
   }
@@ -624,27 +755,61 @@ const navLinks = [
 
 <script>
   import { scrollToY } from '../scripts/scroll';
-  import { isSoundEnabled, setSoundEnabled } from '../scripts/soundfx';
+  import { isSoundEnabled, setSoundEnabled, playTickSfx } from '../scripts/soundfx';
 
   const header = document.querySelector<HTMLElement>('[data-site-header]');
+  const navTrack = document.querySelector<HTMLElement>('[data-nav-track]');
+  const navRunner = document.querySelector<HTMLElement>('[data-nav-runner]');
+  const trackLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.nav-jump'));
+  const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]'));
   const toggleBtn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
   const soundBtn = document.querySelector<HTMLButtonElement>('[data-sound-toggle]');
-  const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]'));
+  const mobToggle = document.querySelector<HTMLButtonElement>('[data-mob-nav-toggle]');
+  const mobSheet = document.querySelector<HTMLElement>('[data-mob-nav-sheet]');
   const root = document.documentElement;
 
+  // 1. Kinetic Nav Runner Positioner
+  function moveRunnerTo(el: HTMLElement | null) {
+    if (!navTrack || !navRunner) return;
+    if (!el || navTrack.offsetParent === null) {
+      navTrack.style.setProperty('--ro', '0');
+      return;
+    }
+    const tr = navTrack.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    navTrack.style.setProperty('--rx', `${(er.left - tr.left).toFixed(1)}px`);
+    navTrack.style.setProperty('--rw', `${er.width.toFixed(1)}px`);
+    navTrack.style.setProperty('--ro', '1');
+  }
+
+  function syncActiveRunner() {
+    const active = navTrack?.querySelector<HTMLElement>('.nav-jump.is-active') || null;
+    moveRunnerTo(active);
+  }
+
+  trackLinks.forEach((lnk) => {
+    lnk.addEventListener('pointerenter', () => moveRunnerTo(lnk));
+  });
+  navTrack?.addEventListener('pointerleave', syncActiveRunner);
+  document.fonts?.ready?.then(syncActiveRunner);
+  window.addEventListener('resize', syncActiveRunner, { passive: true });
+  syncActiveRunner();
+
+  // 2. Sound Toggle
   function syncSound() {
     if (!soundBtn) return;
     const on = isSoundEnabled();
     soundBtn.setAttribute('aria-pressed', String(on));
     soundBtn.setAttribute('aria-label', on ? 'Mute tactile sound effects' : 'Enable tactile sound effects');
   }
-
   syncSound();
   soundBtn?.addEventListener('click', () => {
     setSoundEnabled(!isSoundEnabled());
     syncSound();
   });
+  window.addEventListener('orion:sound-change', syncSound);
 
+  // 3. Scroll Glass Morph + Hairline Track
   const scrollFill = document.querySelector<HTMLElement>('[data-nav-scroll-fill]');
   let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
 
@@ -662,7 +827,6 @@ const navLinks = [
       scrollFill.style.transform = `scaleX(${Math.min(1, Math.max(0, sy / maxScroll)).toFixed(4)})`;
     }
   }
-
   syncScroll();
   window.addEventListener('scroll', syncScroll, { passive: true });
 
@@ -673,6 +837,7 @@ const navLinks = [
         a.classList.toggle('is-active', a.dataset.navLink === activeId);
       }
     });
+    syncActiveRunner();
   });
 
   navLinks.forEach((a) => {
@@ -687,6 +852,28 @@ const navLinks = [
     });
   });
 
+  // 4. Mobile Navigation Sheet
+  mobToggle?.addEventListener('click', () => {
+    if (!mobSheet) return;
+    const opening = mobSheet.hidden;
+    mobSheet.hidden = !opening;
+    mobToggle.setAttribute('aria-expanded', String(opening));
+    playTickSfx(opening ? 540 : 440, 0.02);
+  });
+  mobSheet?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement)?.closest('a')) {
+      mobSheet.hidden = true;
+      mobToggle?.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && mobSheet && !mobSheet.hidden) {
+      mobSheet.hidden = true;
+      mobToggle?.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  // 5. Theme Switcher (with ViewTransition ripple)
   function syncLabel() {
     if (!toggleBtn) return;
     const isLight = root.getAttribute('data-theme') === 'light';
@@ -695,7 +882,6 @@ const navLinks = [
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (meta) meta.content = isLight ? '#F2EFE8' : '#0B0B0C';
   }
-
   syncLabel();
 
   toggleBtn?.addEventListener('click', () => {
@@ -714,7 +900,9 @@ const navLinks = [
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if ('startViewTransition' in document && !reduced) {
-      (document as Document & { startViewTransition: (cb: () => void) => void }).startViewTransition(apply);
+      root.classList.add('is-theme-wiping');
+      const vt = (document as Document & { startViewTransition: (cb: () => void) => { finished: Promise<void> } }).startViewTransition(apply);
+      vt?.finished?.finally(() => root.classList.remove('is-theme-wiping'));
     } else {
       apply();
     }

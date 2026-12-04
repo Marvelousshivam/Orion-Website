@@ -97,6 +97,14 @@ const shapes = ICON_SHAPES;
             <button
               type="button"
               class="labels-toggle t-mono"
+              data-mono-toggle
+              aria-pressed="false"
+            >
+              Monochrome
+            </button>
+            <button
+              type="button"
+              class="labels-toggle t-mono"
               data-labels-toggle
               aria-pressed="true"
             >
@@ -489,6 +497,14 @@ const shapes = ICON_SHAPES;
     clip-path: inset(0 round 26%);
   }
 
+  .icon-grid[data-mono='true'] .icon-tile {
+    background: color-mix(in srgb, var(--accent) 22%, #14151a);
+  }
+  .icon-grid[data-mono='true'] .tile-svg {
+    filter: grayscale(1) contrast(1.12);
+    opacity: 0.92;
+  }
+
   .dock-search {
     height: 36px;
     border-radius: 9999px;
@@ -547,6 +563,7 @@ const shapes = ICON_SHAPES;
   const phoneTag = document.querySelector<HTMLElement>('[data-phone-shape-tag]');
   const live = document.querySelector<HTMLElement>('[data-shape-live]');
   const labelsBtn = document.querySelector<HTMLButtonElement>('[data-labels-toggle]');
+  const monoBtn = document.querySelector<HTMLButtonElement>('[data-mono-toggle]');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // One same-point-count polygon per shape, so the CSS fallback grid morphs between any two.
@@ -581,10 +598,11 @@ const shapes = ICON_SHAPES;
   let currentShape = 'squircle';
   let currentCols = 4;
   let showLabels = true;
+  let monochrome = false;
 
   function emitShapeUpdate() {
     window.dispatchEvent(
-      new CustomEvent('orion:shape-update', { detail: { shape: currentShape, cols: currentCols, showLabels } })
+      new CustomEvent('orion:shape-update', { detail: { shape: currentShape, cols: currentCols, showLabels, monochrome } })
     );
   }
 
@@ -640,6 +658,14 @@ const shapes = ICON_SHAPES;
     showLabels = !showLabels;
     labelsBtn.setAttribute('aria-pressed', String(showLabels));
     playTickSfx(showLabels ? 640 : 480, 0.025);
+    emitShapeUpdate();
+  });
+
+  monoBtn?.addEventListener('click', () => {
+    monochrome = !monochrome;
+    monoBtn.setAttribute('aria-pressed', String(monochrome));
+    grid?.setAttribute('data-mono', String(monochrome));
+    playTickSfx(monochrome ? 680 : 460, 0.025);
     emitShapeUpdate();
   });
 

@@ -466,6 +466,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   let shapeName = 'squircle';
   let shapeCols = 4;
   let shapeLabels = true;
+  let shapeMonochrome = false;
 
   window.addEventListener('orion:transition-update', (e: Event) => {
     const d = (e as CustomEvent<{ idx: number; t: number }>).detail;
@@ -487,7 +488,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   const morphBuf = new Float32Array(SHAPE_POINTS * 2);
 
   window.addEventListener('orion:shape-update', (e: Event) => {
-    const d = (e as CustomEvent<{ shape: string; cols: number; showLabels?: boolean }>).detail;
+    const d = (e as CustomEvent<{ shape: string; cols: number; showLabels?: boolean; monochrome?: boolean }>).detail;
     if (d) {
       const now = performance.now();
       if (d.shape !== shapeName) {
@@ -510,6 +511,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
         shapeCols = d.cols;
       }
       if (typeof d.showLabels === 'boolean') shapeLabels = d.showLabels;
+      if (typeof d.monochrome === 'boolean') shapeMonochrome = d.monochrome;
       screenDirty = true;
     }
   });
@@ -701,7 +703,16 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
       traceShapeTurned(sCtx, pts, tx, ty, s, turn);
       sCtx.save();
       sCtx.clip();
+      if (shapeMonochrome) {
+        sCtx.filter = 'grayscale(1) contrast(1.08)';
+      }
       sCtx.drawImage(entry.canvas, tx, ty, s, s);
+      if (shapeMonochrome) {
+        sCtx.filter = 'none';
+        sCtx.globalCompositeOperation = 'color';
+        sCtx.fillStyle = accentCss;
+        sCtx.fillRect(tx, ty, s, s);
+      }
       if (live && hump > 0.02) {
         const sweep = (mp * 1.6 - 0.3) * s * 2;
         sCtx.globalAlpha = alpha * tileAlpha * hump * 0.6;

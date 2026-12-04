@@ -4,25 +4,27 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/festive.css';
 import AppSprite from '../components/AppSprite.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 
 interface Props {
   title?: string;
   description?: string;
-  image?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
   noindex?: boolean;
 }
 
 const {
   title = 'Orion — Draw it. Launch it.',
   description = 'Meet Orion, the Android launcher by GxDevs. Draw a shape anywhere on your home screen and Scribe opens the app.',
-  image = '/og-image.jpg',
+  ogImage = '/og-image.jpg',
+  ogImageAlt = 'Orion Launcher — Draw it. Launch it.',
   noindex = false,
 } = Astro.props;
 
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
-const ogImage = Astro.site ? new URL(image, Astro.site).toString() : image;
-const ogImageType = /\.webp$/i.test(image) ? 'image/webp' : /\.png$/i.test(image) ? 'image/png' : 'image/jpeg';
-const isDefaultImage = image === '/og-image.jpg';
+const resolvedOgImage = Astro.site ? new URL(ogImage, Astro.site).toString() : ogImage;
+const ogImageType = /\.webp$/i.test(ogImage) ? 'image/webp' : /\.png$/i.test(ogImage) ? 'image/png' : 'image/jpeg';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -43,7 +45,7 @@ const jsonLd = {
   downloadUrl: 'https://play.google.com/store/apps/details?id=com.gxdevs.orion',
   installUrl: 'https://play.google.com/store/apps/details?id=com.gxdevs.orion',
   description,
-  image: ogImage,
+  image: resolvedOgImage,
   ...(canonical ? { mainEntityOfPage: canonical } : {}),
 };
 ---
@@ -62,8 +64,10 @@ const jsonLd = {
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="alternate" type="text/plain" title="Orion LLM Summary" href="/llms.txt" />
+    <link rel="alternate" type="text/markdown" title="Orion Full AI Documentation" href="/llms-full.txt" />
 
-    <!-- Tag the device tier before first paint so CSS and scripts can scale effects for low-end phones -->
+    <!-- Tag low-end device tier before first paint -->
     <script is:inline>
       (function () {
         try {
@@ -89,19 +93,18 @@ const jsonLd = {
     <meta property="og:site_name" content="Orion Launcher" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogImage} />
+    <meta property="og:image" content={resolvedOgImage} />
     <meta property="og:image:type" content={ogImageType} />
-    {isDefaultImage && <meta property="og:image:width" content="1200" />}
-    {isDefaultImage && <meta property="og:image:height" content="630" />}
-    <meta property="og:image:alt" content="Orion Launcher — Draw it. Launch it." />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
     {canonical && <meta property="og:url" content={canonical} />}
     <meta property="og:locale" content="en_US" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
-    <meta name="twitter:image:alt" content="Orion Launcher — Draw it. Launch it." />
+    <meta name="twitter:image" content={resolvedOgImage} />
 
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
@@ -153,7 +156,9 @@ const jsonLd = {
     </script>
   </head>
   <body>
+    <a href="#main-content" class="skip-link t-mono">Skip to content</a>
     <AppSprite />
     <slot />
+    <CommandPalette />
   </body>
 </html>

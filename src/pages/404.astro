@@ -1,0 +1,386 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import InkCursor from '../components/InkCursor.astro';
+import FestiveEnvironment from '../components/FestiveEnvironment.astro';
+
+const routes = [
+  { key: '1', glyph: '○', gesture: 'circle', label: 'Overview', href: '/' },
+  { key: '2', glyph: 'S', gesture: 's', label: 'Orion Setups', href: '/setups' },
+  { key: '3', glyph: '✓', gesture: 'check', label: 'User Guide', href: '/docs' },
+  { key: '4', glyph: '★', gesture: 'star', label: 'Setup Studio', href: '/setups/submit' },
+];
+---
+
+<BaseLayout
+  title="404 · Route Unmapped — Orion Launcher"
+  description="This Orion route is missing. Draw a Scribe gesture or press a shortcut key to launch Overview, Setups, User Guide, or Studio."
+>
+  <FestiveEnvironment />
+  <Nav />
+  <InkCursor />
+
+  <main id="main-content" class="lost-main">
+    <section class="lost-shell" aria-label="404 Scribe recovery">
+      <div class="lost-grid">
+        <div class="lost-copy">
+          <div class="scene-kicker t-mono">
+            <span class="kicker-dot" aria-hidden="true"></span>
+            <span>ERROR 404 · ROUTE UNMAPPED</span>
+          </div>
+          <h1 class="lost-h1 t-display">
+            Draw to <span class="accent-word">recover.</span>
+          </h1>
+          <p class="lost-lead">
+            Nothing lives at this coordinate. Sketch <strong class="t-mono">○</strong> for Overview, <strong class="t-mono">S</strong> for Setups, <strong class="t-mono">✓</strong> for Docs, or <strong class="t-mono">★</strong> for Setup Studio — or press <kbd class="keycap t-mono">1</kbd>–<kbd class="keycap t-mono">4</kbd>.
+          </p>
+
+          <div class="route-list" role="list">
+            {
+              routes.map((r) => (
+                <a href={r.href} class="route-card" data-route-gesture={r.gesture} data-key-target={r.key}>
+                  <span class="route-glyph t-mono" aria-hidden="true">{r.glyph}</span>
+                  <span class="route-meta">
+                    <span class="route-name">{r.label}</span>
+                    <span class="route-path t-mono">{r.href}</span>
+                  </span>
+                  <kbd class="keycap t-mono">{r.key}</kbd>
+                </a>
+              ))
+            }
+          </div>
+
+          <div class="lost-actions">
+            <button type="button" class="btn-primary" data-open-cmdk>
+              Search Anything (Ctrl+K)
+            </button>
+            <a href="/" class="btn-quiet">← Back to Overview</a>
+          </div>
+        </div>
+
+        <div class="pad-wrap">
+          <div class="pad-head t-mono">
+            <span>SCRIBE RECOVERY PAD</span>
+            <span data-lost-status aria-live="polite">READY · DRAW ○ / S / ✓ / ★</span>
+          </div>
+          <div class="pad-surface">
+            <canvas class="lost-canvas" data-lost-canvas aria-label="Draw a gesture to navigate"></canvas>
+            <div class="pad-crosshair" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .lost-main {
+    min-height: calc(100dvh - 180px);
+    display: flex;
+    align-items: center;
+  }
+
+  .lost-shell {
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+    padding: clamp(32px, 5vw, 72px) var(--gutter);
+  }
+
+  .lost-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(28px, 5vw, 64px);
+    align-items: center;
+  }
+
+  .scene-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+  }
+
+  .kicker-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--accent);
+  }
+
+  .lost-h1 {
+    margin: 0 0 14px;
+    font-size: clamp(44px, 6vw, 76px);
+    line-height: 0.95;
+  }
+
+  .accent-word {
+    color: var(--accent);
+  }
+
+  .lost-lead {
+    margin: 0 0 24px;
+    color: var(--text-dim);
+    max-width: 54ch;
+    font-size: 16px;
+  }
+
+  .route-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .route-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--hairline);
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    transition: border-color var(--fx-fast), transform var(--fx-fast), background var(--fx-fast);
+  }
+
+  .route-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    background: var(--accent-soft);
+  }
+
+  .route-glyph {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--hairline-strong);
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .route-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .route-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .route-path {
+    font-size: 10.5px;
+    color: var(--text-mute);
+  }
+
+  .keycap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline-strong);
+    background: var(--bg-elev);
+    font-size: 10.5px;
+    color: var(--text-dim);
+  }
+
+  .lost-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .pad-wrap {
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--r-xl);
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    overflow: hidden;
+  }
+
+  .pad-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 10.5px;
+    color: var(--text-dim);
+  }
+
+  .pad-surface {
+    position: relative;
+    height: 360px;
+    background:
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 10%, transparent) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+
+  .lost-canvas {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .pad-crosshair {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 28px;
+    height: 28px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: 0.25;
+  }
+
+  .pad-crosshair::before,
+  .pad-crosshair::after {
+    content: '';
+    position: absolute;
+    background: var(--text-mute);
+  }
+  .pad-crosshair::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+  .pad-crosshair::after { top: 50%; left: 0; right: 0; height: 1px; }
+
+  @media (max-width: 900px) {
+    .lost-grid {
+      grid-template-columns: 1fr;
+    }
+    .route-list {
+      grid-template-columns: 1fr;
+    }
+    .pad-surface {
+      height: 280px;
+    }
+  }
+</style>
+
+<script>
+  import { recognizeGesture, type Point } from '../components/ScribeRecognizer';
+  import { playSnapSfx, playTickSfx } from '../scripts/soundfx';
+
+  function initLostPad() {
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-lost-canvas]');
+    const status = document.querySelector<HTMLElement>('[data-lost-status]');
+    if (!canvas || canvas.dataset.wired === '1') return;
+    canvas.dataset.wired = '1';
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const ROUTE_MAP: Record<string, { label: string; href: string }> = {
+      circle: { label: 'Overview', href: '/' },
+      s: { label: 'Orion Setups', href: '/setups' },
+      check: { label: 'User Guide', href: '/docs' },
+      star: { label: 'Setup Studio', href: '/setups/submit' },
+      y: { label: 'Setup Studio', href: '/setups/submit' },
+      zigzag: { label: 'User Guide', href: '/docs' },
+      triangle: { label: 'Orion Setups', href: '/setups' },
+    };
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    let drawing = false;
+    let pts: Point[] = [];
+
+    const drawStroke = () => {
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      if (pts.length < 2) return;
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#F56A36';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    };
+
+    const localPt = (e: PointerEvent): Point => {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      drawing = true;
+      canvas.setPointerCapture(e.pointerId);
+      pts = [localPt(e)];
+      drawStroke();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drawing) return;
+      pts.push(localPt(e));
+      drawStroke();
+    });
+
+    const finish = () => {
+      if (!drawing) return;
+      drawing = false;
+      const hit = recognizeGesture(pts);
+      const target = hit ? ROUTE_MAP[hit.id] : null;
+      if (hit && target) {
+        playSnapSfx();
+        if (status) status.textContent = `MATCHED ${hit.glyph} (${Math.round(hit.score * 100)}%) → ${target.label.toUpperCase()}`;
+        setTimeout(() => {
+          window.location.href = target.href;
+        }, 280);
+      } else {
+        playTickSfx(320, 0.02);
+        if (status) status.textContent = 'UNRECOGNIZED · DRAW ○, S, ✓ OR ★';
+        setTimeout(() => {
+          pts = [];
+          drawStroke();
+        }, 420);
+      }
+    };
+
+    canvas.addEventListener('pointerup', finish);
+    canvas.addEventListener('pointercancel', finish);
+
+    document.querySelector('[data-open-cmdk]')?.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('orion:open-cmdk'));
+    });
+
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest('input, textarea, select')) return;
+      const link = document.querySelector<HTMLAnchorElement>(`[data-key-target="${e.key}"]`);
+      if (link) {
+        e.preventDefault();
+        playTickSfx(620, 0.025);
+        window.location.href = link.href;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+  }
+
+  initLostPad();
+  document.addEventListener('astro:page-load', initLostPad);
+</script>

@@ -1,0 +1,1642 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import InkCursor from '../components/InkCursor.astro';
+import FestiveEnvironment from '../components/FestiveEnvironment.astro';
+import DocMediaFrame from '../components/DocMediaFrame.astro';
+import DocPlayground from '../components/DocPlayground.astro';
+import PrimeGem from '../components/PrimeGem.astro';
+import {
+  AUTOMATION_KEYS,
+  DOC_CHAPTERS,
+  GESTURE_MAP,
+  LAUNCHER_MIGRATIONS,
+  PRIME_COMPARISON,
+  SETTINGS_REFERENCE,
+  SETTINGS_SECTIONS_OVERVIEW,
+  TROUBLESHOOTING_ITEMS,
+} from '../data/orionGuideData';
+
+const totalSettingsCount = SETTINGS_REFERENCE.reduce((n, g) => n + g.rows.length, 0);
+
+const searchItems = [
+  ...DOC_CHAPTERS.map((c) => ({
+    id: c.id,
+    title: `${c.num} · ${c.title}`,
+    group: 'Chapter',
+    detail: c.kicker,
+    prime: false,
+  })),
+  ...SETTINGS_REFERENCE.flatMap((grp) =>
+    grp.rows.map((r) => ({
+      id: r.id,
+      title: r.name,
+      group: grp.title,
+      detail: r.description,
+      prime: Boolean(r.prime),
+    }))
+  ),
+];
+---
+
+<BaseLayout
+  title="Orion User Guide — Interactive Field Manual (v2.5.1)"
+  description="Complete interactive manual for Orion Launcher v2.5.1: Home layouts, 3D Fit Around clock, Universal Search, Scribe, Privacy, Focus limits, and all 12 Settings Reference pages."
+>
+  <FestiveEnvironment />
+  <Nav />
+  <InkCursor />
+
+  <main id="main-content" class="docs-main">
+    <div class="docs-shell">
+      <!-- LEFT STICKY CHAPTER RAIL -->
+      <aside class="docs-rail" aria-label="Documentation chapters">
+        <div class="rail-sticky">
+          <button type="button" class="cmd-trigger" data-open-search>
+            <span class="cmd-q">Search settings…</span>
+            <kbd class="cmd-kbd t-mono">Ctrl K</kbd>
+          </button>
+
+          <div class="tier-tabs" role="group" aria-label="Filter features by Free or Prime">
+            <button type="button" class="tier-btn t-mono is-active" data-tier="all">All</button>
+            <button type="button" class="tier-btn t-mono" data-tier="free">Free</button>
+            <button type="button" class="tier-btn t-mono" data-tier="prime">
+              <span>Prime</span>
+              <PrimeGem size={10} />
+            </button>
+          </div>
+          <div class="tier-status t-mono" data-tier-status>
+            SHOWING ALL · {totalSettingsCount} CONTROLS
+          </div>
+
+          <nav class="chapter-list" aria-label="Guide chapters">
+            {
+              DOC_CHAPTERS.map((ch, idx) => (
+                <a
+                  href={`#${ch.id}`}
+                  class:list={['ch-link', idx === 0 && 'is-active']}
+                  data-rail-link={ch.id}
+                >
+                  <span class="ch-num t-mono">{ch.num}</span>
+                  <span class="ch-name">{ch.shortTitle}</span>
+                </a>
+              ))
+            }
+          </nav>
+        </div>
+      </aside>
+
+      <!-- CENTER EDITORIAL CANVAS -->
+      <article class="docs-content" data-docs-content>
+        <header class="docs-cover">
+          <div class="cover-top">
+            <span class="scene-kicker t-mono">
+              <span class="kicker-dot" aria-hidden="true"></span>
+              ORION LAUNCHER · USER GUIDE V2.5.1
+            </span>
+            <button type="button" class="mob-search-btn t-mono" data-open-search>
+              ⌘K SEARCH
+            </button>
+          </div>
+          <h1 class="docs-h1 t-display">
+            Every gesture.<br />Every <span class="accent-word">setting</span>, mapped.
+          </h1>
+          <p class="docs-lead">
+            Where everything lives, how each feature works, and the complete 12-page Settings reference. Test every <strong class="inline-prime"><PrimeGem size={12} /> Prime</strong> feature inside Settings and Studio before applying.
+          </p>
+
+          <nav class="cover-jumps" aria-label="Quick feature jumps">
+            <a href="#clock-studio" data-cover-jump="depth-clock">Clock Studio ↗</a>
+            <a href="#app-drawer" data-cover-jump="drawer">App Drawer ↗</a>
+            <a href="#gestures-motion" data-cover-jump="motion">14 Transitions ↗</a>
+            <a href="#scribe" data-cover-jump="scribe">Scribe ↗</a>
+            <a href="#look-and-feel" data-cover-jump="look">Shapes &amp; Glass ↗</a>
+          </nav>
+        </header>
+
+        <!-- 01 -->
+        <section class="doc-sec" id="getting-started" data-chapter="getting-started" data-phone-scene="hero">
+          <div class="sec-head">
+            <span class="sec-num t-mono">01 · GETTING STARTED</span>
+            <h2 class="sec-h2 t-display">Getting started</h2>
+          </div>
+          <div class="guide-cards">
+            <div class="g-card">
+              <h3>Make Orion your home app</h3>
+              <p>The welcome tour prompts you to set Orion as default launcher, or open <strong>Settings › About &amp; Permissions › Default Home App › Set as Default Home App</strong>.</p>
+            </div>
+            <div class="g-card">
+              <h3>The welcome tour</h3>
+              <p>Grants permissions step by step (contacts, notifications, usage access). Re-run anytime via <strong>Settings › About &amp; Permissions › Welcome tour</strong>.</p>
+            </div>
+            <div class="g-card">
+              <h3>Coming from another launcher?</h3>
+              <p>Import your existing home screen during onboarding or later inside <strong>Settings › Backup &amp; Restore</strong>.</p>
+            </div>
+            <div class="g-card">
+              <h3>Opening Settings</h3>
+              <p>Long-press any empty space on home and tap <strong>Settings</strong>, or open <strong>Orion Settings</strong> from the drawer <strong>⋮</strong> menu.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 02 -->
+        <section class="doc-sec" id="where-everything-is" data-chapter="where-everything-is" data-phone-scene="constellation">
+          <div class="sec-head">
+            <span class="sec-num t-mono">02 · NAVIGATION MAP</span>
+            <h2 class="sec-h2 t-display">Where everything is</h2>
+          </div>
+          <p class="sec-p">Tap any surface gesture card below to preview it directly on the 3D Orion Twin. Double tap locks the screen by default and can be customised in <strong>Gestures &amp; Motion</strong>.</p>
+
+          <div class="constellation-grid">
+            {
+              GESTURE_MAP.map((g, idx) => (
+                <button
+                  type="button"
+                  class:list={['const-card', idx === 0 && 'is-selected']}
+                  data-const-scene={g.scene}
+                >
+                  <span class="const-trig t-mono">{g.trigger}</span>
+                  <strong class="const-target">{g.target}</strong>
+                  <span class="const-detail">{g.detail}</span>
+                </button>
+              ))
+            }
+          </div>
+
+          <h3 class="sub-h3">Settings home sections</h3>
+          <p class="sec-p">Settings opens with four signature shortcuts (<strong>Immersive Clock</strong>, <strong>Scribble Zone</strong>, <strong>Lock &amp; Hide Apps</strong>, <strong>Universal Search</strong>) followed by all 11 full sections. Typing inside Settings search highlights and glows the exact setting row.</p>
+          <div class="ref-mini-table">
+            {
+              SETTINGS_SECTIONS_OVERVIEW.map((row) => (
+                <a href={row.href} class="mini-row" data-jump-setting={row.href.replace('#', '')}>
+                  <strong>{row.section}</strong>
+                  <span>{row.inside}</span>
+                </a>
+              ))
+            }
+          </div>
+        </section>
+
+        <!-- 03 -->
+        <section class="doc-sec" id="home-screen" data-chapter="home-screen" data-phone-scene="layouts">
+          <div class="sec-head">
+            <span class="sec-num t-mono">03 · HOME SCREEN</span>
+            <h2 class="sec-h2 t-display">Home layouts &amp; Workspace</h2>
+          </div>
+          <p class="sec-p">Switch layouts inside <strong>Settings › Home Screen › Desktop Layout Mode</strong> with a live preview: <strong>Workspace</strong> (classic grid, dock &amp; widgets), <strong>Focus Flow</strong> (clock header + A–Z rail), or <strong>Minimalist Text</strong> (typographic list + instant search).</p>
+
+          <DocMediaFrame
+            file="home-layouts.jpg"
+            alt="Workspace, Focus Flow and Minimalist Text home layouts"
+            caption="Switch between Workspace, Focus Flow, and Minimalist Text home layouts."
+          >
+            <DocPlayground kind="layouts" />
+          </DocMediaFrame>
+
+          <ul class="clean-list">
+            <li><strong>Long-press empty space (Home Menu):</strong> Wallpaper, Add Widget, Add Page / Delete Page, Lock Layout, Share your home screen (Flex), and Settings.</li>
+            <li><strong>Long-press an app:</strong> Inline latest notifications (open or clear), Open, Move, Rename, App Info, custom <strong>Swipe-up action</strong>, Remove &amp; Uninstall.</li>
+            <li><strong>Smart Widget Stacks &amp; Folders:</strong> Drag icons together for custom-column folders; Smart Widget Stacks rotate to the widget you use at each hour of the day.</li>
+            <li><strong>Dock, Rotation &amp; Landscape:</strong> Set 1–7 dock slots on any edge, Infinite Scroll, <strong>Hide status bar</strong>, <strong>Round widget corners</strong> (off for full-bleed KWGT), plus dedicated <strong>Landscape layout</strong>.</li>
+          </ul>
+        </section>
+
+        <!-- 04 -->
+        <section class="doc-sec" id="clock-studio" data-chapter="clock-studio" data-phone-scene="depth-clock">
+          <div class="sec-head">
+            <span class="sec-num t-mono">04 · CLOCK, WALLPAPER &amp; STUDIO</span>
+            <h2 class="sec-h2 t-display">Depth clock &amp; Studio</h2>
+          </div>
+          <p class="sec-p">Three clock modes live in <strong>Clock &amp; Weather</strong>: <strong>3D depth <PrimeGem size={11} /></strong> (tall clock layered behind or fitted around subjects), <strong>Classic</strong> (60+ styles), or <strong>None</strong>. Long-pressing inside the Studio toggles zero-chrome clean preview.</p>
+
+          <DocMediaFrame
+            file="fit-around.gif"
+            alt="Fit around: each digit reshapes around the subject"
+            caption="Switch Behind / Fit around / Front, pick a subject or community setup, try all 9 clock fonts, and slide Bg blur (keeping the subject sharp)."
+          >
+            <DocPlayground kind="fit-around" />
+          </DocMediaFrame>
+
+          <DocMediaFrame
+            file="clock-styles.jpg"
+            alt="Orion classic clock styles"
+            caption="Live Swiss-Braun Analog, Flip, Words & Digital previews plus 26 authentic rendered faces below."
+          >
+            <DocPlayground kind="clock-styles" />
+          </DocMediaFrame>
+
+          <ul class="clean-list">
+            <li><strong>Wallpaper &amp; Blur Controls:</strong> Apply wallpaper to Lock Screen &amp; Drawer simultaneously, or blur <strong>Background only <PrimeGem size={11} /></strong> with Soft edges so foreground subjects remain DSLR-sharp.</li>
+            <li><strong>Smart Line, Weather Pill &amp; Daily Wallpaper:</strong> Live playback/event/alarm ticker, 5 weather pill themes (°C/°F), and automatic morning photo rotation with instant foreground cut-out.</li>
+          </ul>
+        </section>
+
+        <!-- 05 -->
+        <section class="doc-sec" id="app-drawer" data-chapter="app-drawer" data-phone-scene="drawer">
+          <div class="sec-head">
+            <span class="sec-num t-mono">05 · APP DRAWER</span>
+            <h2 class="sec-h2 t-display">Drawer layouts &amp; Edge tabs</h2>
+          </div>
+          <p class="sec-p">Swipe up to open; pull down anywhere (even on header or search bar) to close. Pick <strong>Paged Grid</strong>, <strong>Vertical List</strong>, <strong>Continuous Grid <PrimeGem size={11} /></strong>, <strong>Text Only <PrimeGem size={11} /></strong>, or <strong>App Library <PrimeGem size={11} /></strong>.</p>
+
+          <DocMediaFrame
+            file="drawer.jpg"
+            alt="App drawer with edge tabs and glass blur"
+            caption="Switch between Paged Grid, Vertical List, Text Only, and App Library directly on the 3D device."
+          >
+            <DocPlayground kind="drawer" />
+          </DocMediaFrame>
+
+          <ul class="clean-list">
+            <li><strong>Custom Tabs:</strong> Free includes 4 custom tabs beside All; Prime gives unlimited tabs. Drag any app onto a tab to assign it, or long-press a tab to customize icons &amp; order.</li>
+            <li><strong>Arc Fast Scroller &amp; Drop Zone:</strong> Curved A–Z rail with letter bubble and haptic ticks; drag any app to bottom drawer drop zone to Lock, Hide, or Uninstall.</li>
+            <li><strong>9 Long-Press Actions:</strong> Edit App (choose from 1,600+ line icons, pictures, or icon packs), Share Play link, Share/Save APK, Add to Home, Lock, Hide, Uninstall.</li>
+          </ul>
+        </section>
+
+        <!-- 06 -->
+        <section class="doc-sec" id="universal-search" data-chapter="universal-search" data-phone-scene="search">
+          <div class="sec-head">
+            <span class="sec-num t-mono">06 · UNIVERSAL SEARCH</span>
+            <h2 class="sec-h2 t-display">Instant answers &amp; shortcuts</h2>
+          </div>
+          <p class="sec-p">One search bar queries installed apps, contacts (Call, WhatsApp, Telegram, SMS, Email), Orion/phone settings, local files/media <PrimeGem size={11} />, and 12 web shortcuts (3 free, 12 Prime <PrimeGem size={11} />).</p>
+
+          <DocMediaFrame
+            file="search-answers.jpg"
+            alt="Universal search answering calculations and conversions"
+            caption="Try maths (128*24), '150 usd to inr', 'time in tokyo', or 'tip 840 15%'."
+          >
+            <DocPlayground kind="search" />
+          </DocMediaFrame>
+        </section>
+
+        <!-- 07 -->
+        <section class="doc-sec" id="scribe" data-chapter="scribe" data-phone-scene="scribe">
+          <div class="sec-head">
+            <span class="sec-num t-mono">07 · SCRIBE UNISTROKE ENGINE</span>
+            <h2 class="sec-h2 t-display">Draw to launch</h2>
+          </div>
+          <p class="sec-p">Enable <strong>Scribble Zone</strong> inside <strong>Settings › Scribe</strong> to draw custom strokes on active home pages to launch apps, message contacts, toggle Flashlight/DND, set timers, or start navigation. Free supports 3 gestures; Prime is unlimited.</p>
+
+          <DocPlayground kind="scribe" />
+        </section>
+
+        <!-- 08 -->
+        <section class="doc-sec" id="gestures-motion" data-chapter="gestures-motion" data-phone-scene="motion">
+          <div class="sec-head">
+            <span class="sec-num t-mono">08 · GESTURES &amp; MOTION</span>
+            <h2 class="sec-h2 t-display">14 Transitions &amp; speed dials</h2>
+          </div>
+          <p class="sec-p">Map <strong>Swipe Down</strong>, <strong>Swipe Up</strong>, <strong>Double Tap Home Screen</strong>, and <strong>Double Tap Wallpaper <PrimeGem size={11} /></strong> to quick actions, Edge Deck, or opening apps <PrimeGem size={11} />. Tune animation speed from <strong>0.5× to 2×</strong> with subtle haptic feedback.</p>
+          <p class="sec-p"><strong>Swipe &amp; Page Flip Transitions:</strong> Swipe Up, Slide, Zoom Fade &amp; None (free) + Cube, Revolver, Carousel, Flip, Fold, Accordion, Card Stack, Fan, Throw, Roll &amp; Blur Dissolve <PrimeGem size={11} />. <strong>App Launch:</strong> Zoom &amp; Fade (free) + Slide Up, Ripple, Shrink, Split &amp; Circular Reveal <PrimeGem size={11} />.</p>
+          <DocPlayground kind="transitions" />
+        </section>
+
+        <!-- 09 -->
+        <section class="doc-sec" id="look-and-feel" data-chapter="look-and-feel" data-phone-scene="look">
+          <div class="sec-head">
+            <span class="sec-num t-mono">09 · LOOK &amp; FEEL</span>
+            <h2 class="sec-h2 t-display">12 Shapes, Material You &amp; Glass</h2>
+          </div>
+          <p class="sec-p">Install any third-party icon pack or tint icons dynamically with <strong>Monochrome Themed Icons</strong>. Switch Settings between Dark, Light, System, or Material You, toggle <strong>Glass <PrimeGem size={11} /></strong> surfaces, normalize legacy icons, and rebuild icon cache anytime.</p>
+
+          <div class="blur-compare-plate" data-blur-compare>
+            <div class="bc-head t-mono">
+              <span>BEFORE · WHOLE BLUR</span>
+              <span>AFTER · BACKGROUND ONLY SOFT EDGES (PRIME)</span>
+            </div>
+            <div class="bc-viewport" data-bc-viewport style="--split: 56%;">
+              <div class="bc-layer bc-before">
+                <img src="/wallpapers/zen-bg.webp" alt="Whole wallpaper blurred background" class="bc-bg" />
+                <img src="/wallpapers/zen-subject.webp" alt="Blurred foreground subject comparison" class="bc-fg" />
+              </div>
+              <div class="bc-layer bc-after">
+                <img src="/wallpapers/zen-bg.webp" alt="Softly blurred background layer" class="bc-bg is-bg-soft" />
+                <img src="/wallpapers/zen-subject.webp" alt="Sharp foreground subject cutout" class="bc-fg is-fg-sharp" />
+              </div>
+              <div class="bc-divider" aria-hidden="true">
+                <span class="bc-knob">↔</span>
+              </div>
+              <input
+                type="range"
+                min="8"
+                max="92"
+                value="56"
+                class="bc-range"
+                data-bc-range
+                aria-label="Drag to compare whole blur against background-only soft edges"
+              />
+            </div>
+          </div>
+
+          <DocPlayground kind="look" />
+        </section>
+
+        <!-- 10 -->
+        <section class="doc-sec" id="apps-privacy" data-chapter="apps-privacy" data-phone-scene="privacy">
+          <div class="sec-head">
+            <span class="sec-num t-mono">10 · APPS, PRIVACY &amp; AUTOMATION</span>
+            <h2 class="sec-h2 t-display">App lock, Private space &amp; Tasker</h2>
+          </div>
+          <ul class="clean-list">
+            <li data-prime="true"><strong>App Lock <PrimeGem size={11} />:</strong> Biometric / PIN / pattern lock with <strong>Remove from Recent Apps</strong>, configurable <strong>Auto-Lock Timeout</strong>, and Accessibility-backed <strong>Deep Protection</strong> guarding launches even from notifications.</li>
+            <li><strong>Hidden Apps &amp; Private Space:</strong> Remove apps from the drawer cleanly and open <strong>Private Space</strong> from the drawer <strong>⋮</strong> menu behind authentication.</li>
+            <li><strong>Automation Apps (Tasker / MacroDroid):</strong> Enable Automation apps in Privacy to send broadcasts with action <code class="mono-inline">com.gxdevs.orion.action.SET</code> and extras <code class="mono-inline">key</code> + <code class="mono-inline">value</code>:</li>
+          </ul>
+
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr><th>Extra Key</th><th>Accepted Values</th><th>Effect</th></tr>
+              </thead>
+              <tbody>
+                {
+                  AUTOMATION_KEYS.map((row) => (
+                    <tr>
+                      <td><code class="mono-inline">{row.key}</code></td>
+                      <td>{row.values.map((v) => <code class="mono-pill">{v}</code>)}</td>
+                      <td>{row.note}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 11 -->
+        <section class="doc-sec" id="focus-bedtime" data-chapter="focus-bedtime" data-phone-scene="focus">
+          <div class="sec-head">
+            <span class="sec-num t-mono">11 · FOCUS LIMITS &amp; BEDTIME</span>
+            <h2 class="sec-h2 t-display">Daily limits &amp; Bedtime home</h2>
+          </div>
+          <p class="sec-p">Set per-app time budgets (1 app free; unlimited <PrimeGem size={11} />), pause apps even when launched from notifications/recents, configure scheduled <strong>Focus hours <PrimeGem size={11} /></strong>, and switch automatically to a calm dimmed <strong>Bedtime home</strong> after hours.</p>
+
+          <DocMediaFrame
+            file="bedtime-home.jpg"
+            alt="Focus Time's up screen and Bedtime home"
+            caption="Toggle Bedtime Home to preview how distracting apps dim after hours."
+          >
+            <DocPlayground kind="bedtime" />
+          </DocMediaFrame>
+        </section>
+
+        <!-- 12 -->
+        <section class="doc-sec" id="backup-restore" data-chapter="backup-restore" data-phone-scene="backup">
+          <div class="sec-head">
+            <span class="sec-num t-mono">12 · BACKUP &amp; MIGRATION</span>
+            <h2 class="sec-h2 t-display">Portable .orion &amp; moving in</h2>
+          </div>
+          <p class="sec-p"><strong>Export .orion Backup</strong> bundles every setting, page layout, widget, drawer tab, wallpaper, and depth clock into a single archive (preserving Prime selections faithfully). Browse community files or upload yours in <a href="/setups" class="inline-accent-link">Orion Setups →</a>.</p>
+          <DocPlayground kind="migrator" />
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>From Launcher</th><th>Source File</th><th>Migration Behaviour</th></tr></thead>
+              <tbody>
+                {
+                  LAUNCHER_MIGRATIONS.map((m) => (
+                    <tr>
+                      <td><strong>{m.from}</strong></td>
+                      <td><code class="mono-inline">{m.file}</code></td>
+                      <td>{m.how}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 13 -->
+        <section class="doc-sec" id="flex-share" data-chapter="flex-share" data-phone-scene="flex">
+          <div class="sec-head">
+            <span class="sec-num t-mono">13 · FLEX YOUR SETUP</span>
+            <h2 class="sec-h2 t-display">Share visual setup cards</h2>
+          </div>
+          <p class="sec-p">Long-press empty space on home › <strong>Share your home screen</strong> or tap <strong>Flex your setup</strong> in Settings to render Square or Story cards with optional tilt, glow, and your <code class="mono-inline">.orion</code> archive attached.</p>
+          <DocPlayground kind="flex" />
+        </section>
+
+        <!-- 14 -->
+        <section class="doc-sec" id="edge-deck" data-chapter="edge-deck" data-phone-scene="edge-deck">
+          <div class="sec-head">
+            <span class="sec-num t-mono">14 · EDGE DECK COMPANION</span>
+            <h2 class="sec-h2 t-display">Edge Deck side panel</h2>
+          </div>
+          <p class="sec-p">Pairs seamlessly with <strong>Edge Deck</strong>: respects your hidden/locked apps &amp; Focus limits, brings smart suggestions, adds <strong>Ink</strong> (circle text or objects anywhere on screen), and offers an overlay <strong>Scribe pad</strong> on top of any app. Orion Prime includes Edge Deck Pro.</p>
+        </section>
+
+        <!-- 15 -->
+        <section class="doc-sec" id="orion-prime" data-chapter="orion-prime" data-phone-scene="prime">
+          <div class="sec-head">
+            <span class="sec-num t-mono">15 · FREE VS PRIME <PrimeGem size={11} /></span>
+            <h2 class="sec-h2 t-display">Orion Prime matrix</h2>
+          </div>
+          <p class="sec-p">Try any <strong>Prime <PrimeGem size={11} /></strong> feature inside Settings or Studio drafts free — Orion only prompts when applying a Prime control. Available Monthly, Yearly, and Lifetime (preserving choices if paused).</p>
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Capability</th><th>Free Core</th><th>Orion Prime <PrimeGem size={11} /></th></tr></thead>
+              <tbody>
+                {
+                  PRIME_COMPARISON.map((row) => (
+                    <tr>
+                      <td><strong>{row.feature}</strong></td>
+                      <td>{row.free}</td>
+                      <td class="prime-col">{row.prime}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 16 -->
+        <section class="doc-sec" id="about-permissions" data-chapter="about-permissions" data-phone-scene="hero">
+          <div class="sec-head">
+            <span class="sec-num t-mono">16 · PERMISSIONS &amp; ZERO TELEMETRY</span>
+            <h2 class="sec-h2 t-display">Privacy, languages &amp; updates</h2>
+          </div>
+          <p class="sec-p">Orion runs locally in <strong>16 app languages</strong> independently of Android system language. Only optional anonymous usage counts leave your phone when <strong>Share usage stats</strong> is enabled — never apps, contacts, files, or searches.</p>
+        </section>
+
+        <!-- 17 -->
+        <section class="doc-sec" id="settings-reference" data-chapter="settings-reference" data-phone-scene="settings">
+          <div class="sec-head">
+            <span class="sec-num t-mono">17 · COMPLETE SETTINGS REFERENCE</span>
+            <h2 class="sec-h2 t-display">Every control, page by page</h2>
+          </div>
+          <p class="sec-p">Browse all 12 Settings &amp; Studio screens or press <kbd class="cmd-kbd t-mono">Ctrl K</kbd> to jump straight to any setting row with highlight glow.</p>
+          <div class="tier-banner t-mono" data-ref-banner hidden>
+            <span data-ref-banner-txt>FILTER ACTIVE</span>
+            <button type="button" class="tb-reset t-mono" data-reset-tier>SHOW ALL</button>
+          </div>
+
+          <div class="ref-groups">
+            {
+              SETTINGS_REFERENCE.map((grp, idx) => (
+                <details class="ref-group" id={grp.id} open={idx === 0}>
+                  <summary class="rg-head">
+                    <h3>{grp.title}</h3>
+                    <span class="rg-meta">
+                      <span class="rg-count t-mono">{grp.rows.length}</span>
+                      {grp.chapterLink && <a href={grp.chapterLink} class="rg-back">Guide ↑</a>}
+                    </span>
+                  </summary>
+                  <div class="rg-rows">
+                    {grp.rows.map((r) => (
+                      <div class="rg-row" id={r.id} data-setting-row data-prime={r.prime ? 'true' : 'false'}>
+                        <div class="rg-name">
+                          <strong>{r.name}</strong>
+                          <button
+                            type="button"
+                            class="rg-anchor t-mono"
+                            data-copy-anchor={r.id}
+                            title={`Copy permalink #${r.id}`}
+                            aria-label={`Copy link to ${r.name}`}
+                          >#</button>
+                          {r.prime && (
+                            <span class="prime-tag t-mono">
+                              <PrimeGem size={10} />
+                              <span>PRIME</span>
+                            </span>
+                          )}
+                        </div>
+                        <div class="rg-desc">{r.description}</div>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              ))
+            }
+          </div>
+        </section>
+
+        <!-- 18 -->
+        <section class="doc-sec" id="troubleshooting" data-chapter="troubleshooting" data-phone-scene="settings">
+          <div class="sec-head">
+            <span class="sec-num t-mono">18 · TROUBLESHOOTING</span>
+            <h2 class="sec-h2 t-display">Common messages &amp; fixes</h2>
+          </div>
+
+          <div class="oem-troubleshoot" data-oem-troubleshoot>
+            <div class="oem-head">
+              <span class="t-mono">OEM SKIN DIAGNOSTIC PATHS</span>
+              <div class="oem-tabs" role="tablist" aria-label="Android OEM Troubleshooting">
+                <button type="button" role="tab" aria-selected="true" class="oem-tab t-mono is-selected" data-oem-btn="pixel">Pixel / AOSP</button>
+                <button type="button" role="tab" aria-selected="false" class="oem-tab t-mono" data-oem-btn="samsung">Samsung OneUI</button>
+                <button type="button" role="tab" aria-selected="false" class="oem-tab t-mono" data-oem-btn="xiaomi">Xiaomi HyperOS</button>
+                <button type="button" role="tab" aria-selected="false" class="oem-tab t-mono" data-oem-btn="nothing">Nothing / OxygenOS</button>
+              </div>
+            </div>
+            <p class="oem-answer" data-oem-answer>
+              <strong>Pixel / AOSP:</strong> Long-press Orion icon → <em>App Info → App battery usage → Unrestricted</em> so Android 14/15 never pauses App Lock Accessibility polling.
+            </p>
+          </div>
+
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Message / Issue</th><th>Why it happens</th><th>How to fix</th></tr></thead>
+              <tbody>
+                {
+                  TROUBLESHOOTING_ITEMS.map((t) => (
+                    <tr>
+                      <td><strong>{t.message}</strong></td>
+                      <td>{t.cause}</td>
+                      <td>{t.fix}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </article>
+
+      <!-- RIGHT CHOREOGRAPHED FLOATING 3D PHONE STAGE (DESKTOP >=1100PX) -->
+      <aside class="docs-stage" aria-label="Interactive 3D Orion device preview">
+        <div class="stage-sticky">
+          <div class="stage-shell" data-docs-3d-shell>
+            <canvas class="docs-3d-canvas" data-docs-3d-canvas></canvas>
+            <div class="stage-bar t-mono">
+              <span data-stage-label>ORION · HERO</span>
+              <span>↻ DRAG TO ORBIT</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- CTRL+K GLOW-JUMP SEARCH MODAL -->
+  <div class="search-modal" data-search-modal hidden role="dialog" aria-modal="true" aria-label="Search Orion Settings & Docs">
+    <div class="sm-backdrop" data-close-search></div>
+    <div class="sm-panel frosted-panel">
+      <div class="sm-head">
+        <input
+          type="search"
+          class="sm-input"
+          placeholder="Search settings (e.g. fit around, app lock, tasker, blur)..."
+          data-sm-input
+          autocomplete="off"
+        />
+        <button type="button" class="sm-close t-mono" data-close-search>ESC</button>
+      </div>
+      <div class="sm-results" data-sm-results>
+        {
+          searchItems.slice(0, 12).map((item) => (
+            <button type="button" class="sm-row" data-sm-jump={item.id}>
+              <span class="sm-grp t-mono">
+                <span>{item.group}</span>
+                {item.prime && <PrimeGem size={10} />}
+              </span>
+              <strong class="sm-title">{item.title}</strong>
+              <span class="sm-desc">{item.detail}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <Footer />
+</BaseLayout>
+
+<script id="docs-search-data" type="application/json" set:html={JSON.stringify(searchItems)} />
+
+<style>
+  .docs-main {
+    min-height: 85vh;
+    overflow-x: clip;
+  }
+
+  .docs-shell {
+    max-width: 1420px;
+    margin: 0 auto;
+    padding: clamp(28px, 4vw, 48px) var(--gutter) 96px;
+    display: grid;
+    grid-template-columns: 214px minmax(0, 1fr) 330px;
+    gap: clamp(24px, 3vw, 44px);
+    align-items: start;
+  }
+
+  /* Left Rail & Right Stage stretch full grid height so sticky pins across all chapters */
+  .docs-rail,
+  .docs-stage {
+    align-self: stretch;
+  }
+
+  .rail-sticky {
+    position: sticky;
+    top: 94px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: calc(100vh - 116px);
+  }
+
+  .cmd-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: var(--r-m);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    color: var(--text-mute);
+    font-size: 13px;
+    transition: border-color var(--fx-fast);
+  }
+  .cmd-trigger:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .cmd-kbd {
+    font-size: 9px;
+    padding: 3px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline);
+    background: var(--bg);
+    color: var(--text-dim);
+  }
+
+  .tier-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .tier-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 4px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    color: var(--text-dim);
+    font-size: 10px;
+  }
+  .tier-btn.is-active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .tier-btn.is-active :global(.prime-gem) {
+    color: var(--accent-ink);
+  }
+  .tier-status {
+    font-size: 9px;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    padding: 0 4px;
+  }
+
+  .chapter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .ch-link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 10px;
+    border-radius: var(--r-s);
+    font-size: 13px;
+    color: var(--text-mute);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  .ch-link:hover,
+  .ch-link.is-active {
+    background: var(--surface-1);
+    color: var(--text);
+  }
+  .ch-link.is-active .ch-num {
+    color: var(--accent);
+  }
+  .ch-num {
+    font-size: 10px;
+    width: 18px;
+  }
+
+  /* Center Content */
+  .docs-content {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 52px;
+  }
+
+  .cover-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .scene-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-dim);
+  }
+  .kicker-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--accent);
+  }
+  .mob-search-btn {
+    display: none;
+    padding: 7px 12px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    font-size: 10px;
+    background: var(--surface-1);
+  }
+
+  .docs-h1 {
+    margin: 14px 0 14px;
+    font-size: clamp(38px, 5vw, 66px);
+    line-height: 0.96;
+  }
+  .accent-word {
+    color: var(--accent);
+  }
+  .docs-lead {
+    margin: 0 0 16px;
+    font-size: 17px;
+    color: var(--text-dim);
+    max-width: 62ch;
+  }
+
+  .inline-prime {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .cover-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding-top: 16px;
+    margin-top: 10px;
+    border-top: 1px solid var(--hairline);
+  }
+  .cover-jumps a {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+  .cover-jumps a:hover {
+    color: var(--accent);
+  }
+
+  .doc-sec {
+    scroll-margin-top: 96px;
+    padding-top: 28px;
+    border-top: 1px solid var(--hairline);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .sec-num {
+    font-size: 11px;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .sec-h2 {
+    margin: 0 0 14px;
+    font-size: clamp(28px, 3.2vw, 38px);
+    line-height: 1.05;
+  }
+
+  .sub-h3 {
+    margin: 26px 0 10px;
+    font-size: 19px;
+  }
+
+  .sec-p {
+    margin: 0 0 14px;
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .inline-accent-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .mono-inline {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    color: var(--accent);
+  }
+  .mono-pill {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    margin: 2px 4px 2px 0;
+    border-radius: 6px;
+    background: var(--surface-2);
+  }
+
+  .guide-cards,
+  .constellation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 14px 0;
+  }
+
+  .g-card,
+  .const-card {
+    padding: 16px 18px;
+    border-radius: var(--r-m);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: border-color var(--fx-fast);
+  }
+  .g-card h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .g-card p,
+  .const-detail {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.48;
+  }
+  .const-card:hover,
+  .const-card.is-selected {
+    border-color: var(--accent);
+  }
+  .const-trig {
+    font-size: 10px;
+    color: var(--accent);
+  }
+  .const-target {
+    font-size: 15px;
+  }
+
+  .ref-mini-table {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+  .mini-row {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 12px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 13px;
+    background: var(--surface-1);
+  }
+  .mini-row:last-child {
+    border-bottom: none;
+  }
+  .mini-row:hover {
+    background: var(--surface-2);
+  }
+  .mini-row span {
+    color: var(--text-dim);
+  }
+
+  .clean-list {
+    margin: 14px 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    color: var(--text-dim);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--r-m);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    margin: 14px 0;
+  }
+  .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+  }
+  .doc-table th {
+    padding: 11px 14px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-mute);
+    border-bottom: 1px solid var(--hairline);
+    text-transform: uppercase;
+  }
+  .doc-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--text-dim);
+    vertical-align: top;
+  }
+  .doc-table tr:last-child td {
+    border-bottom: none;
+  }
+  .prime-col {
+    color: var(--text) !important;
+  }
+
+  /* 12 Hairline Settings Accordions + Glow-Jump Highlight */
+  .ref-groups {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--hairline);
+  }
+  .ref-group {
+    scroll-margin-top: 96px;
+    border-bottom: 1px solid var(--hairline);
+    padding: 6px 0;
+  }
+  .rg-head {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 4px;
+    user-select: none;
+  }
+  .rg-head::-webkit-details-marker {
+    display: none;
+  }
+  .rg-head h3 {
+    margin: 0;
+    font-size: 16px;
+    transition: color 160ms ease;
+  }
+  .rg-head:hover h3,
+  .ref-group[open] .rg-head h3 {
+    color: var(--accent);
+  }
+  .rg-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .rg-count {
+    font-size: 10px;
+    color: var(--text-mute);
+  }
+  .rg-back {
+    font-size: 12px;
+    color: var(--text-mute);
+    text-decoration: none;
+  }
+  .rg-back:hover {
+    color: var(--accent);
+  }
+  .rg-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-bottom: 12px;
+  }
+  .rg-row {
+    scroll-margin-top: 108px;
+    display: grid;
+    grid-template-columns: 1.05fr 1.2fr;
+    gap: 14px;
+    padding: 9px 10px;
+    border-radius: var(--r-s);
+    border: 1px solid transparent;
+    transition: opacity 200ms ease, background-color 220ms ease, border-color 220ms ease;
+  }
+  .rg-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .rg-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .prime-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+    color: var(--accent);
+  }
+
+  .tier-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border-radius: var(--r-s);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--hairline));
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface-1));
+    font-size: 10px;
+    color: var(--text);
+  }
+  .tier-banner[hidden] {
+    display: none;
+  }
+  .tb-reset {
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 9px;
+  }
+
+  :global([data-docs-content][data-tier='free'] [data-prime='true']:not([data-setting-row])) {
+    opacity: 0.34;
+  }
+  :global([data-docs-content][data-tier='prime'] [data-prime='false']:not([data-setting-row])) {
+    opacity: 0.32;
+  }
+  :global([data-docs-content][data-tier='free'] [data-setting-row][data-prime='true']),
+  :global([data-docs-content][data-tier='prime'] [data-setting-row][data-prime='false']) {
+    display: none;
+  }
+  .ref-group[hidden] {
+    display: none;
+  }
+
+  .rg-row.is-glow-hit {
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+
+  .rg-anchor {
+    opacity: 0;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--hairline);
+    color: var(--text-mute);
+    transition: opacity var(--fx-fast), color var(--fx-fast), border-color var(--fx-fast);
+  }
+  .rg-row:hover .rg-anchor,
+  .rg-anchor:focus-visible {
+    opacity: 1;
+  }
+  .rg-anchor:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .blur-compare-plate {
+    margin: 18px 0 22px;
+    border-radius: var(--r-m);
+    border: 1px solid var(--hairline);
+    overflow: hidden;
+    background: var(--surface-1);
+  }
+  .bc-head {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 14px;
+    font-size: 9.5px;
+    color: var(--text-mute);
+    border-bottom: 1px solid var(--hairline);
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .bc-viewport {
+    position: relative;
+    height: 220px;
+    overflow: hidden;
+    user-select: none;
+  }
+  .bc-layer {
+    position: absolute;
+    inset: 0;
+  }
+  .bc-layer img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 46%;
+  }
+  .bc-before img {
+    filter: blur(11px) brightness(0.86);
+    transform: scale(1.05);
+  }
+  .bc-after img.is-bg-soft {
+    filter: blur(12px) brightness(0.92);
+    transform: scale(1.05);
+  }
+  .bc-after img.is-fg-sharp {
+    filter: none;
+    transform: none;
+  }
+  .bc-after {
+    clip-path: inset(0 0 0 var(--split, 56%));
+  }
+  .bc-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--split, 56%);
+    width: 2px;
+    background: var(--accent);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .bc-knob {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+  .bc-range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: ew-resize;
+    margin: 0;
+  }
+
+  .oem-troubleshoot {
+    margin: 14px 0 20px;
+    padding: 16px 18px;
+    border-radius: var(--r-m);
+    border: 1px solid var(--hairline);
+    background: color-mix(in srgb, var(--surface-1) 82%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .oem-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 10px;
+    color: var(--text-mute);
+  }
+  .oem-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .oem-tab {
+    padding: 5px 11px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--hairline);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .oem-tab.is-selected {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .oem-answer {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  /* Right Sticky 3D Phone Stage */
+  .stage-sticky {
+    position: sticky;
+    top: 94px;
+  }
+  .stage-shell {
+    height: 560px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stage-bar {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    font-size: 10px;
+    color: var(--text-mute);
+    margin-top: 6px;
+  }
+  .docs-3d-canvas {
+    width: 100%;
+    flex: 1;
+    display: block;
+    cursor: grab;
+  }
+  .docs-3d-canvas:active {
+    cursor: grabbing;
+  }
+
+  /* Search Modal */
+  .search-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: start center;
+    padding-top: min(14vh, 110px);
+  }
+  .search-modal[hidden] {
+    display: none;
+  }
+  .sm-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 6, 9, 0.72);
+    backdrop-filter: blur(8px);
+  }
+  .sm-panel {
+    position: relative;
+    z-index: 2;
+    width: min(92vw, 600px);
+    border-radius: var(--r-l);
+    border: 1px solid var(--hairline);
+    background: var(--surface-1);
+    overflow: hidden;
+    box-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.72);
+  }
+  .sm-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .sm-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+  }
+  .sm-close {
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline);
+    color: var(--text-mute);
+  }
+  .sm-results {
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sm-results :global(.sm-row) {
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: var(--r-s);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sm-results :global(.sm-row:hover) {
+    background: var(--surface-2);
+  }
+  .sm-results :global(.sm-grp) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9px;
+    color: var(--accent);
+  }
+  .sm-results :global(.sm-title) {
+    font-size: 14px;
+  }
+  .sm-results :global(.sm-desc) {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  @media (max-width: 1159px) {
+    .docs-shell {
+      grid-template-columns: 210px minmax(0, 1fr);
+    }
+    .docs-stage {
+      display: none;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .docs-shell {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .docs-rail {
+      display: none;
+    }
+    .mob-search-btn {
+      display: inline-flex;
+    }
+    .guide-cards,
+    .constellation-grid,
+    .mini-row,
+    .rg-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { initDocsPhone3D } from '../scripts/docsPhone3d';
+  import { playTickSfx } from '../scripts/soundfx';
+
+  // 1. 3D Phone Twin init on wide viewports
+  const shell = document.querySelector<HTMLElement>('[data-docs-3d-shell]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-docs-3d-canvas]');
+  const stageLabel = document.querySelector<HTMLElement>('[data-stage-label]');
+  if (shell && canvas) {
+    initDocsPhone3D(shell, canvas);
+  }
+
+  // 2. Active chapter observer + 3D phone choreography sync
+  const railLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-rail-link]'));
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter]'));
+  const obs = new IntersectionObserver(
+    (entries) => {
+      const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (!visible) return;
+      const sec = visible.target as HTMLElement;
+      const chId = sec.dataset.chapter;
+      const phoneScene = sec.dataset.phoneScene || 'hero';
+      railLinks.forEach((a) => a.classList.toggle('is-active', a.dataset.railLink === chId));
+      if (stageLabel) stageLabel.textContent = `ORION · ${phoneScene.toUpperCase()}`;
+      window.dispatchEvent(new CustomEvent('orion:doc-phone', { detail: { scene: phoneScene } }));
+    },
+    { rootMargin: '-18% 0px -65% 0px', threshold: 0.01 }
+  );
+  sections.forEach((s) => obs.observe(s));
+
+  // Constellation + Plate 00 Telemetry cards update 3D phone live
+  document.querySelectorAll<HTMLElement>('[data-const-scene], [data-cover-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.constScene) {
+        document.querySelectorAll('[data-const-scene]').forEach((b) => b.classList.toggle('is-selected', b === btn));
+      }
+      const sc = btn.dataset.constScene || btn.dataset.coverJump || 'hero';
+      if (stageLabel) stageLabel.textContent = `ORION · ${sc.toUpperCase()}`;
+      playTickSfx(520, 0.02);
+      window.dispatchEvent(new CustomEvent('orion:doc-phone', { detail: { scene: sc } }));
+    });
+  });
+
+  // 3. Functional Free vs Prime filter (rows, empty groups, search modal & live playgrounds)
+  const contentEl = document.querySelector<HTMLElement>('[data-docs-content]');
+  const tierStatusEl = document.querySelector<HTMLElement>('[data-tier-status]');
+  const refBanner = document.querySelector<HTMLElement>('[data-ref-banner]');
+  const refBannerTxt = document.querySelector<HTMLElement>('[data-ref-banner-txt]');
+  const resetTierBtn = document.querySelector<HTMLButtonElement>('[data-reset-tier]');
+  let activeTier = 'all';
+
+  function applyTierFilter(tier: string) {
+    activeTier = tier;
+    document.querySelectorAll<HTMLButtonElement>('[data-tier]').forEach((b) => b.classList.toggle('is-active', b.dataset.tier === tier));
+    if (contentEl) contentEl.dataset.tier = tier;
+
+    let visibleCount = 0;
+    document.querySelectorAll<HTMLElement>('.ref-group').forEach((grp) => {
+      const rows = Array.from(grp.querySelectorAll<HTMLElement>('[data-setting-row]'));
+      let grpVis = 0;
+      rows.forEach((r) => {
+        const isPrime = r.dataset.prime === 'true';
+        const show = tier === 'all' || (tier === 'free' ? !isPrime : isPrime);
+        if (show) {
+          visibleCount++;
+          grpVis++;
+        }
+      });
+      grp.hidden = grpVis === 0;
+      if (tier !== 'all' && grpVis > 0 && grp instanceof HTMLDetailsElement) {
+        grp.open = true;
+      }
+    });
+
+    if (tierStatusEl) {
+      tierStatusEl.textContent =
+        tier === 'all'
+          ? `SHOWING ALL · ${visibleCount} CONTROLS`
+          : tier === 'free'
+          ? `FREE CORE ONLY · ${visibleCount} CONTROLS`
+          : `ORION PRIME ONLY · ${visibleCount} CONTROLS`;
+    }
+    if (refBanner && refBannerTxt) {
+      refBanner.hidden = tier === 'all';
+      refBannerTxt.textContent =
+        tier === 'free'
+          ? `FILTERED: FREE CORE (${visibleCount} CONTROLS)`
+          : `FILTERED: ORION PRIME (${visibleCount} CONTROLS)`;
+    }
+    window.dispatchEvent(new CustomEvent('orion:tier-change', { detail: { tier } }));
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-tier]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyTierFilter(btn.dataset.tier || 'all');
+      playTickSfx(480, 0.02);
+    });
+  });
+  resetTierBtn?.addEventListener('click', () => {
+    applyTierFilter('all');
+    playTickSfx(520, 0.02);
+  });
+  applyTierFilter('all');
+
+  // 4. Ctrl+K Search + Glow-Jump Highlight
+  const modal = document.querySelector<HTMLElement>('[data-search-modal]');
+  const smInput = document.querySelector<HTMLInputElement>('[data-sm-input]');
+  const smResults = document.querySelector<HTMLElement>('[data-sm-results]');
+  const rawIndex: { id: string; title: string; group: string; detail: string; prime: boolean }[] = JSON.parse(
+    document.getElementById('docs-search-data')?.textContent || '[]'
+  );
+
+  function jumpToTarget(id: string) {
+    if (modal) modal.hidden = true;
+    const el = document.getElementById(id);
+    if (!el) return;
+    const details = el.closest('details');
+    if (details) details.open = true;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('is-glow-hit');
+    void el.offsetWidth;
+    el.classList.add('is-glow-hit');
+    setTimeout(() => el.classList.remove('is-glow-hit'), 2400);
+  }
+
+  function renderSearchRows(query: string) {
+    if (!smResults) return;
+    const q = query.trim().toLowerCase();
+    const hits = rawIndex
+      .filter((x) => {
+        if (activeTier === 'free' && x.prime) return false;
+        if (activeTier === 'prime' && !x.prime) return false;
+        return !q || x.title.toLowerCase().includes(q) || x.detail.toLowerCase().includes(q) || x.group.toLowerCase().includes(q);
+      })
+      .slice(0, 14);
+    smResults.innerHTML = '';
+    hits.forEach((h) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sm-row';
+      btn.dataset.smJump = h.id;
+      const g = document.createElement('span');
+      g.className = 'sm-grp t-mono';
+      g.textContent = h.group;
+      if (h.prime) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'prime-gem');
+        svg.setAttribute('width', '10');
+        svg.setAttribute('height', '10');
+        svg.setAttribute('viewBox', '0 0 16 16');
+        svg.setAttribute('aria-hidden', 'true');
+        const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        use.setAttribute('href', '#orion-prime-gem');
+        svg.appendChild(use);
+        g.appendChild(svg);
+      }
+      const t = document.createElement('strong');
+      t.className = 'sm-title';
+      t.textContent = h.title;
+      const d = document.createElement('span');
+      d.className = 'sm-desc';
+      d.textContent = h.detail;
+      btn.append(g, t, d);
+      btn.addEventListener('click', () => jumpToTarget(h.id));
+      smResults.appendChild(btn);
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-open-search]').forEach((el) => {
+    el.addEventListener('click', () => {
+      if (!modal) return;
+      modal.hidden = false;
+      if (smInput) {
+        smInput.value = '';
+        smInput.focus();
+      }
+      renderSearchRows('');
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-close-search]').forEach((el) => {
+    el.addEventListener('click', () => {
+      if (modal) modal.hidden = true;
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-sm-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => jumpToTarget(btn.dataset.smJump || ''));
+  });
+
+  smInput?.addEventListener('input', () => renderSearchRows(smInput.value));
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && !modal.hidden) {
+      modal.hidden = true;
+    }
+  });
+
+  // 5. Global Cmd+K / URL #hash deep-link glow jump & copy anchor buttons
+  if (window.location.hash && window.location.hash.length > 1) {
+    const hashId = window.location.hash.slice(1);
+    requestAnimationFrame(() => jumpToTarget(hashId));
+  }
+  window.addEventListener('orion:docs-jump', (e: Event) => {
+    const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+    if (id) jumpToTarget(id);
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-anchor]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.copyAnchor;
+      if (!id) return;
+      const url = `${window.location.origin}${window.location.pathname}#${id}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        btn.textContent = 'OK';
+        playTickSfx(680, 0.025);
+        setTimeout(() => { btn.textContent = '#'; }, 1400);
+      } catch {}
+    });
+  });
+
+  // 6. Before/After Soft Blur Lens Split Slider
+  const bcRange = document.querySelector<HTMLInputElement>('[data-bc-range]');
+  const bcView = document.querySelector<HTMLElement>('[data-bc-viewport]');
+  bcRange?.addEventListener('input', () => {
+    bcView?.style.setProperty('--split', `${bcRange.value}%`);
+  });
+
+  // 7. OEM Skin Troubleshooter Selector
+  const OEM_FIXES: Record<string, string> = {
+    pixel: '<strong>Pixel / AOSP:</strong> Long-press Orion icon → <em>App Info → App battery usage → Unrestricted</em> so Android 14/15 never pauses App Lock Accessibility polling.',
+    samsung: '<strong>Samsung OneUI:</strong> Add Orion to <em>Device Care → Battery → Background usage limits → Never auto sleeping apps</em>; if Accessibility shows greyed out, tap <em>App Info → ⋮ → Allow restricted settings</em>.',
+    xiaomi: '<strong>Xiaomi HyperOS:</strong> Enable <em>Autostart</em> inside Security app, set Battery Saver to <em>No restrictions</em>, and lock Orion inside Recents card menu so HyperOS retains App Lock & Scribe.',
+    nothing: '<strong>Nothing OS / OxygenOS:</strong> Enable <em>Allow background activity</em> in App Info and turn off Smart Rapid Charge / App Auto-Optimize for Orion so gesture accessibility binds cleanly on reboot.',
+  };
+  const oemAnswer = document.querySelector<HTMLElement>('[data-oem-answer]');
+  const oemBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-oem-btn]'));
+  oemBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      const k = b.dataset.oemBtn || 'pixel';
+      oemBtns.forEach((x) => {
+        const sel = x === b;
+        x.classList.toggle('is-selected', sel);
+        x.setAttribute('aria-selected', String(sel));
+      });
+      if (oemAnswer && OEM_FIXES[k]) oemAnswer.innerHTML = OEM_FIXES[k];
+      playTickSfx(520, 0.02);
+    });
+  });
+</script>
