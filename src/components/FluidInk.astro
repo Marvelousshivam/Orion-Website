@@ -33,6 +33,11 @@
   const layer = document.querySelector<HTMLElement>('[data-fluid-layer]');
   const canvas = document.querySelector<HTMLCanvasElement>('[data-fluid-canvas]');
   if (layer && canvas) {
-    initFluidInk(canvas, layer);
+    // The ink only fades in once the visitor scrolls past the hero, so start it after first paint
+    // instead of competing with the hero, the 3D phone and the intro for the main thread.
+    const start = () => initFluidInk(canvas, layer);
+    const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(start, { timeout: 2500 });
+    else window.setTimeout(start, 1200);
   }
 </script>

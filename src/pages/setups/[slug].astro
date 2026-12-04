@@ -4,7 +4,7 @@ import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import InkCursor from '../../components/InkCursor.astro';
 import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
-import { SETUPS_CATALOG, formatBytes, type OrionSetupItem } from '../../data/setupsCatalog';
+import { SETUPS_CATALOG, formatBytes, mediaSize, type OrionSetupItem } from '../../data/setupsCatalog';
 
 export function getStaticPaths() {
   return SETUPS_CATALOG.map((setup) => ({
@@ -23,15 +23,19 @@ const galleryItems = [
     label: i === 0 ? 'Home' : i === 1 ? 'Drawer' : `Screen ${i + 1}`,
     src,
   })),
-  ...(setup.wallpaperUrl && !setup.screenshots.includes(setup.wallpaperUrl)
-    ? [{ label: 'Wallpaper', src: setup.wallpaperUrl }]
+  ...(setup.wallpaperUrl &&
+  !setup.screenshots.includes(setup.wallpaperUrl) &&
+  !setup.screenshots.includes(setup.wallpaperPreviewUrl || '')
+    ? [{ label: 'Wallpaper', src: setup.wallpaperPreviewUrl || setup.wallpaperUrl }]
     : []),
 ];
+const shareImage = setup.screenshots.find((u) => !u.endsWith('.svg'));
 ---
 
 <BaseLayout
   title={`${setup.title} — Orion Setup Archive`}
   description={setup.description}
+  image={shareImage}
 >
   <FestiveEnvironment />
   <Nav />
@@ -51,6 +55,10 @@ const galleryItems = [
               {galleryItems.map((item, i) => (
                 <img
                   src={item.src}
+                  {...mediaSize(setup, item.src)}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={i === 0 ? 'high' : undefined}
+                  decoding="async"
                   alt={`${setup.title} — ${item.label}`}
                   class:list={['detail-screen', i === 0 && 'is-active']}
                   data-gallery-img={i}

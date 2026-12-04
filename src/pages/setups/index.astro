@@ -4,7 +4,7 @@ import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import InkCursor from '../../components/InkCursor.astro';
 import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
-import { SETUPS_CATALOG, formatBytes } from '../../data/setupsCatalog';
+import { SETUPS_CATALOG, formatBytes, mediaSize } from '../../data/setupsCatalog';
 
 const allTags = Array.from(new Set(SETUPS_CATALOG.flatMap((s) => s.tags)));
 const githubUploadUrl = 'https://github.com/Marvelousshivam/Orion-Website/upload/main/setups';
@@ -161,8 +161,10 @@ description: Clean sunset setup note.
                       {setup.screenshots.map((src, sIdx) => (
                         <img
                           src={src}
+                          {...mediaSize(setup, src)}
                           alt={`${setup.title} screen ${sIdx + 1}`}
                           loading={sIdx === 0 ? 'eager' : 'lazy'}
+                          decoding="async"
                           class:list={['bezel-img', sIdx === 0 && 'is-visible']}
                           data-card-shot={sIdx}
                         />

@@ -1,102 +1,70 @@
 ---
 import PhoneFrame from '../components/PhoneFrame.astro';
+import { DRAWER_TRANSITIONS } from '../scripts/drawerScreen';
 
-const transitions = [
-  { id: 'slide', name: 'Slide', mega: 'SLIDE', desc: 'Clean horizontal push across pages.' },
-  { id: 'cube', name: 'Cube', mega: 'CUBE', desc: 'Pages turn around a 90° prism edge.' },
-  { id: 'flip', name: 'Flip', mega: 'FLIP', desc: '180° card turn in true 3D depth.' },
-  { id: 'fold', name: 'Fold', mega: 'FOLD', desc: 'Hinged paper fold from the screen edge.' },
-  { id: 'stack', name: 'Card Stack', mega: 'STACK', desc: 'Next page sweeps over a receding card.' },
-  { id: 'accordion', name: 'Accordion', mega: 'ACCORDION', desc: 'Outgoing compresses while next unfolds.' },
-  { id: 'fan', name: 'Fan', mega: 'FAN', desc: 'Pivots from the bottom edge like cards.' },
-  { id: 'blur', name: 'Blur Dissolve', mega: 'DISSOLVE', desc: 'Soft optical fade between home pages.' },
+const steps = [
+  { id: 'swipe', name: 'Swipe up', mega: 'SWIPE UP', desc: 'Swipe up anywhere: the drawer rises over a frosted wallpaper.' },
+  ...DRAWER_TRANSITIONS,
 ];
-
-const shots = [
-  '/shots/drawer-folders.webp',
-  '/shots/drawer-grid.webp',
-  '/shots/drawer-list-az.webp',
-  '/shots/drawer-minimal.webp',
-];
+const STEPS = steps.length;
 ---
 
 <section
   class="transitions-scene"
   id="transitions"
   data-transitions-scene
-  aria-label="Orion 8 page transitions"
+  aria-label={`Orion app drawer: swipe up, then ${STEPS - 1} page transitions`}
 >
   <div class="transitions-pin" data-transitions-pin>
-    <!-- Full-width --t-mega transition name behind centered Phone -->
-    <div class="mega-backdrop t-display" data-mega-word aria-hidden="true">SLIDE</div>
+    <!-- Full-width transition name behind the centred phone -->
+    <div class="mega-backdrop t-display" data-mega-word aria-hidden="true">{steps[0].mega}</div>
 
     <div class="transitions-stage">
-      <!-- Top header row -->
       <div class="tr-head">
         <div class="tr-title-group">
           <div class="scene-kicker t-mono">
-            <span data-transition-counter>01 / 08</span>
+            <span data-transition-counter>01 / {String(STEPS).padStart(2, '0')}</span>
           </div>
-          <h2 class="scene-h2 t-display">Eight ways to turn a page.</h2>
+          <h2 class="scene-h2 t-display">Swipe up.<br />Flip through.</h2>
         </div>
-        <p class="scene-desc" data-transition-desc>Clean horizontal push across pages.</p>
+        <p class="scene-desc" data-transition-desc>{steps[0].desc}</p>
       </div>
 
-      <!-- Centered Phone over mega word (serves as 3D anchor + WebGL fallback) -->
+      <!-- Centred phone: the 3D phone's anchor, and a 2D canvas when WebGL is off -->
       <div class="tr-phone-wrap">
         <div class="tr-phone-slot" data-phone-slot="transitions">
           <div class="hw-fallback">
             <PhoneFrame width="clamp(224px, min(20vw, 29.5vh), 268px)">
-          <div class="tr-screen" data-tr-screen>
-            <div class="stage-3d" data-stage-3d>
-              <div class="page-face page-a" data-page-a>
-                <img
-                  src={shots[0]}
-                  alt="Orion home page A"
+              <div class="tr-screen" data-tr-screen>
+                <canvas
+                  class="tr-canvas"
                   width="486"
                   height="1080"
-                  loading="lazy"
-                  decoding="async"
-                />
+                  data-tr-canvas
+                  role="img"
+                  aria-label="Orion's app drawer: swipe up to open it, then its pages turn with the selected transition"
+                ></canvas>
               </div>
-              <div class="page-face page-b" data-page-b>
-                <img
-                  src={shots[1]}
-                  alt="Orion home page B"
-                  width="486"
-                  height="1080"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </div>
-            </div>
-          </div>
             </PhoneFrame>
           </div>
         </div>
       </div>
 
-      <!-- Bottom 8-tab dock -->
       <div class="tr-dock-wrap">
-        <div
-          class="transition-dock"
-          role="tablist"
-          aria-label="Choose page transition"
-          data-transition-list
-        >
+        <div class="transition-dock" role="tablist" aria-label="Drawer transitions" data-transition-list>
           {
-            transitions.map((tr, i) => (
+            steps.map((tr, i) => (
               <button
                 type="button"
                 role="tab"
-                class:list={['tr-chip', i === 0 && 'is-active']}
+                class:list={['tr-chip', i === 0 && 'is-active', i === 0 && 'is-swipe']}
                 aria-selected={i === 0 ? 'true' : 'false'}
                 data-tr-index={i}
                 data-tr-id={tr.id}
                 data-tr-mega={tr.mega}
                 data-tr-desc={tr.desc}
               >
-                <span class="tr-num t-mono">{String(i + 1).padStart(2, '0')}</span>
+                <span class="tr-num t-mono">{i === 0 ? '↑' : String(i).padStart(2, '0')}</span>
                 <span class="tr-name">{tr.name}</span>
               </button>
             ))
@@ -107,9 +75,7 @@ const shots = [
         </div>
       </div>
 
-      <p class="sr-only" data-tr-live aria-live="polite">
-        Transition 1 of 8: Slide
-      </p>
+      <p class="sr-only" data-tr-live aria-live="polite">Step 1 of {STEPS}: Swipe up</p>
     </div>
   </div>
 </section>
@@ -117,7 +83,7 @@ const shots = [
 <style>
   .transitions-scene {
     position: relative;
-    height: 280vh;
+    height: 470vh;
     background: transparent;
     z-index: 10;
   }
@@ -233,35 +199,14 @@ const shots = [
     position: relative;
     width: 100%;
     height: 100%;
-    perspective: 1200px;
     overflow: hidden;
+    background: #07080b;
   }
 
-  .stage-3d {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    transform-style: preserve-3d;
-    will-change: transform;
-  }
-
-  .page-face {
-    position: absolute;
-    inset: 0;
-    backface-visibility: hidden;
-    will-change: transform, opacity, filter;
-  }
-
-  .page-face img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top center;
+  .tr-canvas {
     display: block;
-  }
-
-  .page-b {
-    opacity: 0;
+    width: 100%;
+    height: 100%;
   }
 
   .tr-dock-wrap {
@@ -311,6 +256,11 @@ const shots = [
     border-radius: var(--r-m);
   }
 
+  .tr-chip.is-swipe:not(.is-active) {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--hairline));
+    color: var(--text);
+  }
+
   .tr-num {
     font-size: 11px;
     opacity: 0.72;
@@ -336,16 +286,16 @@ const shots = [
     height: 100%;
     background: var(--accent);
     transform-origin: left center;
-    transform: scaleX(0.125);
+    transform: scaleX(0.07);
   }
 
   @media (max-width: 959px) {
     .transitions-scene {
-      height: 250vh;
+      height: 440vh;
     }
 
     .transitions-stage {
-      padding: 20px var(--gutter) 16px;
+      padding: 92px var(--gutter) 16px;
       gap: 10px;
     }
 
@@ -384,14 +334,13 @@ const shots = [
       overflow: visible;
     }
 
-    .page-face {
-      transition: opacity 200ms linear;
-    }
   }
 </style>
 
 <script>
   import { gsap, ScrollTrigger, initSmoothScroll, scrollToY } from '../scripts/scroll';
+  import { getDrawerShotImages } from '../scripts/assetCache';
+  import { createDrawerPainter, DRAWER_STEPS } from '../scripts/drawerScreen';
 
   const scene = document.querySelector<HTMLElement>('[data-transitions-scene]');
   const pinEl = document.querySelector<HTMLElement>('[data-transitions-pin]');
@@ -399,36 +348,37 @@ const shots = [
   const counterEl = document.querySelector<HTMLElement>('[data-transition-counter]');
   const descEl = document.querySelector<HTMLElement>('[data-transition-desc]');
   const progressFill = document.querySelector<HTMLElement>('[data-progress-fill]');
-  const screenEl = document.querySelector<HTMLElement>('[data-tr-screen]');
-  const stage3d = document.querySelector<HTMLElement>('[data-stage-3d]');
-  const pageA = document.querySelector<HTMLElement>('[data-page-a]');
-  const pageB = document.querySelector<HTMLElement>('[data-page-b]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-tr-canvas]');
   const liveEl = document.querySelector<HTMLElement>('[data-tr-live]');
+  const dock = document.querySelector<HTMLElement>('[data-transition-list]');
   const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tr-index]'));
+  const STEPS = DRAWER_STEPS;
 
-  const SHOTS = [
-    '/shots/drawer-folders.webp',
-    '/shots/drawer-grid.webp',
-    '/shots/drawer-list-az.webp',
-    '/shots/drawer-minimal.webp',
-  ];
-
-  if (scene && pinEl && stage3d && pageA && pageB && screenEl) {
+  if (scene && pinEl && canvas) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const imgA = pageA.querySelector('img')!;
-    const imgB = pageB.querySelector('img')!;
+    const lite = Boolean((window as unknown as { __orionPerf?: { lite?: boolean } }).__orionPerf?.lite);
+    const has3d = () => document.documentElement.classList.contains('has-3d-phone');
+
+    // 2D fallback: the same drawer painter the 3D phone uses, on a plain canvas
+    const ctx = canvas.getContext('2d');
+    const homeImg = getDrawerShotImages()[1];
+    const painter = createDrawerPainter(homeImg, lite);
+    let lastIdx = 0;
+    let lastT = 0.12;
+    let paintQueued = false;
+    const paintFallback = () => {
+      if (paintQueued || !ctx || has3d()) return;
+      paintQueued = true;
+      requestAnimationFrame(() => {
+        paintQueued = false;
+        painter.paint(ctx, lastIdx, lastT);
+      });
+    };
+    homeImg.addEventListener('load', paintFallback);
 
     let currentIdx = -1;
-    let screenWidth = screenEl.clientWidth || 260;
     let manualTween: gsap.core.Tween | null = null;
     let st: ScrollTrigger | null = null;
-
-    const ro = new ResizeObserver(() => {
-      screenWidth = screenEl.clientWidth || 260;
-    });
-    ro.observe(screenEl);
-
-    const phoneWrap = document.querySelector<HTMLElement>('.tr-phone-wrap');
 
     function setActiveMeta(idx: number) {
       if (idx === currentIdx) return;
@@ -447,9 +397,9 @@ const shots = [
           requestAnimationFrame(() => megaWord.classList.add('is-popping'));
         }
       }
-      if (counterEl) counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / 08`;
+      if (counterEl) counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(STEPS).padStart(2, '0')}`;
       if (descEl) descEl.textContent = desc;
-      if (liveEl) liveEl.textContent = `Transition ${idx + 1} of 8: ${name}`;
+      if (liveEl) liveEl.textContent = `Step ${idx + 1} of ${STEPS}: ${name}`;
 
       chips.forEach((c, i) => {
         const active = i === idx;
@@ -457,126 +407,41 @@ const shots = [
         c.setAttribute('aria-selected', String(active));
       });
 
-      if (!document.documentElement.classList.contains('has-3d-phone')) {
-        const srcA = SHOTS[idx % SHOTS.length];
-        const srcB = SHOTS[(idx + 1) % SHOTS.length];
-        if (imgA.getAttribute('src') !== srcA) imgA.setAttribute('src', srcA);
-        if (imgB.getAttribute('src') !== srcB) imgB.setAttribute('src', srcB);
+      // Keep the active chip in view when the dock scrolls sideways (phones)
+      if (dock && dock.scrollWidth > dock.clientWidth + 4) {
+        const left = chip.offsetLeft - (dock.clientWidth - chip.offsetWidth) / 2;
+        dock.scrollTo({ left, behavior: reduced ? 'auto' : 'smooth' });
       }
-    }
-
-    function resetFaces() {
-      stage3d!.style.transform = '';
-      pageA!.style.transform = '';
-      pageA!.style.transformOrigin = '50% 50%';
-      pageA!.style.opacity = '1';
-      pageA!.style.filter = 'none';
-      pageB!.style.transform = '';
-      pageB!.style.transformOrigin = '50% 50%';
-      pageB!.style.opacity = '1';
-      pageB!.style.filter = 'none';
     }
 
     function applyTransition(idx: number, t: number) {
       setActiveMeta(idx);
-      window.dispatchEvent(new CustomEvent('orion:transition-update', { detail: { idx, t } }));
-      if (document.documentElement.classList.contains('has-3d-phone')) {
-        return;
-      }
-      resetFaces();
-
-      if (reduced) {
-        pageA!.style.opacity = t < 0.5 ? '1' : '0';
-        pageB!.style.opacity = t < 0.5 ? '0' : '1';
-        return;
-      }
-
-      if (phoneWrap) {
-        const lean = Math.sin(t * Math.PI);
-        const dir = idx % 2 === 0 ? -1 : 1;
-        phoneWrap.style.transform = `perspective(1400px) rotateY(${(lean * dir * 4.5).toFixed(2)}deg) rotateX(${(lean * 2.2).toFixed(2)}deg)`;
-      }
-
-      const halfW = screenWidth * 0.5;
-
-      switch (idx) {
-        case 0:
-          pageA!.style.transform = `translate3d(${(-t * 100).toFixed(2)}%, 0, 0)`;
-          pageB!.style.transform = `translate3d(${((1 - t) * 100).toFixed(2)}%, 0, 0)`;
-          break;
-        case 1:
-          stage3d!.style.transform = `translateZ(${-halfW}px) rotateY(${(-t * 90).toFixed(2)}deg)`;
-          pageA!.style.transform = `rotateY(0deg) translateZ(${halfW}px)`;
-          pageB!.style.transform = `rotateY(90deg) translateZ(${halfW}px)`;
-          break;
-        case 2:
-          pageA!.style.transform = `rotateY(${(-t * 180).toFixed(2)}deg)`;
-          pageA!.style.opacity = t < 0.5 ? '1' : '0';
-          pageB!.style.transform = `rotateY(${(180 - t * 180).toFixed(2)}deg)`;
-          pageB!.style.opacity = t >= 0.5 ? '1' : '0';
-          break;
-        case 3:
-          pageA!.style.transformOrigin = '0% 50%';
-          pageA!.style.transform = `translate3d(${(-t * 48).toFixed(2)}%, 0, 0) rotateY(${(t * 82).toFixed(2)}deg) scaleX(${(1 - 0.14 * t).toFixed(3)})`;
-          pageA!.style.opacity = (1 - t * 0.35).toFixed(3);
-          pageB!.style.transformOrigin = '100% 50%';
-          pageB!.style.transform = `translate3d(${((1 - t) * 48).toFixed(2)}%, 0, 0) rotateY(${(-(1 - t) * 82).toFixed(2)}deg) scaleX(${(0.86 + 0.14 * t).toFixed(3)})`;
-          pageB!.style.opacity = (0.65 + 0.35 * t).toFixed(3);
-          break;
-        case 4:
-          pageA!.style.transform = `translate3d(0, 0, ${(-t * 90).toFixed(1)}px) scale(${(1 - t * 0.12).toFixed(3)})`;
-          pageA!.style.opacity = (1 - t * 0.42).toFixed(3);
-          pageB!.style.transform = `translate3d(${((1 - t) * 104).toFixed(2)}%, 0, 20px)`;
-          break;
-        case 5:
-          pageA!.style.transformOrigin = '0% 50%';
-          pageA!.style.transform = `scaleX(${Math.max(0.001, 1 - t).toFixed(4)})`;
-          pageB!.style.transformOrigin = '100% 50%';
-          pageB!.style.transform = `scaleX(${Math.max(0.001, t).toFixed(4)})`;
-          break;
-        case 6:
-          pageA!.style.transformOrigin = '50% 125%';
-          pageA!.style.transform = `rotateZ(${(-t * 32).toFixed(2)}deg) translate3d(${(-t * 24).toFixed(2)}%, ${(t * 6).toFixed(2)}%, 0)`;
-          pageA!.style.opacity = (1 - t * 0.5).toFixed(3);
-          pageB!.style.transformOrigin = '50% 125%';
-          pageB!.style.transform = `rotateZ(${((1 - t) * 32).toFixed(2)}deg) translate3d(${((1 - t) * 24).toFixed(2)}%, ${((1 - t) * 6).toFixed(2)}%, 0)`;
-          pageB!.style.opacity = (0.4 + 0.6 * t).toFixed(3);
-          break;
-        case 7:
-        default:
-          pageA!.style.opacity = (1 - t).toFixed(3);
-          pageA!.style.filter = `blur(${(t * 18).toFixed(1)}px)`;
-          pageA!.style.transform = `scale(${(1 + t * 0.04).toFixed(3)})`;
-          pageB!.style.opacity = t.toFixed(3);
-          pageB!.style.filter = `blur(${((1 - t) * 18).toFixed(1)}px)`;
-          pageB!.style.transform = `scale(${(1.04 - t * 0.04).toFixed(3)})`;
-          break;
-      }
+      lastIdx = idx;
+      lastT = reduced ? (t < 0.5 ? 0 : 1) : t;
+      window.dispatchEvent(new CustomEvent('orion:transition-update', { detail: { idx, t: lastT } }));
+      paintFallback();
     }
 
     function previewIndex(idx: number) {
       if (manualTween) manualTween.kill();
 
       if (st && !reduced) {
-        const targetProgress = (idx + 0.52) / 8;
-        const targetY = st.start + (st.end - st.start) * targetProgress;
-        scrollToY(targetY);
+        const targetProgress = (idx + 0.5) / STEPS;
+        scrollToY(st.start + (st.end - st.start) * targetProgress);
         return;
       }
 
       const obj = { t: 0 };
       manualTween = gsap.to(obj, {
         t: 1,
-        duration: reduced ? 0.2 : 0.72,
-        ease: 'power3.out',
+        duration: reduced ? 0.2 : 0.9,
+        ease: 'power2.inOut',
         onUpdate: () => applyTransition(idx, obj.t),
       });
-      if (progressFill) {
-        progressFill.style.transform = `scaleX(${((idx + 1) / 8).toFixed(3)})`;
-      }
+      if (progressFill) progressFill.style.transform = `scaleX(${((idx + 1) / STEPS).toFixed(3)})`;
     }
 
-    applyTransition(0, 0.36);
+    applyTransition(0, 0.12);
 
     if (!reduced) {
       initSmoothScroll();
@@ -588,21 +453,18 @@ const shots = [
         scrub: 0.6,
         onUpdate: (self) => {
           const p = self.progress;
-          const raw = p * 8;
-          const idx = Math.min(7, Math.floor(raw));
-          const localT = Math.min(1, Math.max(0, (raw - idx) / 0.82));
+          const raw = p * STEPS;
+          const idx = Math.min(STEPS - 1, Math.floor(raw));
+          // Each step plays over the first 80% of its scroll span, then rests on the new page
+          const localT = Math.min(1, Math.max(0, (raw - idx) / 0.8));
           applyTransition(idx, localT);
-          if (progressFill) {
-            progressFill.style.transform = `scaleX(${Math.max(0.06, p).toFixed(3)})`;
-          }
+          if (progressFill) progressFill.style.transform = `scaleX(${Math.max(0.04, p).toFixed(3)})`;
         },
       });
     }
 
     chips.forEach((chip, i) => {
-      chip.addEventListener('click', () => {
-        previewIndex(i);
-      });
+      chip.addEventListener('click', () => previewIndex(i));
       chip.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
           e.preventDefault();

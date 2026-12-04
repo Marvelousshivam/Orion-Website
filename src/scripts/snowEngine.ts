@@ -163,7 +163,8 @@ export function initSnowEngine(container: HTMLElement, canvas: HTMLCanvasElement
 
   let vw = window.innerWidth || 1440;
   let vh = window.innerHeight || 860;
-  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const maxDpr = (window as unknown as { __orionPerf?: { lite?: boolean } }).__orionPerf?.lite ? 1 : 1.5;
+  let dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
   const ledgeEls = Array.from(
     document.querySelectorAll<HTMLElement>('.btn-primary, .nav-get, .gesture-chip, .clock-card, .vault-unified, .yours-strip')
@@ -175,7 +176,7 @@ export function initSnowEngine(container: HTMLElement, canvas: HTMLCanvasElement
   function resize() {
     vw = window.innerWidth || 1440;
     vh = window.innerHeight || 860;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);

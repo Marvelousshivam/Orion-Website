@@ -379,8 +379,65 @@ function run() {
     return String(b.createdAt).localeCompare(String(a.createdAt));
   });
 
-  fs.writeFileSync(path.join(generatedSrcDir, 'setups.json'), JSON.stringify(setups, null, 2));
-  console.log(`[ingest-setups] Ingested ${setups.length} setup(s): ${setups.map((x) => x.slug).join(', ')}`);
+  return setups;
 }
 
-run();
+/**
+ * Web-display copies: screenshots and the gallery wallpaper become WebP at phone-screen width,
+ * so the storefront never ships multi-megabyte PNGs. The untouched wallpaper stays as the download.
+ * Falls back to the original files if sharp is unavailable.
+ */
+const WEB_MAX_W = 720;
+async function optimiseMedia(setups) {
+  let sharp = null;
+  try {
+    sharp = (await import('sharp')).default;
+  } catch {
+    console.warn('[ingest-setups] sharp not available; serving original screenshots');
+  }
+  const publicDir = path.join(rootDir, 'public');
+  const toFsPath = (url) => path.join(publicDir, ...url.split('/').filter(Boolean));
+
+  async function webCopy(url, outName) {
+    if (!url || !/\.(png|jpe?g|webp|avif)$/i.test(url)) return { url, w: null, h: null };
+    const src = toFsPath(url);
+    if (!sharp) return { url, w: null, h: null };
+    const outUrl = url.replace(/[^/]+$/, outName);
+    const img = sharp(src).rotate().resize({ width: WEB_MAX_W, withoutEnlargement: true });
+    const info = await img.webp({ quality: 80, effort: 5 }).toFile(toFsPath(outUrl));
+    if (outUrl !== url && /\.(png|jpe?g)$/i.test(url) && !/wallpaper_portrait/i.test(url)) {
+      fs.rmSync(src, { force: true });
+    }
+    return { url: outUrl, w: info.width, h: info.height };
+  }
+
+  for (const setup of setups) {
+    const dims = {};
+    const shots = [];
+    for (const url of setup.screenshots) {
+      if (url === setup.wallpaperUrl) {
+        shots.push(url);
+        continue;
+      }
+      const r = await webCopy(url, url.split('/').pop().replace(/\.[a-z0-9]+$/i, '.web.webp'));
+      shots.push(r.url);
+      if (r.w) dims[r.url] = [r.w, r.h];
+    }
+    let wallpaperPreviewUrl = setup.wallpaperUrl;
+    if (setup.wallpaperUrl && /wallpaper_portrait/i.test(setup.wallpaperUrl)) {
+      const r = await webCopy(setup.wallpaperUrl, 'wallpaper_preview.webp');
+      wallpaperPreviewUrl = r.url;
+      if (r.w) dims[r.url] = [r.w, r.h];
+    }
+    setup.screenshots = shots.map((u) => (u === setup.wallpaperUrl ? wallpaperPreviewUrl : u));
+    setup.wallpaperPreviewUrl = wallpaperPreviewUrl;
+    setup.mediaDims = dims;
+  }
+}
+
+const ingested = run();
+if (ingested) {
+  await optimiseMedia(ingested);
+  fs.writeFileSync(path.join(generatedSrcDir, 'setups.json'), JSON.stringify(ingested, null, 2));
+  console.log(`[ingest-setups] Ingested ${ingested.length} setup(s): ${ingested.map((x) => x.slug).join(', ')}`);
+}

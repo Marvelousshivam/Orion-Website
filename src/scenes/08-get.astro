@@ -27,7 +27,19 @@ const faqs = [
     a: 'Export your entire setup — grids, clock styles, accent palette, and Scribe bindings — into one portable .orion JSON file.',
   },
 ];
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
 ---
+
+<script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
 
 <section class="get-scene" id="get" aria-label="Download Orion and FAQ">
   <div class="get-shell">
@@ -49,7 +61,7 @@ const faqs = [
         </span>
       </h2>
       <p class="get-lead">
-        Free on Google Play. Scribe gestures, 8 transitions, grids up to 12×12, and one <code class="mono-inline">.orion</code> file for your whole setup.
+        Free on Google Play. Scribe gestures, 13 drawer transitions, grids up to 12×12, and one <code class="mono-inline">.orion</code> file for your whole setup.
       </p>
 
       <div class="get-actions">

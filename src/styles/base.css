@@ -179,3 +179,43 @@ a {
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------
+   Low-end device tier (html.perf-lite is set in BaseLayout <head>
+   from deviceMemory / hardwareConcurrency / Save-Data / slow network).
+   Same look, cheaper to composite: smaller backdrop blur radii and
+   no full-screen blend layer while scrolling.
+   --------------------------------------------------------------- */
+html.perf-lite .site-header.is-scrolled,
+html.perf-lite .festive-popover,
+html.perf-lite .frosted-panel {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html.perf-lite .tr-chip,
+html.perf-lite .blur-veil,
+html.perf-lite .shot-switch {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+html.perf-lite .grain-overlay {
+  mix-blend-mode: normal;
+  opacity: 0.022;
+}
+
+/* Lenis owns smooth scrolling on desktop: native smooth-scroll must not fight it */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+html.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+html.lenis.lenis-stopped {
+  overflow: clip;
+}

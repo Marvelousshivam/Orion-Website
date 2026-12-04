@@ -35,7 +35,11 @@ export interface OrionSetupItem {
   fileSizeBytes: number;
   downloadUrl: string;
   wallpaperUrl: string | null;
+  /** Web-sized WebP of the wallpaper for the gallery; wallpaperUrl stays the full-res download. */
+  wallpaperPreviewUrl?: string | null;
   screenshots: string[];
+  /** Intrinsic [width, height] of generated web images, keyed by URL. */
+  mediaDims?: Record<string, [number, number]>;
   specs: OrionSetupSpecs;
   rawPreviewJson: Record<string, unknown>;
 }
@@ -47,4 +51,10 @@ export function formatBytes(bytes: number): string {
   const kb = bytes / 1024;
   if (kb < 1024) return `${kb.toFixed(0)} KB`;
   return `${(kb / 1024).toFixed(2)} MB`;
+}
+
+/** Intrinsic size of a generated image, for width/height attributes (avoids layout shift). */
+export function mediaSize(setup: OrionSetupItem, url: string): { width?: number; height?: number } {
+  const d = setup.mediaDims?.[url];
+  return d ? { width: d[0], height: d[1] } : {};
 }

@@ -50,6 +50,10 @@
   const canvas = document.querySelector<HTMLCanvasElement>('[data-snow-canvas]');
 
   if (env && canvas) {
-    initSnowEngine(env, canvas);
+    // Particles are ambient: start them once the page is idle so first paint isn't blocked by layout reads.
+    const start = () => initSnowEngine(env, canvas);
+    const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(start, { timeout: 1500 });
+    else window.setTimeout(start, 600);
   }
 </script>

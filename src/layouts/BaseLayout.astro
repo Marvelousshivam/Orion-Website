@@ -8,12 +8,21 @@ import AppSprite from '../components/AppSprite.astro';
 interface Props {
   title?: string;
   description?: string;
+  image?: string;
+  noindex?: boolean;
 }
 
 const {
   title = 'Orion — Draw it. Launch it.',
   description = 'Meet Orion, the Android launcher by GxDevs. Draw a shape anywhere on your home screen and Scribe opens the app.',
+  image = '/og-image.jpg',
+  noindex = false,
 } = Astro.props;
+
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
+const ogImage = Astro.site ? new URL(image, Astro.site).toString() : image;
+const ogImageType = /\.webp$/i.test(image) ? 'image/webp' : /\.png$/i.test(image) ? 'image/png' : 'image/jpeg';
+const isDefaultImage = image === '/og-image.jpg';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -31,6 +40,11 @@ const jsonLd = {
     priceCurrency: 'USD',
   },
   url: 'https://play.google.com/store/apps/details?id=com.gxdevs.orion',
+  downloadUrl: 'https://play.google.com/store/apps/details?id=com.gxdevs.orion',
+  installUrl: 'https://play.google.com/store/apps/details?id=com.gxdevs.orion',
+  description,
+  image: ogImage,
+  ...(canonical ? { mainEntityOfPage: canonical } : {}),
 };
 ---
 
@@ -43,25 +57,51 @@ const jsonLd = {
     <meta name="description" content={description} />
     <meta name="author" content="GxDevs" />
     <meta name="theme-color" content="#0B0B0C" />
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
+    {canonical && <link rel="canonical" href={canonical} />}
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+
+    <!-- Tag the device tier before first paint so CSS and scripts can scale effects for low-end phones -->
+    <script is:inline>
+      (function () {
+        try {
+          var n = navigator;
+          var c = n.connection || n.mozConnection || n.webkitConnection;
+          var mem = n.deviceMemory || 8;
+          var cores = n.hardwareConcurrency || 8;
+          var slowNet = !!c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''));
+          var saveData = (!!c && !!c.saveData) || matchMedia('(prefers-reduced-data: reduce)').matches;
+          var lite = saveData || slowNet || mem <= 2 || cores <= 2 || (mem <= 4 && cores <= 4);
+          if (/[?&]lite=1/.test(location.search)) lite = true;
+          window.__orionPerf = { lite: lite, saveData: saveData, slowNet: slowNet };
+          if (lite) document.documentElement.classList.add('perf-lite');
+          if (saveData) document.documentElement.classList.add('save-data');
+        } catch (e) {
+          window.__orionPerf = { lite: false, saveData: false, slowNet: false };
+        }
+      })();
+    </script>
 
     <!-- Open Graph & Social -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Orion Launcher" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content="/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content={ogImageType} />
+    {isDefaultImage && <meta property="og:image:width" content="1200" />}
+    {isDefaultImage && <meta property="og:image:height" content="630" />}
     <meta property="og:image:alt" content="Orion Launcher — Draw it. Launch it." />
-    {Astro.site && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).toString()} />}
-    {Astro.site && <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).toString()} />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:locale" content="en_US" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content="Orion Launcher — Draw it. Launch it." />
 
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
