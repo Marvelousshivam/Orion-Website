@@ -1061,15 +1061,22 @@ function tg_api(string $method, array $params = [], array $files = []): array
     $t = tg_settings();
     if ($t['token'] === '') return ['ok' => false, 'description' => 'No bot token'];
     $ch = curl_init("https://api.telegram.org/bot{$t['token']}/$method");
+    // CURLOPT_POST must come before CURLOPT_POSTFIELDS: set after, it turns a multipart upload
+    // into an empty form and Telegram answers "there is no document in the request".
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => $files ? 240 : 20]);
     if ($files) {
         foreach ($params as $k => $v) if (is_array($v)) $params[$k] = json_encode($v);
-        foreach ($files as $k => $path) $params[$k] = new CURLFile($path, null, basename($path));
+        foreach ($files as $k => $path) {
+            if (!is_readable($path)) { tg_log("$method: can't read " . basename($path)); return ['ok' => false, 'description' => "Can't read " . basename($path) . ' on the server']; }
+            $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+            $mime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'][$ext] ?? 'application/octet-stream';
+            $params[$k] = new CURLFile($path, $mime, basename($path));
+        }
         curl_setopt($ch, CURLOPT_POSTFIELDS, $params);
     } else {
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($params));
         curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
     }
-    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => $files ? 240 : 20]);
     $t0 = microtime(true);
     $raw = curl_exec($ch);
     $err = curl_error($ch);
@@ -1156,7 +1163,9 @@ function tg_send_setup(int $chat, string $name, string $headline = ''): void
         }
         $r = count($media) > 1
             ? tg_api('sendMediaGroup', ['chat_id' => $chat, 'media' => $media], $files)
-            : tg_api('sendPhoto', ['chat_id' => $chat, 'caption' => $media[0]['caption'], 'photo' => $files ? '' : $media[0]['media']] , $files ? ['photo' => $files['p0']] : []);
+            : ($files
+                ? tg_api('sendPhoto', ['chat_id' => $chat, 'caption' => $media[0]['caption']], ['photo' => $files['p0']])
+                : tg_api('sendPhoto', ['chat_id' => $chat, 'caption' => $media[0]['caption'], 'photo' => $media[0]['media']]));
         if (!empty($r['ok'])) {
             $msgs = isset($r['result'][0]) ? $r['result'] : [$r['result']];
             foreach ($msgs as $i => $msg) {
