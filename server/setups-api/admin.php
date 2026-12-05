@@ -188,8 +188,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             if ($f !== '') $fixes[] = ['find' => mb_substr($f, 0, 300), 'replace' => mb_substr($r, 0, 600)];
         }
         $tone = in_array($_POST['banner_tone'] ?? '', ['info', 'new', 'warn'], true) ? $_POST['banner_tone'] : 'info';
+        $edits = [];
+        foreach ((array) json_decode((string) ($_POST['edits_json'] ?? '[]'), true) as $e) {
+            if (!is_array($e) || !isset(DOC_CHAPTER_IDS[$e['c'] ?? '']) || trim((string) ($e['o'] ?? '')) === '') continue;
+            $edits[] = ['c' => (string) $e['c'], 'o' => mb_substr((string) $e['o'], 0, 3000), 't' => mb_substr((string) ($e['t'] ?? ''), 0, 4000)];
+        }
         $ok = data_write('docs.json', ['banner' => ['text' => trim(mb_substr((string) ($_POST['banner'] ?? ''), 0, 2000)), 'tone' => $tone],
-            'notes' => $notes, 'fixes' => array_slice($fixes, 0, 200), 'updated' => date('c')]);
+            'notes' => $notes, 'fixes' => array_slice($fixes, 0, 200), 'edits' => array_slice($edits, 0, 600), 'updated' => date('c')]);
         $msg = $ok ? 'Docs saved. The docs page shows it within a couple of minutes.' : 'Could not save data/docs.json (is data/ writable?).';
     } elseif ($authed && $act === 'telegram') {
         $tab = 'account';
@@ -479,6 +484,73 @@ if ($authed && isset($_GET['get'])) {
     main { padding: 34px 16px 70px; }
     .feat { grid-template-columns: 1fr; gap: 26px; } .dev { width: min(300px, 78vw); }
   }
+  /* Docs editor */
+  .savebar { position: sticky; top: 12px; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: flex-end; padding: 10px 12px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 99px; background: rgba(18,18,20,.9); backdrop-filter: blur(10px); }
+  .savebar .hint { margin: 0 auto 0 8px; }
+  .docs-ed { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+  .docs-toc { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 100px); overflow: auto; }
+  .docs-toc .mono { color: var(--mute); padding: 0 10px 8px; }
+  .docs-toc a { color: var(--dim); text-decoration: none; padding: 7px 10px; border-radius: 10px; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+  .docs-toc a:hover { background: var(--panel2); color: var(--text); }
+  .docs-toc .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: auto; }
+  .doc-ch { scroll-margin-top: 80px; }
+  .blk { display: grid; grid-template-columns: 86px 1fr 36px; gap: 10px; align-items: start; padding: 6px 0; }
+  .blk .tagname { color: var(--mute); padding-top: 12px; font-size: 10px; }
+  .blk textarea { min-height: 0; resize: none; overflow: hidden; padding: 9px 12px; line-height: 1.5; background: transparent; border-color: transparent; }
+  .blk textarea:hover { border-color: var(--line); }
+  .blk.is-edited textarea { border-color: rgba(245,106,54,.55); background: rgba(245,106,54,.06); }
+  .blk .reset { padding: 8px; width: 36px; height: 36px; justify-content: center; visibility: hidden; }
+  .blk.is-edited .reset { visibility: visible; }
+  @media (max-width: 1000px) { .docs-ed { grid-template-columns: 1fr; } .docs-toc { display: none; } .blk { grid-template-columns: 1fr 36px; } .blk .tagname { grid-column: 1 / -1; padding: 0; } }
+
+  /* ---- Left sidebar (site style), compact heads, setups grid + detail dialog ---- */
+  .shell { display: grid; grid-template-columns: 232px 1fr; }
+  nav.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px; padding: 22px 14px; border-right: 1px solid var(--line); background: #0d0d0f; }
+  nav.side .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; text-decoration: none; color: var(--text); }
+  nav.side .brand .mark { width: 26px; height: 26px; }
+  nav.side .tabs { display: flex; flex-direction: column; gap: 2px; }
+  nav.side a.tab { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 12px; color: var(--dim); font-size: 14px; text-decoration: none; position: relative; }
+  nav.side a.tab svg { width: 17px; height: 17px; opacity: .75; }
+  nav.side a.tab:hover { background: var(--panel2); color: var(--text); }
+  nav.side a.tab.on { background: var(--ink3); color: var(--text); }
+  nav.side a.tab.on svg { color: var(--accent); opacity: 1; }
+  nav.side a.tab.on::before { content: ''; position: absolute; left: -14px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+  nav.side .pill { margin-left: auto; }
+  nav.side .right { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  nav.side .right .btn, nav.side .right button { justify-content: center; width: 100%; }
+  main { max-width: 1200px; margin: 0; padding: 30px 40px 80px; }
+  .hero { margin: 0 0 26px; }
+  .hero h1 { font-size: clamp(34px, 3.6vw, 50px); margin: 12px 0 10px; }
+  .hero h1 br { display: none; } .hero h1 em { margin-left: .22em; }
+  .hero p { font-size: 15px; }
+  .savebar { top: 10px; }
+  .docs-toc { top: 76px; }
+
+  .sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 22px 18px; }
+  .sc { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+  .sc[hidden] { display: none; }
+  .sc-ph { position: relative; display: block; aspect-ratio: 9 / 19.5; border-radius: 30px; padding: 6px; background: linear-gradient(145deg, #4a4c52, #1d1e22 35%, #0c0c0e 60%, #3a3c42); box-shadow: 0 20px 40px -24px rgba(245,106,54,.6); transition: transform .25s ease, box-shadow .25s ease; }
+  .sc-ph img { width: 100%; height: 100%; object-fit: cover; border-radius: 25px; display: block; background: #000; }
+  .sc-ph .noshot { position: absolute; inset: 6px; border-radius: 25px; background: var(--panel2); display: grid; place-items: center; color: var(--mute); font-size: 10px; }
+  .sc-ph .cam { position: absolute; top: 13px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #000; }
+  .sc:hover .sc-ph, .sc:focus-visible .sc-ph { transform: translateY(-5px); box-shadow: 0 28px 50px -22px rgba(245,106,54,.8); }
+  .sc:focus-visible .sc-ph { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .sc-badge { position: absolute; top: 24px; left: 14px; padding: 4px 8px; border-radius: 99px; font-size: 9.5px; background: rgba(0,0,0,.6); color: #fff; backdrop-filter: blur(6px); }
+  .sc-badge.hot { background: var(--accent); color: #111; } .sc-badge.sky { color: var(--sky); border: 1px solid rgba(143,211,255,.4); }
+  .sc-t { font: 800 19px/1.05 var(--display); font-stretch: 80%; letter-spacing: -.02em; margin-top: 4px; }
+  .sc-a { color: var(--mute); font-size: 10.5px; text-transform: none; letter-spacing: .02em; }
+
+  dialog.sd { width: min(1040px, 94vw); max-height: 92vh; border: 1px solid var(--line); border-radius: 28px; padding: 26px 34px; background: #111113; color: var(--text); overflow: auto; }
+  dialog.sd::backdrop { background: rgba(5,5,6,.75); backdrop-filter: blur(6px); }
+  dialog.sd .feat { border: 0; padding: 0; }
+  .sd-x { position: sticky; float: right; top: 0; width: 40px; height: 40px; padding: 0; justify-content: center; z-index: 2; }
+  @media (max-width: 1000px) {
+    .shell { grid-template-columns: 1fr; }
+    nav.side { position: sticky; height: auto; flex-direction: row; align-items: center; padding: 10px 12px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); z-index: 20; }
+    nav.side .brand { padding: 0 8px 0 0; } nav.side .brand .mono { display: none; } nav.side .tabs { flex-direction: row; } nav.side a.tab.on::before { display: none; }
+    nav.side .right { margin: 0 0 0 auto; flex-direction: row; } nav.side .right .btn { display: none; }
+    main { padding: 22px 14px 60px; } .sgrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } dialog.sd { padding: 18px; }
+  }
 </style>
 </head>
 <body>
@@ -524,16 +596,16 @@ if ($authed && isset($_GET['get'])) {
   $fmt = fn($v) => $v ? substr((string) ($v['commit'] ?? ''), 0, 7) . ' · installed ' . h(substr((string) ($v['at'] ?? ''), 0, 16)) : 'never';
 ?>
 <div class="shell">
-  <nav class="top">
+  <nav class="side">
     <a class="brand" href="admin.php"><?= orion_mark() ?><b>Orion</b><span class="mono">Admin</span></a>
     <div class="tabs">
     <?php foreach ($tabs as $id => $label): ?>
-      <a class="tab <?= $tab === $id ? 'on' : '' ?>" href="admin.php?tab=<?= $id ?>"><?= h($label) ?><?php if ($id === 'setups' && $pendingList): ?><span class="pill"><?= count($pendingList) ?></span><?php endif; ?></a>
+      <a class="tab <?= $tab === $id ? 'on' : '' ?>" href="admin.php?tab=<?= $id ?>"><?= icon($id) ?><?= h($label) ?><?php if ($id === 'setups' && $pendingList): ?><span class="pill"><?= count($pendingList) ?></span><?php endif; ?></a>
     <?php endforeach; ?>
     </div>
     <div class="right">
       <a class="btn ghost" href="https://orionlauncher.space" target="_blank" rel="noopener">View site ↗</a>
-      <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><button class="ghost" name="act" value="logout">Sign out</button></form>
+      <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><button class="ghost" name="act" value="logout" style="width:100%">Sign out</button></form>
     </div>
   </nav>
   <main>
@@ -570,6 +642,7 @@ if ($authed && isset($_GET['get'])) {
         <div class="row" style="justify-content:space-between"><h2><?= h($label) ?> <span class="mono"><?= count($files) ?></span></h2>
           <?php if (!$pending && $files): ?><input type="text" placeholder="Filter…" style="max-width:220px" data-filter></div><?php else: ?></div><?php endif; ?>
         <?php if (!$files): ?><p class="hint"><?= $pending ? 'Nothing waiting. 🎉' : 'Nothing live yet.' ?></p><?php endif; ?>
+        <div class="sgrid">
         <?php foreach ($files as $name => [$size, $mtime]):
           $l = listing_of("$dir/$name");
           $shots = shots_for($dir, $name);
@@ -581,7 +654,15 @@ if ($authed && isset($_GET['get'])) {
           $drawer = current(array_filter($shots, fn($x) => strpos($x, '.drawer.') !== false)) ?: '';
           $isLook = substr($name, -6) === '.odock';
         ?>
-        <article class="feat" data-item="<?= h(strtolower(($l['title'] ?? '') . ' ' . ($l['author'] ?? '') . ' ' . $name)) ?>">
+        <?php $did = 'sd-' . substr(sha1($name), 0, 10); ?>
+        <button type="button" class="sc" data-open="<?= $did ?>" data-item="<?= h(strtolower(($l['title'] ?? '') . ' ' . ($l['author'] ?? '') . ' ' . $name)) ?>">
+          <span class="sc-ph"><?php if ($home): ?><img src="<?= h($src($home)) ?>" alt="" loading="lazy"><?php else: ?><span class="noshot mono">No screenshot</span><?php endif; ?><span class="cam"></span>
+            <span class="sc-badge mono <?= $isLook ? 'sky' : 'hot' ?>"><?= $isLook ? '.odock' : '.orion' ?></span></span>
+          <span class="sc-t"><?= h((string) ($l['title'] ?? $name)) ?></span>
+          <span class="sc-a mono">@<?= h((string) ($l['author'] ?? '')) ?> · <?= date('M j', $mtime) ?></span>
+        </button>
+        <dialog class="sd" id="<?= $did ?>"><button type="button" class="ghost sd-x" data-close aria-label="Close">✕</button>
+        <article class="feat">
           <div class="feat-media">
             <div class="dev <?= $drawer ? 'has-drawer' : '' ?>" data-dev>
               <span class="key k1"></span><span class="key k2"></span>
@@ -614,8 +695,9 @@ if ($authed && isset($_GET['get'])) {
               <?php if ($home): ?><a class="btn ghost" href="<?= h($src($home)) ?>" target="_blank">Full size ↗</a><?php endif; ?>
             </form>
           </div>
-        </article>
+        </article></dialog>
         <?php endforeach; ?>
+        </div>
       </div>
     <?php endforeach; ?>
 
@@ -679,19 +761,51 @@ if ($authed && isset($_GET['get'])) {
 
   <?php elseif ($tab === 'docs'): ?>
     <?= hero('LIVE EDITS', 'Fix the guide.', 'Live.', 'Edit what <a href="https://orionlauncher.space/docs" target="_blank">orionlauncher.space/docs</a> shows, live within a couple of minutes, no rebuild. Text: blank line = new paragraph, <code>- </code> = bullet, <code>**bold**</code>, <code>[text](https://link)</code>.') ?>
-    <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="docs_save">
-      <div class="card"><h2>Banner at the top of the docs</h2>
-        <div class="seg" style="margin-bottom:8px"><?php foreach (['info' => 'Info', 'new' => 'New', 'warn' => 'Heads-up'] as $v => $t): ?><input type="radio" name="banner_tone" id="t-<?= $v ?>" value="<?= $v ?>" <?= $docs['banner']['tone'] === $v ? 'checked' : '' ?>><label for="t-<?= $v ?>"><?= $t ?></label><?php endforeach; ?></div>
+    <?php $blocks = docs_blocks(); $editMap = [];
+      foreach ($docs['edits'] as $e) $editMap[$e['c'] . "\0" . $e['o']] = $e['t']; ?>
+    <form method="post" data-docs-form><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="docs_save"><input type="hidden" name="edits_json" data-edits-json>
+      <div class="savebar"><span class="hint" data-docs-count><?= count($docs['edits']) ?> text edit(s) live<?= $docs['updated'] ? ' · saved ' . h(substr($docs['updated'], 0, 16)) : '' ?></span>
+        <a class="btn ghost" href="https://orionlauncher.space/docs" target="_blank" rel="noopener">Open the guide ↗</a><button class="ok" data-busy="Saving the docs">Save docs</button></div>
+      <div class="card"><h2>Banner on top of the guide</h2>
+        <div class="seg" style="margin-bottom:10px"><?php foreach (['info' => 'Info', 'new' => 'New', 'warn' => 'Heads-up'] as $v => $t): ?><input type="radio" name="banner_tone" id="t-<?= $v ?>" value="<?= $v ?>" <?= $docs['banner']['tone'] === $v ? 'checked' : '' ?>><label for="t-<?= $v ?>"><?= $t ?></label><?php endforeach; ?></div>
         <textarea name="banner" placeholder="Empty = no banner. e.g. **2.6 is out:** lyrics under the clock. [See what's new](#clock-studio)"><?= h($docs['banner']['text']) ?></textarea></div>
-      <div class="card"><h2>Notes inside chapters</h2><p class="hint" style="margin-bottom:12px">Shown at the top of the chapter, under its title. Use it for new features, changed steps or fixes.</p>
-        <?php foreach (DOC_CHAPTER_IDS as $id => $title): $has = trim((string) ($docs['notes'][$id] ?? '')) !== ''; ?>
-          <details <?= $has ? 'open' : '' ?>><summary><?= h($title) ?><?= $has ? '<span class="tag">edited</span>' : '' ?></summary>
-            <textarea name="note[<?= h($id) ?>]" style="margin-top:10px"><?= h((string) ($docs['notes'][$id] ?? '')) ?></textarea></details>
-        <?php endforeach; ?></div>
-      <div class="card"><h2>Text fixes</h2><p class="hint" style="margin-bottom:10px">Change any wording on the docs page, one per line: <code>old text =&gt; new text</code>.</p>
-        <textarea name="fixes" style="min-height:140px;font-family:ui-monospace,Consolas,monospace" placeholder="60+ styles => 70+ styles"><?php foreach ($docs['fixes'] as $f) echo h($f['find'] . ' => ' . $f['replace']) . "\n"; ?></textarea></div>
-      <p><button class="ok" data-busy="Saving the docs">Save docs</button> <span class="hint"><?= $docs['updated'] ? 'Last saved ' . h(substr($docs['updated'], 0, 16)) : '' ?></span></p>
+      <?php if (!$blocks): ?><div class="card"><p class="hint">Couldn't read the guide. Press <b>Update site</b> under Site (or set <code>site_root</code>), then come back.</p></div><?php endif; ?>
+      <div class="docs-ed">
+        <aside class="docs-toc"><span class="mono">Chapters</span>
+          <?php foreach ($blocks as $cid => $ch): $n = 0; foreach ($ch['blocks'] as [, $t]) if (isset($editMap[$cid . "\0" . $t])) $n++; ?>
+            <a href="#ch-<?= h($cid) ?>"><?= h($ch['title']) ?><?php if ($n || trim((string) ($docs['notes'][$cid] ?? '')) !== ''): ?><span class="dot"></span><?php endif; ?></a>
+          <?php endforeach; ?></aside>
+        <div>
+        <?php foreach ($blocks as $cid => $ch): ?>
+          <section class="card doc-ch" id="ch-<?= h($cid) ?>"><span class="kick"><i></i><?= h(strtoupper($cid)) ?></span><h2 style="margin-top:10px"><?= h($ch['title']) ?></h2>
+            <label>Note on top of this chapter (optional)</label>
+            <textarea name="note[<?= h($cid) ?>]" placeholder="New in this chapter, a changed step, a heads-up…" rows="2"><?= h((string) ($docs['notes'][$cid] ?? '')) ?></textarea>
+            <?php foreach ($ch['blocks'] as [$tag, $text]): $cur = $editMap[$cid . "\0" . $text] ?? null; ?>
+              <div class="blk <?= $cur !== null ? 'is-edited' : '' ?>"><span class="mono tagname"><?= h(['h2' => 'Title', 'h3' => 'Heading', 'h4' => 'Heading', 'p' => 'Text', 'li' => 'List item', 'dt' => 'Term', 'dd' => 'Detail', 'td' => 'Cell', 'th' => 'Header'][$tag] ?? $tag) ?></span>
+                <textarea data-c="<?= h($cid) ?>" data-o="<?= h($text) ?>" rows="1"><?= h($cur ?? $text) ?></textarea>
+                <button type="button" class="ghost reset" title="Back to the original" data-reset>↺</button></div>
+            <?php endforeach; ?>
+          </section>
+        <?php endforeach; ?>
+          <details class="card"><summary>Advanced: find &amp; replace anywhere on the page</summary><p class="hint">One per line: <code>old text =&gt; new text</code>.</p>
+            <textarea name="fixes" style="min-height:120px;font-family:var(--mono)" placeholder="60+ styles => 70+ styles"><?php foreach ($docs['fixes'] as $f) echo h($f['find'] . ' => ' . $f['replace']) . "\n"; ?></textarea></details>
+        </div>
+      </div>
     </form>
+    <script>
+    (function () {
+      var f = document.querySelector('[data-docs-form]'); if (!f) return;
+      var fit = function (t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; };
+      var mark = function (t) { t.closest('.blk').classList.toggle('is-edited', t.value.trim() !== t.dataset.o); };
+      f.querySelectorAll('textarea[data-o]').forEach(function (t) { fit(t); t.addEventListener('input', function () { fit(t); mark(t); }); });
+      f.querySelectorAll('[data-reset]').forEach(function (b) { b.addEventListener('click', function () { var t = b.parentNode.querySelector('textarea'); t.value = t.dataset.o; fit(t); mark(t); }); });
+      f.addEventListener('submit', function () {
+        var out = [];
+        f.querySelectorAll('textarea[data-o]').forEach(function (t) { if (t.value.trim() !== t.dataset.o) out.push({ c: t.dataset.c, o: t.dataset.o, t: t.value.trim() }); });
+        f.querySelector('[data-edits-json]').value = JSON.stringify(out);
+      });
+    })();
+    </script>
 
   <?php elseif ($tab === 'site'): ?>
     <?= hero('ORIONLAUNCHER.SPACE', 'Theme it.', 'Ship it.', 'The look of orionlauncher.space and pulling new versions from GitHub.') ?>
@@ -760,6 +874,12 @@ if ($authed && isset($_GET['get'])) {
     tok.value = localStorage.getItem('orion-admin-token') || '';
     tok.addEventListener('change', function () { localStorage.setItem('orion-admin-token', tok.value.trim()); });
   }
+  // Setup cards open their detail
+  document.querySelectorAll('[data-open]').forEach(function (c) { c.addEventListener('click', function () { var d = document.getElementById(c.dataset.open); if (d) d.showModal(); }); });
+  document.querySelectorAll('dialog.sd').forEach(function (d) {
+    d.querySelector('[data-close]').addEventListener('click', function () { d.close(); });
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+  });
   // Home / drawer in each setup's phone
   document.querySelectorAll('.feat-media').forEach(function (m) {
     var dev = m.querySelector('[data-dev]');
@@ -775,7 +895,7 @@ if ($authed && isset($_GET['get'])) {
   var flt = document.querySelector('[data-filter]');
   if (flt) flt.addEventListener('input', function () {
     var t = flt.value.toLowerCase();
-    document.querySelectorAll('#live [data-item]').forEach(function (el) { el.hidden = t && el.dataset.item.indexOf(t) < 0; });
+    document.querySelectorAll('#live .sc[data-item]').forEach(function (el) { el.hidden = t && el.dataset.item.indexOf(t) < 0; });
   });
   // Browser notifications for new setups, while any admin page is open
   var btn = document.querySelector('[data-notify-on]'), st = document.querySelector('[data-notify-state]');

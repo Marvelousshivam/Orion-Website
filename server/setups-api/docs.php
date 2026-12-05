@@ -5,7 +5,7 @@ require __DIR__ . '/lib.php';
 
 header('Access-Control-Allow-Origin: *');
 $d = docs_settings();
-$body = json_encode(['banner' => $d['banner'], 'notes' => (object) $d['notes'], 'fixes' => $d['fixes']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$body = json_encode(['banner' => $d['banner'], 'notes' => (object) $d['notes'], 'fixes' => $d['fixes'], 'edits' => $d['edits']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $etag = '"' . substr(sha1($body), 0, 16) . '"';
 header('Cache-Control: public, max-age=120');
 header("ETag: $etag");

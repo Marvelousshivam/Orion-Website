@@ -12,6 +12,8 @@ interface DocsEdits {
   banner?: { text?: string; tone?: string };
   notes?: Record<string, string>;
   fixes?: { find: string; replace: string }[];
+  /** Text edits from the admin's guide editor: chapter, the text as built, the new text. */
+  edits?: { c: string; o: string; t: string }[];
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -50,9 +52,31 @@ function applyFixes(root: HTMLElement, fixes: { find: string; replace: string }[
   }
 }
 
+const BLOCKS = 'h2,h3,h4,p,li,dt,dd,td,th';
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+/** Same blocks as the admin lists (lib.php docs_blocks): the ones holding no other block. */
+function applyEdits(edits: { c: string; o: string; t: string }[]) {
+  const byChapter = new Map<string, Map<string, string>>();
+  for (const e of edits) {
+    if (!byChapter.has(e.c)) byChapter.set(e.c, new Map());
+    byChapter.get(e.c)!.set(norm(e.o), e.t);
+  }
+  for (const [id, map] of byChapter) {
+    const sec = document.getElementById(id);
+    if (!sec) continue;
+    sec.querySelectorAll<HTMLElement>(BLOCKS).forEach((el) => {
+      if (el.querySelector(BLOCKS) || el.closest('[data-docs-edit]')) return;
+      const t = map.get(norm(el.textContent || ''));
+      if (t !== undefined) el.innerHTML = inline(t);
+    });
+  }
+}
+
 function apply(d: DocsEdits) {
   const main = document.querySelector<HTMLElement>('#main-content');
   if (!main) return;
+  applyEdits(d.edits || []);
   applyFixes(main, d.fixes || []);
   const banner = d.banner?.text?.trim();
   if (banner) {

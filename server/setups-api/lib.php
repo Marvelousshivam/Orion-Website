@@ -805,8 +805,50 @@ function docs_settings(): array
         'banner' => ['text' => (string) ($d['banner']['text'] ?? ''), 'tone' => (string) ($d['banner']['tone'] ?? 'info')],
         'notes' => array_filter((array) ($d['notes'] ?? []), 'is_string'),
         'fixes' => array_values(array_filter((array) ($d['fixes'] ?? []), fn($f) => is_array($f) && ($f['find'] ?? '') !== '')),
+        // Text edits on the guide itself: {c: chapter id, o: the text as built, t: the new text}
+        'edits' => array_values(array_filter((array) ($d['edits'] ?? []), fn($e) => is_array($e) && ($e['c'] ?? '') !== '' && ($e['o'] ?? '') !== '')),
         'updated' => (string) ($d['updated'] ?? ''),
     ];
+}
+
+const DOC_BLOCK_TAGS = ['h2', 'h3', 'h4', 'p', 'li', 'dt', 'dd', 'td', 'th'];
+
+/**
+ * Every text block of the live guide (/docs), per chapter, for the admin's editor: titles,
+ * paragraphs, list items and table cells that hold no other block. Read from the site's built
+ * docs/index.html on this server (or fetched), cached in data/ until that file changes.
+ * Returns [chapterId => ['title' => …, 'blocks' => [[tag, text], …]]].
+ */
+function docs_blocks(): array
+{
+    $root = (string) cfg('site_root');
+    $file = $root !== '' ? rtrim($root, '/') . '/docs/index.html' : '';
+    $stamp = $file !== '' && is_file($file) ? (string) filemtime($file) : date('Y-m-d-H');
+    $cache = data_read('docs-blocks.json');
+    if (($cache['stamp'] ?? '') === $stamp && !empty($cache['chapters'])) return $cache['chapters'];
+    $html = $file !== '' && is_file($file) ? (string) file_get_contents($file) : (http_get('https://orionlauncher.space/docs/', 30)[1] ?? '');
+    if ($html === '') return [];
+    $doc = new DOMDocument();
+    libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="utf-8"?>' . $html);
+    libxml_clear_errors();
+    $xp = new DOMXPath($doc);
+    $isBlock = implode(' or ', array_map(fn($t) => "self::$t", DOC_BLOCK_TAGS));
+    $hasBlock = implode(' or ', array_map(fn($t) => ".//$t", DOC_BLOCK_TAGS));
+    $out = [];
+    foreach ($xp->query('//section[contains(concat(" ", normalize-space(@class), " "), " doc-sec ")][@id]') as $sec) {
+        $id = $sec->getAttribute('id');
+        $blocks = [];
+        foreach ($xp->query(".//*[$isBlock][not($hasBlock)]", $sec) as $el) {
+            $t = trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $el->textContent));
+            if ($t === '' || mb_strlen($t) < 2) continue;
+            $blocks[] = [$el->nodeName, $t];
+        }
+        $title = $xp->query('.//h2', $sec)->item(0);
+        $out[$id] = ['title' => $title ? trim($title->textContent) : $id, 'blocks' => $blocks];
+    }
+    if ($out) data_write('docs-blocks.json', ['stamp' => $stamp, 'chapters' => $out]);
+    return $out;
 }
 
 /* ---------- Push notifications (Firebase Cloud Messaging HTTP v1) ---------- */
