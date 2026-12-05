@@ -86,7 +86,9 @@ const jsonLd = {
           var c = n.connection || n.mozConnection || n.webkitConnection;
           var mem = n.deviceMemory || 8;
           var cores = n.hardwareConcurrency || 8;
-          var slowNet = !!c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''));
+          // Chrome's effectiveType comes from measured latency and often says 3g on a fine Wi-Fi, so only
+          // 2g counts as slow, or 3g when the phone says it is on mobile data.
+          var slowNet = !!c && (c.saveData || /(^|-)2g/.test(c.effectiveType || '') || (c.effectiveType === '3g' && c.type === 'cellular'));
           var saveData = (!!c && !!c.saveData) || matchMedia('(prefers-reduced-data: reduce)').matches;
           var lite = saveData || slowNet || mem <= 2 || cores <= 2 || (mem <= 4 && cores <= 4);
           if (/[?&]lite=1/.test(location.search)) lite = true;

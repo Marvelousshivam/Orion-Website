@@ -171,11 +171,10 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   const cheap = lite || Boolean(perf?.fxLow);
   // Start low so the phone is on screen fast; step up to sharper rendering while frames stay quick.
   // A good connection (not data saver, not 2g/3g) raises the ceiling on phones.
-  const conn = (navigator as unknown as { connection?: { effectiveType?: string; saveData?: boolean } }).connection;
-  const goodNet = !conn || (!conn.saveData && !/(^|-)2g|3g/.test(conn.effectiveType || ''));
+  const goodNet = !(perf as { slowNet?: boolean } | undefined)?.slowNet;
   const maxDpr = lite ? 1 : phone ? (cheap ? (goodNet ? 1.5 : 1.1) : 2) : 1.5;
-  const minDpr = phone || lite ? 0.75 : 1;
-  let curDpr = Math.min(window.devicePixelRatio || 1, cheap ? minDpr : phone ? 1.25 : maxDpr);
+  const minDpr = cheap ? 0.75 : 1;
+  let curDpr = Math.min(window.devicePixelRatio || 1, cheap ? minDpr : phone ? 1.5 : maxDpr);
   // A "strong" phone whose frames still come late at the lowest resolution drops to the light set
   let fxDropped = cheap || !phone;
   let slowAtFloor = 0;
@@ -962,7 +961,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     if (gap <= 0 || gap > 120 || (lite && gap > 26)) return; // idle gap, tab switch, or the lite 30fps cadence
     perfFrames++;
     if (gap > 22) perfSlow++;
-    else if (gap < 15) perfFast++;
+    else if (gap < 18) perfFast++;
     if (perfFrames < 40) return;
     let next = curDpr;
     if (perfSlow > 14) {
@@ -973,7 +972,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
       }
       next = Math.max(minDpr, curDpr * 0.85);
     }
-    else if (perfFast > 30 && curDpr < maxDpr) next = Math.min(maxDpr, window.devicePixelRatio || 1, curDpr * 1.15);
+    else if (perfFast > 24 && curDpr < maxDpr) next = Math.min(maxDpr, window.devicePixelRatio || 1, curDpr * 1.15);
     perfFrames = perfSlow = perfFast = 0;
     if (Math.abs(next - curDpr) > 0.02) {
       curDpr = next;
