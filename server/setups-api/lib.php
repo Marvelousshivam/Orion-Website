@@ -601,7 +601,7 @@ function install_from_zip(string $zipPath, string $sub, string $dest, array $pro
         $parts = explode('/', $name, 3);
         if (count($parts) < 3 || $parts[1] !== $sub || $parts[2] === '' || substr($name, -1) === '/') continue;
         $rel = $parts[2];
-        if (strpos($rel, '..') !== false || strpos($rel, '\') !== false || $rel[0] === '/' || preg_match('#(^|/)\.git(/|$)#', $rel)) { $skipped++; continue; }
+        if (strpos($rel, '..') !== false || strpos($rel, "\\") !== false || $rel[0] === '/' || preg_match('#(^|/)\.git(/|$)#', $rel)) { $skipped++; continue; }
         // The site is static: nothing that could run as code goes into its folder.
         if ($sub === 'site' && preg_match('/\.(php\d?|phtml|phar|pht|cgi|pl|py|sh)$/i', $rel)) { $skipped++; continue; }
         $isProtected = false;
