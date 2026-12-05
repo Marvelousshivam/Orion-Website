@@ -1,6 +1,6 @@
 ---
 import { DOC_CHAPTERS, SETTINGS_REFERENCE } from '../data/orionGuideData';
-import { FESTIVAL_LIST } from '../data/festivals';
+import { ENABLE_FESTIVAL_PICKER, FESTIVAL_LIST, resolveAutoFestivalDetail } from '../data/festivals';
 import { SETUPS_CATALOG } from '../data/setupsCatalog';
 
 const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=palette';
@@ -23,14 +23,19 @@ const paletteStaticItems = [
   { kind: 'action', group: 'Actions', title: 'Toggle Light / Dark Theme', detail: 'Switch between Dark Obsidian and Light Bone', action: 'theme', kbd: 'T' },
   { kind: 'action', group: 'Actions', title: 'Toggle UI Sound Effects', detail: 'Mute or enable WebAudio mechanical clicks', action: 'sound', kbd: 'M' },
   { kind: 'action', group: 'Actions', title: 'Keyboard Shortcuts Cheatsheet', detail: 'Inspect all hotkeys across Orion site', action: 'shortcuts', kbd: '?' },
-  { kind: 'action', group: 'Festival', title: 'Festival Theme · Auto Calendar', detail: 'Follow real-world seasonal date automatically', action: 'festival:auto' },
-  ...FESTIVAL_LIST.map((f) => ({
-    kind: 'action',
-    group: 'Festival',
-    title: `Festival Theme · ${f.shortLabel}`,
-    detail: `Preview ${f.label} accents & particles`,
-    action: `festival:${f.id}`,
-  })),
+  { kind: 'action', group: 'Actions', title: 'Toggle Festive Environment', detail: `Auto Calendar · ${resolveAutoFestivalDetail().tagline}`, action: 'festive-toggle' },
+  ...(ENABLE_FESTIVAL_PICKER
+    ? [
+        { kind: 'action', group: 'Festival', title: 'Festival Theme · Auto Calendar', detail: 'Follow real-world seasonal date automatically', action: 'festival:auto' },
+        ...FESTIVAL_LIST.map((f) => ({
+          kind: 'action',
+          group: 'Festival',
+          title: `Festival Theme · ${f.shortLabel}`,
+          detail: `${f.label} · ${f.tagline}`,
+          action: `festival:${f.id}`,
+        })),
+      ]
+    : []),
 
   ...SETUPS_CATALOG.slice(0, 12).map((s) => ({
     kind: 'setup',
@@ -574,6 +579,11 @@ const shortcuts = [
       const next = !isSoundEnabled();
       setSoundEnabled(next);
       window.dispatchEvent(new CustomEvent('orion:sound-change', { detail: { enabled: next } }));
+      closeModal();
+      return;
+    }
+    if (item.action === 'festive-toggle') {
+      document.querySelector<HTMLButtonElement>('[data-festive-toggle]')?.click();
       closeModal();
       return;
     }
