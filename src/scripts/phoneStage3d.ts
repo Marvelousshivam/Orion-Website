@@ -168,9 +168,13 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   // materials (no clearcoat). The resolution then adapts to how fast frames actually come.
   const phone = window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
   const cheap = lite || phone;
-  const maxDpr = lite ? 1 : phone ? 1.1 : 1.5;
+  // Start low so the phone is on screen fast; step up to sharper rendering while frames stay quick.
+  // A good connection (not data saver, not 2g/3g) raises the ceiling on phones.
+  const conn = (navigator as unknown as { connection?: { effectiveType?: string; saveData?: boolean } }).connection;
+  const goodNet = !conn || (!conn.saveData && !/(^|-)2g|3g/.test(conn.effectiveType || ''));
+  const maxDpr = lite ? 1 : phone ? (goodNet ? 1.5 : 1.1) : 1.5;
   const minDpr = phone || lite ? 0.75 : 1;
-  let curDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+  let curDpr = Math.min(window.devicePixelRatio || 1, phone || lite ? minDpr : maxDpr);
 
   let renderer: THREE.WebGLRenderer;
   try {
@@ -179,8 +183,6 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
       antialias: !cheap,
       alpha: true,
       powerPreference: 'high-performance',
-      // No GPU (software rasteriser): a scroll-linked 3D scene would freeze the page, so use the CSS phone instead.
-      failIfMajorPerformanceCaveat: true,
     });
   } catch {
     return false;
@@ -960,7 +962,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     if (perfFrames < 40) return;
     let next = curDpr;
     if (perfSlow > 14) next = Math.max(minDpr, curDpr * 0.85);
-    else if (perfFast > 38 && curDpr < maxDpr) next = Math.min(maxDpr, window.devicePixelRatio || 1, curDpr * 1.1);
+    else if (perfFast > 30 && curDpr < maxDpr) next = Math.min(maxDpr, window.devicePixelRatio || 1, curDpr * 1.15);
     perfFrames = perfSlow = perfFast = 0;
     if (Math.abs(next - curDpr) > 0.02) {
       curDpr = next;
