@@ -21,6 +21,8 @@ export interface DocPhoneState {
   clockSubject?: string;
   clockStyleId?: string;
   clockColor?: string;
+  clockWidthPct?: number;
+  clockHeightPct?: number;
   clockY?: number;
   fitX?: number;
   fitGap?: number;
@@ -662,6 +664,8 @@ export function initDocsPhone3D(shellEl: HTMLElement, canvas: HTMLCanvasElement)
           mode: state.fitMode || 'fit',
           styleId: state.clockStyleId,
           color: state.clockColor,
+          widthPct: state.clockWidthPct,
+          heightPct: state.clockHeightPct,
           clockY: state.clockY,
           wpBlur: state.wpBlur || 0,
         })
