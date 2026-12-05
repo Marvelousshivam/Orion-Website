@@ -1069,10 +1069,121 @@ function tg_api(string $method, array $params = [], array $files = []): array
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($params));
         curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
     }
-    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20]);
-    $r = json_decode((string) curl_exec($ch), true);
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => $files ? 240 : 20]);
+    $t0 = microtime(true);
+    $raw = curl_exec($ch);
+    $err = curl_error($ch);
     curl_close($ch);
-    return is_array($r) ? $r : ['ok' => false, 'description' => 'No answer from Telegram'];
+    $r = json_decode((string) $raw, true);
+    if (!is_array($r)) $r = ['ok' => false, 'description' => $err !== '' ? "Network: $err" : 'No answer from Telegram'];
+    if (empty($r['ok']) && $method !== 'answerCallbackQuery') tg_log("$method failed after " . round(microtime(true) - $t0, 1) . 's: ' . (string) ($r['description'] ?? '?'));
+    return $r;
+}
+
+/** Last 30 bot problems, newest first (shown in admin.php → Account). */
+function tg_log(string $line): void
+{
+    $log = data_read('tg-log.json');
+    array_unshift($log, ['at' => date('c'), 'msg' => mb_substr($line, 0, 300)]);
+    data_write('tg-log.json', array_slice($log, 0, 30));
+}
+
+/**
+ * Send a file to Telegram, uploading it only the first time: Telegram's file_id is kept
+ * (data/tg-files.json, keyed by path + mtime) and reused, so later sends are instant.
+ */
+function tg_file_ref(string $path): ?string
+{
+    $ids = data_read('tg-files.json');
+    $key = basename($path) . '@' . (int) @filemtime($path);
+    return isset($ids[$key]) ? (string) $ids[$key] : null;
+}
+
+function tg_file_remember(string $path, ?string $fileId): void
+{
+    if (!$fileId) return;
+    $ids = data_read('tg-files.json');
+    $ids[basename($path) . '@' . (int) @filemtime($path)] = $fileId;
+    data_write('tg-files.json', array_slice($ids, -400, null, true));
+}
+
+/** A small JPEG of a screenshot for Telegram (max 1280 px tall), cached in data/tg-prev/. Falls back to the original. */
+function tg_preview(string $path): string
+{
+    if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) return $path;
+    $dir = dir_data() . '/tg-prev';
+    $out = "$dir/" . sha1(basename($path) . '@' . (int) @filemtime($path)) . '.jpg';
+    if (is_file($out)) return $out;
+    $img = @imagecreatefromstring((string) @file_get_contents($path));
+    if (!$img) return $path;
+    $w = imagesx($img); $h = imagesy($img);
+    $nh = min($h, 1280); $nw = max(1, (int) round($w * $nh / $h));
+    $dst = imagecreatetruecolor($nw, $nh);
+    imagefill($dst, 0, 0, imagecolorallocate($dst, 11, 11, 12));
+    imagecopyresampled($dst, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    $ok = @imagejpeg($dst, $out, 82);
+    imagedestroy($img); imagedestroy($dst);
+    return $ok ? $out : $path;
+}
+
+/**
+ * One waiting setup to one chat, fastest first:
+ *   1. the Home / Drawer screenshots (small JPEGs, or Telegram's cached copy),
+ *   2. the details with ✅ Approve / 🗑 Reject (a plain message: no upload to wait for),
+ *   3. the setup file itself (uploaded once, then reused for every other admin).
+ * Problems are told in the chat and logged instead of failing silently.
+ */
+function tg_send_setup(int $chat, string $name, string $headline = ''): void
+{
+    $dir = dir_pending();
+    $path = "$dir/$name";
+    if (!is_file($path)) { tg_api('sendMessage', ['chat_id' => $chat, 'text' => 'That setup is no longer waiting.']); return; }
+    $l = listing_of($path);
+    $odock = substr($name, -6) === '.odock';
+    tg_api('sendChatAction', ['chat_id' => $chat, 'action' => 'upload_photo']);
+
+    $shots = shots_for($dir, $name);
+    if ($shots) {
+        $media = []; $files = []; $paths = [];
+        foreach ($shots as $i => $s) {
+            $p = tg_preview("$dir/$s");
+            $paths[] = $p;
+            $ref = tg_file_ref($p);
+            $cap = strpos($s, '.drawer.') !== false ? 'Drawer' : 'Home';
+            if ($ref) { $media[] = ['type' => 'photo', 'media' => $ref, 'caption' => $cap]; }
+            else { $media[] = ['type' => 'photo', 'media' => "attach://p$i", 'caption' => $cap]; $files["p$i"] = $p; }
+        }
+        $r = count($media) > 1
+            ? tg_api('sendMediaGroup', ['chat_id' => $chat, 'media' => $media], $files)
+            : tg_api('sendPhoto', ['chat_id' => $chat, 'caption' => $media[0]['caption'], 'photo' => $files ? '' : $media[0]['media']] , $files ? ['photo' => $files['p0']] : []);
+        if (!empty($r['ok'])) {
+            $msgs = isset($r['result'][0]) ? $r['result'] : [$r['result']];
+            foreach ($msgs as $i => $msg) {
+                $ph = $msg['photo'] ?? [];
+                if ($ph && isset($paths[$i])) tg_file_remember($paths[$i], (string) end($ph)['file_id']);
+            }
+        }
+    }
+
+    $size = number_format(filesize($path) / 1048576, 1);
+    $text = ($headline !== '' ? "$headline
+" : '')
+        . '<b>' . tg_esc((string) ($l['title'] ?? $name)) . '</b> by @' . tg_esc((string) ($l['author'] ?? '?'))
+        . (($l['description'] ?? '') !== '' ? "
+" . tg_esc(mb_substr((string) $l['description'], 0, 400)) : '')
+        . "
+<i>" . ($odock ? '🎨 .odock · look only' : '📱 .orion · whole setup, a .odock is made on approve') . " · $size MB</i>";
+    tg_api('sendMessage', ['chat_id' => $chat, 'text' => $text, 'parse_mode' => 'HTML', 'reply_markup' => tg_setup_buttons($name)]);
+
+    if (filesize($path) > 49 * 1048576) { tg_api('sendMessage', ['chat_id' => $chat, 'text' => "The file is $size MB, over Telegram's 50 MB limit for bots. Download it from admin.php → Setups."]); return; }
+    tg_api('sendChatAction', ['chat_id' => $chat, 'action' => 'upload_document']);
+    $ref = tg_file_ref($path);
+    $r = $ref
+        ? tg_api('sendDocument', ['chat_id' => $chat, 'document' => $ref])
+        : tg_api('sendDocument', ['chat_id' => $chat], ['document' => $path]);
+    if (!empty($r['ok'])) tg_file_remember($path, (string) ($r['result']['document']['file_id'] ?? ''));
+    else tg_api('sendMessage', ['chat_id' => $chat, 'text' => "Couldn't send the file (" . mb_substr((string) ($r['description'] ?? '?'), 0, 150) . '). You can still Approve / Reject above, or download it in admin.php → Setups.']);
 }
 
 function tg_esc(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
@@ -1084,29 +1195,19 @@ function tg_setup_buttons(string $name): array
     return ['inline_keyboard' => [[['text' => '✅ Approve', 'callback_data' => "ap:$id"], ['text' => '🗑 Reject', 'callback_data' => "rj:$id"]]]];
 }
 
-/** Screenshots, then the file with its details and Approve / Reject, to every admin. Never throws. */
+/** A new setup to every admin: screenshots, then details with Approve / Reject, then the file. Never throws. */
 function notify_admins(string $name): void
 {
     try {
         $t = tg_settings();
         if ($t['token'] === '' || !$t['admins']) return;
-        $dir = dir_pending();
-        $l = listing_of("$dir/$name");
-        $shots = shots_for($dir, $name);
-        $caption = "🆕 <b>New setup waiting</b>\n<b>" . tg_esc((string) ($l['title'] ?? $name)) . '</b> by @' . tg_esc((string) ($l['author'] ?? '?'))
-            . ($l['description'] ?? '' ? "\n" . tg_esc(mb_substr((string) $l['description'], 0, 400)) : '')
-            . "\n<i>" . number_format(filesize("$dir/$name") / 1048576, 2) . ' MB · ' . (substr($name, -6) === '.odock' ? '.odock · look only' : '.orion · whole setup, a .odock is made on approve') . '</i>';
+        @set_time_limit(600);
         foreach ($t['admins'] as $chat) {
-            if (count($shots) > 1) {
-                $media = []; $files = [];
-                foreach ($shots as $i => $s) { $media[] = ['type' => 'photo', 'media' => "attach://p$i"]; $files["p$i"] = "$dir/$s"; }
-                tg_api('sendMediaGroup', ['chat_id' => $chat, 'media' => $media], $files);
-            } elseif ($shots) {
-                tg_api('sendPhoto', ['chat_id' => $chat], ['photo' => "$dir/{$shots[0]}"]);
-            }
-            tg_api('sendDocument', ['chat_id' => $chat, 'caption' => $caption, 'parse_mode' => 'HTML', 'reply_markup' => tg_setup_buttons($name)], ['document' => "$dir/$name"]);
+            try { tg_send_setup((int) $chat, $name, '🆕 <b>New setup waiting</b>'); }
+            catch (Throwable $e) { tg_log('Alert to ' . $chat . ' failed: ' . $e->getMessage()); }
         }
     } catch (Throwable $e) {
+        tg_log('Alert failed: ' . $e->getMessage());
     }
 }
 

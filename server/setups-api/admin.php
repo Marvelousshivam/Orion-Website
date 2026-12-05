@@ -829,7 +829,18 @@ if ($authed && isset($_GET['get'])) {
         <label>Bot token <?= $tg['token'] ? '(saved · leave empty to keep)' : '' ?></label><input type="password" name="token" placeholder="<?= $tg['token'] ? '••••••••' : '123456789:AA…' ?>" autocomplete="off">
         <label>Admin user ids (one per line)</label><textarea name="admins" placeholder="123456789"><?= h(implode("\n", $tg['admins'])) ?></textarea>
         <p class="row" style="margin-top:14px"><button class="ok" data-busy="Connecting the bot">Save & connect</button><button name="test" value="1" data-busy="Connecting and sending a test">Save & send test</button></p>
-        <p class="hint">Status: <?= $tg['token'] ? 'connected · ' . count($tg['admins']) . ' admin(s)' : 'off' ?></p></form>
+        <p class="hint">Status: <?= $tg['token'] ? 'connected · ' . count($tg['admins']) . ' admin(s)' : 'off' ?></p>
+        <?php if ($tg['token']):
+          $wh = tg_api('getWebhookInfo')['result'] ?? [];
+          $tgLog = array_slice(data_read('tg-log.json'), 0, 8); ?>
+          <div class="hint" style="margin-top:10px;border-top:1px solid var(--line,#2E2E33);padding-top:10px">
+            <b>Live from Telegram</b><br>
+            Waiting updates: <?= (int) ($wh['pending_update_count'] ?? 0) ?><?= ($wh['url'] ?? '') === '' ? ' · <b style="color:#F56A36">webhook not set — press Save & connect</b>' : '' ?><br>
+            <?php if (!empty($wh['last_error_message'])): ?>Last error: <span style="color:#F56A36"><?= h((string) $wh['last_error_message']) ?></span> (<?= h(date('M j, H:i', (int) ($wh['last_error_date'] ?? 0))) ?>)<br><?php endif; ?>
+            <?php if ($tgLog): ?><b>Recent bot problems</b><br><?php foreach ($tgLog as $e): ?><span class="mono"><?= h(substr((string) $e['at'], 5, 11)) ?></span> <?= h((string) $e['msg']) ?><br><?php endforeach; ?>
+            <?php else: ?>No bot problems logged.<?php endif; ?>
+          </div>
+        <?php endif; ?></form>
       <form method="post" class="card"><h2>Change password</h2><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="password">
         <label>Current password</label><input type="password" name="current" required autocomplete="current-password">
         <label>New password (12+ characters)</label><input type="password" name="new" minlength="12" required autocomplete="new-password">

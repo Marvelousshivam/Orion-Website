@@ -15,12 +15,29 @@ if ($t['token'] === '' || !hash_equals($t['secret'], (string) ($_SERVER['HTTP_X_
 $u = json_decode((string) file_get_contents('php://input'), true) ?: [];
 
 // Answer Telegram at once (it retries slow webhooks); the work runs after.
+ignore_user_abort(true);
+@set_time_limit(600);
 http_response_code(200);
 header('Content-Type: application/json');
-echo '{}';
-if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
-@set_time_limit(300);
+if (function_exists('fastcgi_finish_request')) { echo '{}'; fastcgi_finish_request(); }
+elseif (function_exists('litespeed_finish_request')) { echo '{}'; litespeed_finish_request(); }
+else {
+    // No finish_request: close the connection by hand so Telegram isn't kept waiting.
+    while (ob_get_level()) ob_end_clean();
+    header('Connection: close');
+    header('Content-Length: 2');
+    echo '{}';
+    flush();
+}
+
+// Telegram re-sends an update it thinks failed: do each one once.
+$uid = (int) ($u['update_id'] ?? 0);
+if ($uid) {
+    $seen = data_read('tg-seen.json');
+    if (in_array($uid, $seen, true)) exit;
+    $seen[] = $uid;
+    data_write('tg-seen.json', array_slice($seen, -200));
+}
 
 $isAdmin = fn(int $id) => in_array($id, $t['admins'], true);
 $say = fn(int $chat, string $text, array $extra = []) => tg_api('sendMessage', ['chat_id' => $chat, 'text' => $text, 'parse_mode' => 'HTML', 'disable_web_page_preview' => true] + $extra);
@@ -206,17 +223,5 @@ Tap one to see it with Approve / Reject.
 /** One waiting setup to one chat (same as the automatic alert). */
 function notify_admin_chat(int $chat, string $name): void
 {
-    $dir = dir_pending();
-    $l = listing_of("$dir/$name");
-    $shots = shots_for($dir, $name);
-    if (count($shots) > 1) {
-        $media = []; $files = [];
-        foreach ($shots as $i => $s) { $media[] = ['type' => 'photo', 'media' => "attach://p$i", 'caption' => strpos($s, '.drawer.') !== false ? 'Drawer' : 'Home']; $files["p$i"] = "$dir/$s"; }
-        tg_api('sendMediaGroup', ['chat_id' => $chat, 'media' => $media], $files);
-    } elseif ($shots) {
-        tg_api('sendPhoto', ['chat_id' => $chat], ['photo' => "$dir/{$shots[0]}"]);
-    }
-    tg_api('sendDocument', ['chat_id' => $chat, 'caption' => (substr($name, -6) === '.odock' ? '🎨 .odock · look only' : '📱 .orion · whole setup (a .odock is made on approve)') . "
-<b>" . tg_esc((string) ($l['title'] ?? $name)) . '</b> by @' . tg_esc((string) ($l['author'] ?? '?'))
-        . ($l['description'] ?? '' ? "\n" . tg_esc(mb_substr((string) $l['description'], 0, 300)) : ''), 'parse_mode' => 'HTML', 'reply_markup' => tg_setup_buttons($name)], ['document' => "$dir/$name"]);
+    tg_send_setup($chat, $name);
 }
