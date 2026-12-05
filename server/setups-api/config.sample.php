@@ -1,0 +1,40 @@
+<?php
+/*
+ * Copy this file to config.php (same folder) and fill it in. config.php is never served
+ * (see .htaccess) and is not in git.
+ */
+return [
+    // Sites allowed to upload from the browser (the Astro site, plus local dev).
+    'allowed_origins' => [
+        'https://orion.gxdevs.com',
+        'http://localhost:4321',
+    ],
+
+    // Public URL of the files/ folder, no trailing slash. The site downloads setups from here.
+    'public_base' => 'https://setups.example.com/files',
+
+    // The site's community page. Share links (/s/<file>) show a preview card, then go here.
+    'site_url' => 'https://orion.gxdevs.com/setups/community',
+
+    // true only if this host sits behind Cloudflare (then the visitor's IP comes from CF-Connecting-IP).
+    'behind_cloudflare' => false,
+
+    // Admin password for admin.php, stored as a hash. Make one with:
+    //   php -r "echo password_hash('your-password', PASSWORD_DEFAULT), PHP_EOL;"
+    // (or open admin.php?hash=your-password once before setting it: it prints the hash).
+    'admin_password_hash' => '',
+
+    // A random string, used to hash visitor IPs for the rate limit (no raw IPs are stored).
+    'ip_salt' => 'change-me-to-something-random',
+
+    // Limits.
+    'max_setup_bytes' => 15 * 1024 * 1024,  // a whole .orion with a WebP wallpaper is ~1-3 MB
+    'max_unzipped_bytes' => 60 * 1024 * 1024,
+    'max_shot_bytes' => 4 * 1024 * 1024,
+    'uploads_per_hour' => 4,
+    'uploads_per_day' => 10,
+    'max_pending' => 200,   // the review queue stops taking uploads when this full
+
+    // true: uploads go live at once. false: they wait in pending/ until approved in admin.php.
+    'auto_approve' => false,
+];
