@@ -57,9 +57,10 @@ function hero_art(): string
         . '<circle cx="170" cy="170" r="56" fill="none" stroke="#F56A36" stroke-width="7" opacity=".9"/></svg>';
 }
 
-function hero(string $num, string $kicker, string $title, string $sub): string
+/** A page head like the site's: an orange-dot kicker, a huge two-line headline (second line orange), a lead. */
+function hero(string $kicker, string $line1, string $line2, string $sub): string
 {
-    return '<header class="hero"><span class="mono">' . $num . ' · ' . $kicker . '</span><h1>' . $title . '</h1><p>' . $sub . '</p>' . hero_art() . '</header>';
+    return '<header class="hero"><span class="kick"><i></i>ORION ADMIN · ' . $kicker . '</span><h1>' . $line1 . '<br><em>' . $line2 . '</em></h1><p>' . $sub . '</p></header>';
 }
 
 
@@ -271,10 +272,7 @@ if ($authed && isset($_GET['get'])) {
   }
   * { box-sizing: border-box; }
   html { background: var(--bg); }
-  body { font: 15px/1.55 var(--sans); margin: 0; color: var(--text); background:
-      radial-gradient(900px 520px at 85% -10%, rgba(245,106,54,.16), transparent 60%),
-      radial-gradient(700px 500px at -10% 110%, rgba(245,106,54,.08), transparent 60%), var(--bg);
-    background-attachment: fixed; -webkit-font-smoothing: antialiased; }
+  body { font: 15px/1.55 var(--sans); margin: 0; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
   body::before { content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .05; z-index: 100;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
   a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -409,12 +407,84 @@ if ($authed && isset($_GET['get'])) {
     .phone { position: static; width: 100%; max-width: 320px; margin: 0 auto; } .hero h1, .hero p { max-width: 100%; } .hero .art { opacity: .25; right: -120px; }
     form.grid[data-push-form] { grid-template-columns: 1fr !important; }
   }
+  /* ---- Like orionlauncher.space: top bar, kicker + huge headline, plain obsidian, real phones ---- */
+  body { background: var(--bg); }
+  body::before { opacity: .035; }
+  .shell { display: block; }
+  nav.top { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 14px 28px;
+    height: auto; flex-direction: row; border: 0; border-bottom: 1px solid transparent; background: rgba(11,11,12,.82); backdrop-filter: blur(14px); }
+  nav.top .brand { display: flex; align-items: center; gap: 10px; padding: 0; text-decoration: none; color: var(--text); }
+  nav.top .brand .mark { width: 26px; height: 26px; }
+  .brand b { font: 800 18px/1 var(--display); font-stretch: 78%; letter-spacing: -.02em; }
+  .brand .mono { color: var(--mute); margin: 0 0 0 4px; display: inline; font-size: 10.5px; }
+  nav.top .tabs { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 99px; background: rgba(18,18,20,.8); }
+  nav.top a.tab { padding: 8px 15px; border-radius: 99px; font-size: 13.5px; color: var(--dim); gap: 7px; }
+  nav.top a.tab:hover { background: var(--panel2); color: var(--text); }
+  nav.top a.tab.on { background: var(--ink3); color: var(--text); }
+  nav.top a.tab.on::before { display: none; }
+  .pill { margin-left: 0; padding: 3px 7px; font-size: 10.5px; }
+  nav.top .right { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  button.ghost, .btn.ghost { background: transparent; border-color: var(--line); color: var(--text); }
+  button.ghost:hover, .btn.ghost:hover { background: var(--panel2); border-color: #45454c; }
+  button.ghost.danger { color: var(--bad); border-color: rgba(229,83,75,.4); }
+  button svg, .btn svg { width: 16px; height: 16px; flex: none; }
+  main { max-width: 1240px; margin: 0 auto; padding: 56px 40px 90px; }
+
+  /* Page head */
+  .hero { border: 0; background: none; padding: 0; margin: 0 0 48px; overflow: visible; border-radius: 0; }
+  .kick { display: inline-flex; align-items: center; gap: 9px; font: 500 11.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .kick i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .hero h1 { font: 800 clamp(46px, 7vw, 96px)/.9 var(--display); font-stretch: 75%; letter-spacing: -.045em; margin: 18px 0 18px; max-width: none; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { color: var(--dim); font-size: 17px; max-width: 640px; margin: 0; }
+
+  .card { background: var(--panel); border-radius: 24px; padding: 26px; }
+  .card.glow { border-color: var(--line); box-shadow: none; }
+  h2 { font: 800 28px/1 var(--display); font-stretch: 78%; letter-spacing: -.03em; margin: 0 0 16px; }
+  h2 .mono { color: var(--accent); font-size: 12px; vertical-align: middle; margin-left: 6px; }
+  .stat { padding: 22px; } .stat:hover { transform: none; border-color: #45454c; }
+  .stat b { font-size: 56px; } .stat::after { display: none; } .stat .ic { box-shadow: none; }
+
+  /* A setup, like the featured setup on the site: big phone left, story right */
+  .feat { display: grid; grid-template-columns: 340px 1fr; gap: 56px; align-items: center; padding: 34px 0; border-top: 1px solid var(--line); }
+  .card .feat:first-of-type { border-top: 0; padding-top: 10px; }
+  .feat-media { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .dev { position: relative; width: 300px; aspect-ratio: 9 / 19.5; border-radius: 46px; padding: 9px; touch-action: pan-x; user-select: none;
+    background: linear-gradient(145deg, #4a4c52, #1d1e22 35%, #0c0c0e 60%, #3a3c42); box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset, 0 40px 90px -40px rgba(245,106,54,.55), 0 14px 40px rgba(0,0,0,.6); }
+  .dev .scr { position: relative; width: 100%; height: 100%; border-radius: 38px; overflow: hidden; background: #000; box-shadow: 0 0 0 3px #050506; }
+  .dev .scr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .dev .home { transition: transform .55s cubic-bezier(.2,.8,.2,1), filter .55s ease; transform-origin: 50% 40%; }
+  .dev .drawer { transform: translateY(102%); transition: transform .55s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -14px 34px rgba(0,0,0,.4); }
+  .dev.show-drawer .drawer { transform: none; }
+  .dev.show-drawer .home { transform: scale(.92); filter: brightness(.5) blur(2px); }
+  .dev .cam { position: absolute; top: 12px; left: 50%; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: #000; z-index: 2; }
+  .dev .key { position: absolute; right: -3px; width: 3px; border-radius: 0 2px 2px 0; background: linear-gradient(#55575d, #2a2b30); } .dev .k1 { top: 22%; height: 8%; } .dev .k2 { top: 33%; height: 14%; }
+  .dev .noshot { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); text-align: center; }
+  .sw { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel2); }
+  .sw button { all: unset; cursor: pointer; padding: 7px 16px; border-radius: 99px; color: var(--dim); font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+  .sw button.on { background: var(--accent); color: #111; }
+  .feat-info h3 { font: 800 clamp(40px, 5vw, 64px)/.92 var(--display); font-stretch: 75%; letter-spacing: -.04em; margin: 16px 0 12px; }
+  .feat-info .by { color: var(--mute); font-size: 12px; letter-spacing: .04em; text-transform: none; margin: 0 0 18px; }
+  .feat-info .desc { color: var(--dim); font-size: 17px; max-width: 620px; margin: 0 0 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 26px; }
+  .chip { padding: 6px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); font: 500 10.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .chip.hot { background: var(--accent); border-color: var(--accent); color: #111; } .chip.sky { color: var(--sky); border-color: rgba(143,211,255,.4); }
+  .feat .acts { flex-direction: row; min-width: 0; justify-content: flex-start; gap: 10px; }
+
+  /* Push preview phone matches */
+  .phone { width: 320px; border-radius: 48px; }
+
+  @media (max-width: 1000px) {
+    nav.top { grid-template-columns: 1fr auto; padding: 12px 16px; } nav.top .tabs { grid-column: 1 / -1; order: 3; overflow-x: auto; justify-content: flex-start; }
+    main { padding: 34px 16px 70px; }
+    .feat { grid-template-columns: 1fr; gap: 26px; } .dev { width: min(300px, 78vw); }
+  }
 </style>
 </head>
 <body>
 <?php if (!$authed): ?>
 <div class="login">
-  <div class="brand"><?= orion_mark() ?><div><b>Orion</b><span class="mono">Control room</span></div></div>
+  <div class="brand"><?= orion_mark() ?><b>Orion</b><span class="mono">Admin</span></div>
   <?php if ($msg): ?><p class="msg"><?= h($msg) ?></p><?php endif; ?>
   <div class="card">
   <?php if (admin_hash() === ''): ?>
@@ -454,20 +524,23 @@ if ($authed && isset($_GET['get'])) {
   $fmt = fn($v) => $v ? substr((string) ($v['commit'] ?? ''), 0, 7) . ' · installed ' . h(substr((string) ($v['at'] ?? ''), 0, 16)) : 'never';
 ?>
 <div class="shell">
-  <nav>
-    <div class="brand"><?= orion_mark() ?><div><b>Orion</b><span class="mono">Control room</span></div></div>
+  <nav class="top">
+    <a class="brand" href="admin.php"><?= orion_mark() ?><b>Orion</b><span class="mono">Admin</span></a>
+    <div class="tabs">
     <?php foreach ($tabs as $id => $label): ?>
-      <a class="tab <?= $tab === $id ? 'on' : '' ?>" href="admin.php?tab=<?= $id ?>"><?= icon($id) ?><?= h($label) ?>
-        <?php if ($id === 'setups' && $pendingList): ?><span class="pill"><?= count($pendingList) ?></span><?php endif; ?></a>
+      <a class="tab <?= $tab === $id ? 'on' : '' ?>" href="admin.php?tab=<?= $id ?>"><?= h($label) ?><?php if ($id === 'setups' && $pendingList): ?><span class="pill"><?= count($pendingList) ?></span><?php endif; ?></a>
     <?php endforeach; ?>
-    <div class="foot"><a href="https://orionlauncher.space" target="_blank" rel="noopener" class="row" style="gap:8px"><span style="width:16px;display:inline-flex"><?= icon('ext') ?></span> View the site</a>
-      <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><button name="act" value="logout" style="width:100%;margin-top:8px"><?= icon('out') ?> Sign out</button></form></div>
+    </div>
+    <div class="right">
+      <a class="btn ghost" href="https://orionlauncher.space" target="_blank" rel="noopener">View site ↗</a>
+      <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><button class="ghost" name="act" value="logout">Sign out</button></form>
+    </div>
   </nav>
   <main>
   <?php if ($msg): ?><p class="msg"><?= h($msg) ?></p><?php endif; ?>
 
   <?php if ($tab === 'home'): ?>
-    <?= hero('01', 'OVERVIEW', 'Dashboard', 'Everything about orionlauncher.space and the app\'s pushes, in one place.') ?>
+    <?= hero('OVERVIEW', 'Everything Orion.', 'One room.', 'Everything about orionlauncher.space and the app\'s pushes, in one place.') ?>
     <div class="grid g4">
       <div class="card stat" style="--c:#F56A36"><a href="admin.php?tab=setups"><span class="ic"><?= icon('setups') ?></span><b style="color:<?= $pendingList ? 'var(--accent)' : 'inherit' ?>"><?= count($pendingList) ?></b><span>setups waiting</span></a></div>
       <div class="card stat" style="--c:#3FB68B"><a href="admin.php?tab=setups#live"><span class="ic"><?= icon('live') ?></span><b><?= count($liveList) ?></b><span>setups live</span></a></div>
@@ -491,10 +564,10 @@ if ($authed && isset($_GET['get'])) {
     </table></div><?php endif; ?>
 
   <?php elseif ($tab === 'setups'): ?>
-    <?= hero('02', 'COMMUNITY', 'Setups', 'Approve to publish on the gallery. Reject deletes the upload for good. Nothing with nudity, hate or someone else\'s private data.') ?>
+    <?= hero('COMMUNITY', 'Review what', 'people share.', 'Approve to publish on the gallery. Reject deletes the upload for good. Nothing with nudity, hate or someone else\'s private data.') ?>
     <?php foreach (['Waiting for review' => [dir_pending(), true, $pendingList, 'pending'], 'Live' => [dir_files(), false, $liveList, 'live']] as $label => [$dir, $pending, $files, $anchor]): ?>
       <div class="card <?= $pending && $files ? 'glow' : '' ?>" id="<?= $anchor ?>">
-        <div class="row" style="justify-content:space-between"><h2><?= h($label) ?> · <?= count($files) ?></h2>
+        <div class="row" style="justify-content:space-between"><h2><?= h($label) ?> <span class="mono"><?= count($files) ?></span></h2>
           <?php if (!$pending && $files): ?><input type="text" placeholder="Filter…" style="max-width:220px" data-filter></div><?php else: ?></div><?php endif; ?>
         <?php if (!$files): ?><p class="hint"><?= $pending ? 'Nothing waiting. 🎉' : 'Nothing live yet.' ?></p><?php endif; ?>
         <?php foreach ($files as $name => [$size, $mtime]):
@@ -502,31 +575,52 @@ if ($authed && isset($_GET['get'])) {
           $shots = shots_for($dir, $name);
           $url = $pending ? 'admin.php?get=' . rawurlencode($name) : rtrim((string) cfg('public_base'), '/') . '/' . rawurlencode($name);
         ?>
-        <div class="setup" data-item="<?= h(strtolower(($l['title'] ?? '') . ' ' . ($l['author'] ?? '') . ' ' . $name)) ?>">
-          <div class="shots">
-            <?php foreach ($shots as $s): ?><a href="<?= h($pending ? 'admin.php?get=' . rawurlencode($s) : 'files/' . rawurlencode($s)) ?>" target="_blank"><img loading="lazy" src="<?= h($pending ? 'admin.php?get=' . rawurlencode($s) : 'files/' . rawurlencode($s)) ?>" alt=""></a><?php endforeach; ?>
-            <?php if (!$shots): ?><div class="none">no<br>screenshots</div><?php endif; ?>
+        <?php
+          $src = fn($f) => $pending ? 'admin.php?get=' . rawurlencode($f) : 'files/' . rawurlencode($f);
+          $home = current(array_filter($shots, fn($x) => strpos($x, '.home.') !== false)) ?: '';
+          $drawer = current(array_filter($shots, fn($x) => strpos($x, '.drawer.') !== false)) ?: '';
+          $isLook = substr($name, -6) === '.odock';
+        ?>
+        <article class="feat" data-item="<?= h(strtolower(($l['title'] ?? '') . ' ' . ($l['author'] ?? '') . ' ' . $name)) ?>">
+          <div class="feat-media">
+            <div class="dev <?= $drawer ? 'has-drawer' : '' ?>" data-dev>
+              <span class="key k1"></span><span class="key k2"></span>
+              <div class="scr">
+                <?php if ($home): ?><img class="home" src="<?= h($src($home)) ?>" alt="Home screen" loading="lazy"><?php else: ?><div class="noshot mono">No screenshots sent</div><?php endif; ?>
+                <?php if ($drawer): ?><img class="drawer" src="<?= h($src($drawer)) ?>" alt="App drawer" loading="lazy"><?php endif; ?>
+                <span class="cam"></span>
+              </div>
+            </div>
+            <?php if ($drawer): ?><div class="sw mono"><button type="button" class="on" data-v="home">Home</button><button type="button" data-v="drawer">Drawer</button></div><?php endif; ?>
           </div>
-          <div class="meta">
-            <b style="font-size:16px"><?= h((string) ($l['title'] ?? $name)) ?></b> <small>@<?= h((string) ($l['author'] ?? '')) ?></small>
-            <p style="margin:6px 0"><?= h((string) ($l['description'] ?? '')) ?: '<small>No description.</small>' ?></p>
-            <div class="row"><?php if (substr($name, -6) === '.odock'): ?><span class="tag kind-odock">.odock · look only</span><?php else: ?><span class="tag kind-orion">.orion · whole setup</span><?php if (!$pending && is_file("$dir/" . look_name($name))): ?><span class="tag kind-odock">+ .odock made</span><?php elseif ($pending): ?><span class="tag">.odock made on approve</span><?php endif; ?><?php endif; ?><span class="tag"><?= number_format($size / 1048576, 2) ?> MB</span><span class="tag"><?= date('M j, H:i', $mtime) ?></span><a href="<?= h($url) ?>" style="font-size:13px">download</a></div>
+          <div class="feat-info">
+            <span class="kick"><i></i><?= $pending ? 'WAITING' : 'LIVE' ?> · <?= $isLook ? '.ODOCK · LOOK ONLY' : '.ORION · WHOLE SETUP' ?></span>
+            <h3><?= h((string) ($l['title'] ?? $name)) ?></h3>
+            <p class="by mono">@<?= h((string) ($l['author'] ?? '')) ?> · <?= date('M j, H:i', $mtime) ?> · <?= number_format($size / 1048576, 2) ?> MB</p>
+            <p class="desc"><?= h((string) ($l['description'] ?? '')) ?: '<span class="hint">No description.</span>' ?></p>
+            <div class="chips mono">
+              <?php if ($isLook): ?><span class="chip sky">.odock · look</span>
+              <?php else: ?><span class="chip hot">.orion · setup</span><?php if (!$pending && is_file("$dir/" . look_name($name))): ?><span class="chip sky">+ .odock made</span><?php elseif ($pending): ?><span class="chip">.odock made on approve</span><?php endif; ?><?php endif; ?>
+              <?php foreach ((array) ($l['tags'] ?? []) as $tg): if (is_string($tg)): ?><span class="chip"><?= h($tg) ?></span><?php endif; endforeach; ?>
+            </div>
+            <form method="post" class="row acts"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="name" value="<?= h($name) ?>">
+              <?php if ($pending): ?>
+                <button class="ok" name="act" value="approve">Approve &amp; publish</button>
+                <button class="ghost danger" name="act" value="reject" onclick="return confirm('Reject and delete this upload?')">Reject</button>
+              <?php else: ?>
+                <button class="ghost danger" name="act" value="remove" onclick="return confirm('Take this setup down and delete it?')">Take down</button>
+              <?php endif; ?>
+              <a class="btn ghost" href="<?= h($url) ?>">Download file</a>
+              <?php if ($home): ?><a class="btn ghost" href="<?= h($src($home)) ?>" target="_blank">Full size ↗</a><?php endif; ?>
+            </form>
           </div>
-          <form method="post" class="acts"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="name" value="<?= h($name) ?>">
-            <?php if ($pending): ?>
-              <button class="green" name="act" value="approve">✓ Approve</button>
-              <button class="danger" name="act" value="reject" onclick="return confirm('Reject and delete this upload?')">✕ Reject</button>
-            <?php else: ?>
-              <button class="danger" name="act" value="remove" onclick="return confirm('Take this setup down and delete it?')">Take down</button>
-            <?php endif; ?>
-          </form>
-        </div>
+        </article>
         <?php endforeach; ?>
       </div>
     <?php endforeach; ?>
 
   <?php elseif ($tab === 'push'): ?>
-    <?= hero('03', 'FIREBASE PUSH', 'Notifications', 'Send an update notification and/or the in-app update dialog to Orion users through Firebase.') ?>
+    <?= hero('FIREBASE PUSH', 'Talk to every', 'Orion phone.', 'Send an update notification and/or the in-app update dialog to Orion users through Firebase.') ?>
     <?php if (!$fcm): ?>
       <div class="card"><h2>1 · Connect Firebase</h2>
         <p class="hint">Firebase console → <b>orion-launcher-app</b> → Project settings → Service accounts → <b>Generate new private key</b>. Upload that JSON here once; it's stored in the private <code>data/</code> folder and every admin can send.</p>
@@ -584,7 +678,7 @@ if ($authed && isset($_GET['get'])) {
     </div>
 
   <?php elseif ($tab === 'docs'): ?>
-    <?= hero('04', 'LIVE EDITS', 'Docs', 'Edit what <a href="https://orionlauncher.space/docs" target="_blank">orionlauncher.space/docs</a> shows, live within a couple of minutes, no rebuild. Text: blank line = new paragraph, <code>- </code> = bullet, <code>**bold**</code>, <code>[text](https://link)</code>.') ?>
+    <?= hero('LIVE EDITS', 'Fix the guide.', 'Live.', 'Edit what <a href="https://orionlauncher.space/docs" target="_blank">orionlauncher.space/docs</a> shows, live within a couple of minutes, no rebuild. Text: blank line = new paragraph, <code>- </code> = bullet, <code>**bold**</code>, <code>[text](https://link)</code>.') ?>
     <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="docs_save">
       <div class="card"><h2>Banner at the top of the docs</h2>
         <div class="seg" style="margin-bottom:8px"><?php foreach (['info' => 'Info', 'new' => 'New', 'warn' => 'Heads-up'] as $v => $t): ?><input type="radio" name="banner_tone" id="t-<?= $v ?>" value="<?= $v ?>" <?= $docs['banner']['tone'] === $v ? 'checked' : '' ?>><label for="t-<?= $v ?>"><?= $t ?></label><?php endforeach; ?></div>
@@ -600,7 +694,7 @@ if ($authed && isset($_GET['get'])) {
     </form>
 
   <?php elseif ($tab === 'site'): ?>
-    <?= hero('05', 'ORIONLAUNCHER.SPACE', 'Site', 'The look of orionlauncher.space and pulling new versions from GitHub.') ?>
+    <?= hero('ORIONLAUNCHER.SPACE', 'Theme it.', 'Ship it.', 'The look of orionlauncher.space and pulling new versions from GitHub.') ?>
     <div class="card"><h2>Festive theme</h2><p class="hint">Visitors only get an on/off button; the theme is chosen here.</p>
       <form method="post" class="row" style="margin-top:10px"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="site_theme">
         <select name="festival" style="max-width:320px"><?php foreach (SITE_FESTIVALS as $id => $label): ?><option value="<?= h($id) ?>" <?= $site['festival'] === $id ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select>
@@ -613,7 +707,7 @@ if ($authed && isset($_GET['get'])) {
       </form></div>
 
   <?php elseif ($tab === 'account'): ?>
-    <?= hero('06', 'ADMINS', 'Account', 'All admins share one password. Telegram alerts go to every admin id listed.') ?>
+    <?= hero('ADMINS', 'The team', 'and the bot.', 'All admins share one password. Telegram alerts go to every admin id listed.') ?>
     <div class="grid g2" style="align-items:start">
       <form method="post" class="card"><h2>Telegram bot</h2><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="telegram">
         <p class="hint">New setups arrive in Telegram with their screenshots, the file and <b>Approve / Reject</b> buttons. The bot also takes commands: /pending, /theme, /push, /banner, /update, /stats.</p>
@@ -666,6 +760,17 @@ if ($authed && isset($_GET['get'])) {
     tok.value = localStorage.getItem('orion-admin-token') || '';
     tok.addEventListener('change', function () { localStorage.setItem('orion-admin-token', tok.value.trim()); });
   }
+  // Home / drawer in each setup's phone
+  document.querySelectorAll('.feat-media').forEach(function (m) {
+    var dev = m.querySelector('[data-dev]');
+    m.querySelectorAll('.sw button').forEach(function (b) { b.addEventListener('click', function () {
+      dev.classList.toggle('show-drawer', b.dataset.v === 'drawer');
+      m.querySelectorAll('.sw button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    }); });
+    var y0 = 0;
+    dev.addEventListener('pointerdown', function (e) { y0 = e.clientY; });
+    dev.addEventListener('pointerup', function (e) { var dy = e.clientY - y0; if (Math.abs(dy) > 30 && dev.classList.contains('has-drawer')) { var v = dy < 0 ? 'drawer' : 'home'; var b = m.querySelector('.sw [data-v=' + v + ']'); if (b) b.click(); } });
+  });
   // Filter live setups
   var flt = document.querySelector('[data-filter]');
   if (flt) flt.addEventListener('input', function () {
