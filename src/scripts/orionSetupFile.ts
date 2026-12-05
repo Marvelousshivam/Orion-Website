@@ -1,0 +1,200 @@
+/**
+ * Reading Orion setup files (.orion and .odock) and turning a .orion into a .odock.
+ *
+ * What is inside each file:
+ *
+ *   .orion  (the whole setup: "restore everything")
+ *     backup.json              settings, per-app positions/labels, drawer tabs, home folders, widgets
+ *     wallpaper_portrait.png   the home wallpaper. Newer app versions store WebP bytes under this
+ *                              same name (older versions still restore it), so read the bytes, not the name
+ *     wallpaper_landscape.jpg  optional, the landscape wallpaper (WebP bytes in newer files too)
+ *     listing.json             optional, added by the Setups server: title, author, description, tags.
+ *                              The app ignores it.
+ *
+ *   .odock  (just the look: "wear this style, keep my apps")
+ *     odock.json               { format: "odock", version: 1, timestamp, settings: { LOOK_KEYS only } }
+ *     wallpaper_portrait.png   the wallpaper, as above
+ *     listing.json             optional, as above
+ *
+ * Opening a .odock in the app changes only the LOOK_KEYS settings and the wallpaper; apps,
+ * home layout, folders and widgets stay as they are.
+ */
+import { openZip, readEntry, sniffImageMime, writeStoredZip, type OpenZip, type ZipSource } from './orionZip';
+
+/** Keep in step with BackupManager.LOOK_KEYS in the app (and scripts/ingest-setups.mjs). */
+export const LOOK_KEYS = new Set([
+  'homeBackgroundEffect', 'homeEffectIntensity', 'wallpaperEffectOnWorkspace', 'wallpaperBlurLayer',
+  'drawerBackgroundEffect', 'drawerEffectIntensity', 'drawerBackgroundBlur', 'wallpaperDimLevel',
+  'applyWallpaperToDrawer', 'applyWallpaperToLockScreen', 'textHomeWallpaperDim', 'textHomeWallpaperBlur',
+  'wallpaperDepthClockEnabled', 'wallpaperDepthThreshold', 'wallpaperDepthCutoutAlpha', 'wallpaperDepthSoftness',
+  'showClock', 'clockType', 'clockFont', 'clockColorTheme', 'clockCardStyle', 'clockScale', 'clockDigitMotion',
+  'depthClockOnHome', 'depthClockFace', 'depthClockStyle', 'depthClockShowDate', 'depthClockFitSubject', 'depthClockFitGap',
+  'depthClockX', 'depthClockY', 'depthClockW', 'depthClockH', 'depthClockFx', 'depthClockWallTone', 'depthClockWeight',
+  'clockCustomArgb', 'clockColorBrightness', 'clockColorAlpha', 'clockFill', 'clockGradDir', 'clockGradEndArgb', 'clockGradBalance',
+  'drawerDefaultLayoutMode', 'drawerGridColumns', 'drawerGridRows', 'drawerGridFillPage', 'drawerLongScroll',
+  'drawerTabBarPosition', 'drawerTabBarStyle', 'drawerTabCardCurve', 'drawerCellHeightFactor', 'drawerLeftRightMarginFactor',
+  'drawerPaddingTopFactor', 'drawerIconSizeFactor', 'drawerIconLabelSizeFactor', 'showIconLabelsInDrawer', 'twoLineAllApps',
+  'drawerOpacity', 'pageTransition',
+  'iconShape', 'iconScale', 'iconStyle', 'iconBgPalette', 'iconBadgeEffect', 'iconMonochromeThemed', 'iconMonochromeTint',
+  'showLabels', 'labelFontSize', 'twoLineLabels', 'accentColorHex', 'amoledBlack',
+  'searchBarStyle', 'searchBarGlass', 'searchBarFill', 'searchBarFillColor', 'pageIndicatorStyle', 'weatherPillStyle', 'hideStatusBar',
+]);
+
+export type SetupKind = 'orion' | 'odock';
+
+export interface SetupListing {
+  title?: string;
+  author?: string;
+  description?: string;
+  tags?: string[];
+}
+
+/** Everything the site shows about a setup file, without the wallpaper bytes. */
+export interface SetupSummary {
+  kind: SetupKind;
+  version: number;
+  timestamp: number | null;
+  listing: SetupListing;
+  accentHex: string;
+  darkMode: string | null;
+  grid: string | null;
+  drawerGrid: string;
+  iconShape: string;
+  iconScale: number;
+  iconPack: string | null;
+  clock: string;
+  clockFont: string | null;
+  drawerEffect: string | null;
+  drawerTabs: string[];
+  transition: string | null;
+  appOpen: string | null;
+  widgets: number;
+  folders: number;
+  hasWallpaper: boolean;
+  wallpaperMime: string | null;
+  hasLandscape: boolean;
+}
+
+export interface ReadSetup {
+  summary: SetupSummary;
+  /** The raw settings object (look keys only for a .odock). */
+  settings: Record<string, unknown>;
+  zip: OpenZip;
+}
+
+const WALL_RE = /^wallpaper_portrait\.(png|jpe?g|webp)$/i;
+const LAND_RE = /^wallpaper_landscape\.(png|jpe?g|webp)$/i;
+
+export function humanize(v: unknown): string {
+  return String(v ?? '')
+    .toLowerCase()
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+export function iconPackLabel(pkg: string | null | undefined): string | null {
+  if (!pkg) return null;
+  const known: Record<string, string> = {
+    'fluffy.oneui.icons': 'Fluffy OneUI Icons',
+    'com.dv.reimagined.icons': 'Reimagined Icons',
+  };
+  if (known[pkg]) return known[pkg];
+  return pkg.split('.').filter(Boolean).slice(-2).map((p) => p[0].toUpperCase() + p.slice(1)).join(' ');
+}
+
+const decodeJson = (b: Uint8Array) => JSON.parse(new TextDecoder().decode(b));
+
+/** Reads a setup file's settings and facts. Only the JSON entries are fetched, never the wallpaper. */
+export async function readSetup(source: ZipSource): Promise<ReadSetup> {
+  const zip = await openZip(source);
+  const e = zip.entries;
+  // The JSON entries sit at the front of the file: fetch all of them in one range read.
+  const small = [...e.values()].filter((x) => x.name.endsWith('.json'));
+  if (small.length > 1) {
+    const from = Math.min(...small.map((x) => x.localOffset));
+    const to = Math.max(...small.map((x) => x.localOffset + 30 + x.name.length * 3 + 64 + x.compSize));
+    const images = [...e.values()].filter((x) => !x.name.endsWith('.json'));
+    // Only worth it when no image sits in between (the read may run a little into one after).
+    const lastStart = Math.max(...small.map((x) => x.localOffset));
+    if (!images.some((x) => x.localOffset > from && x.localOffset < lastStart)) await source.read(from, Math.min(source.size, to));
+  }
+  let kind: SetupKind;
+  let root: Record<string, any>;
+  if (e.has('backup.json')) {
+    kind = 'orion';
+    root = decodeJson(await readEntry(zip, e.get('backup.json')!));
+  } else if (e.has('odock.json')) {
+    kind = 'odock';
+    root = decodeJson(await readEntry(zip, e.get('odock.json')!));
+    if (root.format !== 'odock') throw new Error('odock.json is not an Orion look');
+  } else {
+    throw new Error('Not an Orion setup: no backup.json or odock.json inside');
+  }
+  let listing: SetupListing = {};
+  if (e.has('listing.json')) {
+    try { listing = decodeJson(await readEntry(zip, e.get('listing.json')!)); } catch { /* optional */ }
+  }
+
+  const s: Record<string, any> = root.settings || {};
+  const wallName = [...e.keys()].find((n) => WALL_RE.test(n));
+  const depth = Boolean(s.wallpaperDepthClockEnabled);
+  const summary: SetupSummary = {
+    kind,
+    version: Number(root.version ?? 1),
+    timestamp: Number(root.timestamp) || null,
+    listing,
+    accentHex: typeof s.accentColorHex === 'string' ? s.accentColorHex : '#F56A36',
+    darkMode: s.darkMode ?? null,
+    grid: kind === 'orion' ? `${s.gridColumns ?? 4} × ${s.gridRows ?? 6}` : null,
+    drawerGrid: `${s.drawerGridColumns ?? 4} × ${s.drawerGridRows ?? 6}`,
+    iconShape: String(s.iconShape ?? 'SQUIRCLE').toUpperCase(),
+    iconScale: Number(Number(s.iconScale ?? 1).toFixed(2)),
+    iconPack: kind === 'orion' ? iconPackLabel(s.selectedIconPackPackage) : null,
+    // The depth clock (behind the subject) is its own thing: showClock is only the regular one.
+    clock: depth ? `${humanize(s.depthClockFace || 'Depth')} depth clock` : s.showClock === false ? 'No clock' : `${humanize(s.clockType || '')} clock`.trim(),
+    clockFont: s.clockFont ? humanize(s.clockFont) : null,
+    drawerEffect: s.drawerBackgroundEffect ? humanize(s.drawerBackgroundEffect) : null,
+    drawerTabs: Array.isArray(root.drawerTabs) ? root.drawerTabs.map((t: any) => t?.label).filter(Boolean) : [],
+    transition: s.pageTransition ? humanize(s.pageTransition) : null,
+    appOpen: s.appOpenAnimation ? humanize(s.appOpenAnimation) : null,
+    widgets: Array.isArray(root.homeWidgets) ? root.homeWidgets.length : 0,
+    folders: Array.isArray(root.homeFolders) ? root.homeFolders.length : 0,
+    hasWallpaper: Boolean(wallName),
+    wallpaperMime: null,
+    hasLandscape: [...e.keys()].some((n) => LAND_RE.test(n)),
+  };
+  return { summary, settings: s, zip };
+}
+
+/** The portrait wallpaper's bytes and real type, or null. This is the one big read. */
+export async function readWallpaper(zip: OpenZip): Promise<{ bytes: Uint8Array; mime: string } | null> {
+  const entry = [...zip.entries.values()].find((x) => WALL_RE.test(x.name));
+  if (!entry) return null;
+  const bytes = await readEntry(zip, entry);
+  return { bytes, mime: sniffImageMime(bytes) };
+}
+
+/**
+ * A .odock built from a .orion: the look settings plus the wallpaper, exactly what the app's
+ * "Share just the look" writes. A .odock passed in comes back as a fresh copy of itself.
+ */
+export async function buildOdock(read: ReadSetup): Promise<Blob> {
+  const look: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(read.settings)) if (LOOK_KEYS.has(k)) look[k] = v;
+  // A font file on someone else's phone means nothing here: use the default face.
+  if (look.clockFont === 'CUSTOM') look.clockFont = 'SYSTEM_SANS';
+  const json = JSON.stringify({ format: 'odock', version: 1, timestamp: read.summary.timestamp || Date.now(), settings: look }, null, 2);
+  const files: { name: string; bytes: Uint8Array }[] = [{ name: 'odock.json', bytes: new TextEncoder().encode(json) }];
+  const wall = await readWallpaper(read.zip);
+  if (wall) files.push({ name: 'wallpaper_portrait.png', bytes: wall.bytes });
+  return writeStoredZip(files);
+}
+
+/** A short line for a card: "5 × 6 · circle · Bold depth clock · Glass drawer". */
+export function summaryLine(s: SetupSummary): string {
+  return [s.grid, humanize(s.iconShape).toLowerCase(), s.clock, s.drawerEffect ? `${s.drawerEffect.toLowerCase()} drawer` : null]
+    .filter(Boolean)
+    .join(' · ');
+}
