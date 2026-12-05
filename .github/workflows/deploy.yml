@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # the hosting branch below
   pages: write
   id-token: write
 
@@ -37,10 +37,30 @@ jobs:
       - name: Ingest .orion setups & build static site
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
-          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://orionlauncher.space' }}
           # Address of the setups server (server/setups-api). Set it under Settings → Variables.
-          PUBLIC_SETUPS_API: ${{ vars.PUBLIC_SETUPS_API }}
+          PUBLIC_SETUPS_API: ${{ vars.PUBLIC_SETUPS_API || 'https://api.orionlauncher.space' }}
         run: npm run build
+
+      # The "hosting" branch holds exactly what the shared host (GoViral) runs: the setups API
+      # in api/ and the built site in site/. admin.php → "Update from GitHub" pulls it.
+      - name: Publish hosting branch
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -e
+          rm -rf hosting && mkdir -p hosting/api hosting/site
+          rsync -a --exclude 'files/*' --exclude 'pending/*' --exclude 'data/*' --exclude 'config.php' server/setups-api/ hosting/api/
+          for d in files pending data; do cp server/setups-api/$d/.htaccess hosting/api/$d/; done
+          rsync -a dist/ hosting/site/
+          cp server/site.htaccess hosting/site/.htaccess
+          printf '{"commit":"%s","date":"%s"}\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > hosting/VERSION.json
+          cd hosting
+          git init -q -b hosting
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "hosting: ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" hosting
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

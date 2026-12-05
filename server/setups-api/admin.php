@@ -46,6 +46,42 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $_SESSION['seen'] = time();
             $authed = true;
         } else { $msg = 'Wrong password.'; }
+    } elseif ($authed && ($act === 'update_api' || $act === 'update_site')) {
+        // Pull the latest build from GitHub (the "hosting" branch made on every push to main).
+        @set_time_limit(300);
+        try {
+            $zipPath = fetch_hosting_zip();
+            $z = new ZipArchive();
+            $version = [];
+            if ($z->open($zipPath) === true) {
+                for ($i = 0; $i < $z->numFiles; $i++) {
+                    if (preg_match('#^[^/]+/VERSION\.json$#', (string) $z->getNameIndex($i))) { $version = json_decode((string) $z->getFromIndex($i), true) ?: []; break; }
+                }
+                $z->close();
+            }
+            if ($act === 'update_api') {
+                [$w, $sk] = install_from_zip($zipPath, 'api', __DIR__, ['config.php', 'files/', 'pending/', 'data/']);
+                $msg = "API updated: $w file(s) changed, $sk skipped.";
+                $inst = installed_version();
+                $inst['api'] = $version + ['at' => date('c')];
+            } else {
+                $root = (string) cfg('site_root');
+                if ($root === '' || !is_dir($root)) throw new RuntimeException('Set site_root in config.php to the site folder (e.g. /home/you/public_html)');
+                // Never write over this API if it lives inside the site's folder.
+                $protect = [];
+                $real = realpath($root);
+                if ($real && strpos(__DIR__ . '/', $real . '/') === 0) $protect[] = trim(substr(__DIR__, strlen($real)), '/') . '/';
+                [$w, $sk, $rm] = install_from_zip($zipPath, 'site', $root, $protect, true);
+                $msg = "Site updated: $w file(s) changed, $rm old asset(s) removed, $sk skipped.";
+                $inst = installed_version();
+                $inst['site'] = $version + ['at' => date('c')];
+            }
+            @file_put_contents(dir_data() . '/installed.json', json_encode($inst));
+            @unlink($zipPath);
+        } catch (Throwable $e) {
+            if (!empty($zipPath)) @unlink($zipPath);
+            $msg = 'Update failed: ' . $e->getMessage();
+        }
     } elseif ($act === 'logout') {
         $_SESSION = [];
         session_destroy();
@@ -140,6 +176,20 @@ function listing_of(string $path): array
   <?php endif; ?>
 <?php else: ?>
   <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><button name="act" value="logout">Sign out</button></form>
+
+  <h2>Update from GitHub</h2>
+  <?php $inst = installed_version(); $fmt = fn($v) => $v ? substr((string) ($v['commit'] ?? ''), 0, 7) . ' · built ' . h((string) ($v['date'] ?? '')) . ' · installed ' . h((string) ($v['at'] ?? '')) : 'never'; ?>
+  <p><small>Every push to <code>main</code> builds the site and publishes the <code>hosting</code> branch. These pull it here. Your settings, setups and uploads are never touched.</small></p>
+  <form method="post" style="display:block;margin:10px 0">
+    <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+    <button class="ok" name="act" value="update_api">Update API</button>
+    <small>API: <?= $fmt($inst['api'] ?? null) ?></small>
+  </form>
+  <form method="post" style="display:block;margin:10px 0">
+    <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+    <button class="ok" name="act" value="update_site" <?= cfg('site_root') ? '' : 'disabled' ?>>Update site</button>
+    <small>Site: <?= cfg('site_root') ? $fmt($inst['site'] ?? null) . ' → ' . h((string) cfg('site_root')) : 'set <code>site_root</code> in config.php to host the site here too' ?></small>
+  </form>
 
   <?php foreach (['Waiting for review' => [dir_pending(), true], 'Live' => [dir_files(), false]] as $label => [$dir, $pending]):
     $files = setup_files($dir); ?>

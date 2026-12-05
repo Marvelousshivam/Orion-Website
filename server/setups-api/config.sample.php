@@ -6,15 +6,16 @@
 return [
     // Sites allowed to upload from the browser (the Astro site, plus local dev).
     'allowed_origins' => [
-        'https://orion.gxdevs.com',
+        'https://orionlauncher.space',
+        'https://www.orionlauncher.space',
         'http://localhost:4321',
     ],
 
     // Public URL of the files/ folder, no trailing slash. The site downloads setups from here.
-    'public_base' => 'https://setups.example.com/files',
+    'public_base' => 'https://api.orionlauncher.space/files',
 
     // The site's community page. Share links (/s/<file>) show a preview card, then go here.
-    'site_url' => 'https://orion.gxdevs.com/setups/community',
+    'site_url' => 'https://orionlauncher.space/setups/community',
 
     // true only if this host sits behind Cloudflare (then the visitor's IP comes from CF-Connecting-IP).
     'behind_cloudflare' => false,
@@ -34,6 +35,14 @@ return [
     'uploads_per_hour' => 4,
     'uploads_per_day' => 10,
     'max_pending' => 200,   // the review queue stops taking uploads when this full
+
+    // Update from GitHub (admin.php). The "hosting" branch is built on every push to main.
+    'update_repo' => 'gtxPrime/Orion-Website',
+    'update_branch' => 'hosting',
+    'github_token' => '',      // only for a private repo: a read-only fine-grained token
+    // The folder that serves orionlauncher.space, to update the site from GitHub too
+    // (e.g. '/home/USER/public_html'). Leave '' if the site is on GitHub Pages.
+    'site_root' => '',
 
     // true: uploads go live at once. false: they wait in pending/ until approved in admin.php.
     'auto_approve' => false,

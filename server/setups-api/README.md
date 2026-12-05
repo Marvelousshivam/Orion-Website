@@ -93,16 +93,37 @@ Keep PHP up to date in cPanel, and use a long `ip_salt` and admin password. Uplo
 
 ## Deploy on GoViral (cPanel)
 
-1. Make a subdomain, e.g. `setups.yourdomain.com` (cPanel → Domains), with SSL on (AutoSSL / Let's Encrypt).
-2. Upload this folder's contents to the subdomain's document root (File Manager or FTP). Keep `files/`, `pending/` and `data/`, including each one's `.htaccess`.
-3. In cPanel → **Select PHP Version**, pick PHP 8.x and tick the **zip** and **gd** extensions (gd needs WebP and FreeType support for screenshots and posters).
-4. Copy `config.sample.php` to `config.php` and set:
-   - `allowed_origins`: the site's address (and `http://localhost:4321` for local dev)
-   - `public_base`: `https://setups.yourdomain.com/files`
-   - `ip_salt`: any long random string
-5. Open `https://setups.yourdomain.com/admin.php`, pick a password (12+ characters) and paste the hash it shows into `admin_password_hash`. Also set `site_url` to the site's `/setups/community` page.
-6. Check: `https://setups.yourdomain.com/list.php` should return `{"base":…,"files":[]}`.
-7. On the site, set the build variable `PUBLIC_SETUPS_API=https://setups.yourdomain.com` (a GitHub Actions repository variable for the Pages build, or `.env` locally) and rebuild.
+The setups server lives at **`api.orionlauncher.space`**. The site, **`orionlauncher.space`**, can stay on GitHub Pages or be hosted on GoViral too (see "Update from GitHub" below).
+
+1. In cPanel → **Domains**, add `api.orionlauncher.space` as a subdomain and turn SSL on (AutoSSL / Let's Encrypt).
+2. Upload **`orion-setups-api.zip`** to that subdomain's folder and **Extract** it in File Manager. It holds this folder, ready to run, with `files/`, `pending/` and `data/` and their `.htaccess` files.
+3. In cPanel → **Select PHP Version**, pick PHP 8.x and tick the **zip**, **gd** (with WebP and FreeType) and **curl** extensions.
+4. Copy `config.sample.php` to `config.php`. The domains are already filled in; set `ip_salt` to any long random string.
+5. Open `https://api.orionlauncher.space/admin.php`, pick a password (12+ characters) and paste the hash it shows into `admin_password_hash`. Reload and sign in.
+6. Check: `https://api.orionlauncher.space/list.php` returns `{"base":…,"files":[]}`.
+7. The site's build already points at `https://api.orionlauncher.space`. To use another address, set the GitHub repository variable `PUBLIC_SETUPS_API`.
+
+### Update from GitHub (no more uploading by hand)
+
+Every push to `main` builds the site and publishes a **`hosting`** branch:
+
+```
+hosting/
+  api/            this folder (no config.php, setups, uploads or counters)
+  site/           the built site, with an .htaccess tuned for phones (compression, long caching, https)
+  VERSION.json    which commit it was built from
+```
+
+In `admin.php` → **Update from GitHub**:
+
+- **Update API** pulls `api/` over this folder. `config.php`, `files/`, `pending/` and `data/` are never touched.
+- **Update site** pulls `site/` into `site_root` (set it in `config.php`, e.g. `/home/USER/public_html`), only when the site is hosted here. Changed files are swapped in whole, old build assets are cleaned up, and nothing that could run as code is written into the site folder. The API's own folder is skipped if it sits inside `site_root`.
+
+For a private repository, put a read-only fine-grained token in `github_token`. Whoever can push to `main` decides what this server runs, so keep that branch protected.
+
+### App links
+
+Orion opens `orionlauncher.space/setups/<slug>`, `orionlauncher.space/setups/community#<file>` and `api.orionlauncher.space/s/<file>` itself: it downloads the setup and offers to apply it. Android verifies this through `/.well-known/assetlinks.json` on both hosts (in `public/` for the site and in this folder for the API). That file must list the app's signing certificate: add the **SHA-256 from Play Console → Setup → App signing** next to the debug one already there. Until then, the site's "Open in Orion" button still opens the app directly on Android.
 
 If uploads over 2 MB fail, `.user.ini` wasn't picked up. Set `upload_max_filesize = 16M` and `post_max_size = 24M` in cPanel → **MultiPHP INI Editor**.
 

@@ -536,3 +536,100 @@ function make_poster(string $dir, string $setupName): ?string
     if ($ok) @chmod($out, 0644);
     return $ok ? basename($out) : null;
 }
+
+// ── Update from GitHub ───────────────────────────────────────────────────────
+//
+// Every push to main builds the site and publishes a "hosting" branch: the API in api/ and the
+// built site in site/ (see .github/workflows/deploy.yml). These pull it, so nothing has to be
+// uploaded by hand. config.php, setups, uploads and counters are never touched.
+
+/** Downloads the hosting branch as a zip to a temp file. Throws with a message for the admin. */
+function fetch_hosting_zip(): string
+{
+    $repo = (string) (cfg('update_repo') ?: 'gtxPrime/Orion-Website');
+    $branch = (string) (cfg('update_branch') ?: 'hosting');
+    if (!preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $repo) || !preg_match('#^[A-Za-z0-9_./-]+$#', $branch)) {
+        throw new RuntimeException('update_repo / update_branch look wrong in config.php');
+    }
+    $url = "https://codeload.github.com/$repo/zip/refs/heads/$branch";
+    $headers = ['User-Agent: Orion-Setups-Updater'];
+    if (cfg('github_token')) $headers[] = 'Authorization: Bearer ' . cfg('github_token');
+    $tmp = tempnam(sys_get_temp_dir(), 'orh');
+    $fh = fopen($tmp, 'wb');
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_FILE => $fh, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => 120, CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_NOPROGRESS => false,
+            CURLOPT_PROGRESSFUNCTION => fn($c, $dlTotal, $dl) => $dl > 300 * 1024 * 1024 ? 1 : 0,
+        ]);
+        $ok = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        fclose($fh);
+        if (!$ok || $code !== 200) { @unlink($tmp); throw new RuntimeException("GitHub answered $code. Is the hosting branch there (it appears after the first push to main)?"); }
+    } else {
+        $ctx = stream_context_create(['http' => ['header' => implode("\r\n", $headers), 'timeout' => 120, 'follow_location' => 1]]);
+        $in = @fopen($url, 'rb', false, $ctx);
+        if (!$in) { fclose($fh); @unlink($tmp); throw new RuntimeException('Could not reach GitHub (allow_url_fopen off and no curl?)'); }
+        stream_copy_to_stream($in, $fh, 300 * 1024 * 1024);
+        fclose($in);
+        fclose($fh);
+    }
+    return $tmp;
+}
+
+/**
+ * Copies [$sub]/ from the hosting zip into [$dest]. Files are written beside their target and
+ * renamed over it, so a visitor never gets half a file. Paths are checked; protected ones
+ * (settings, setups, uploads, counters) are skipped. With [$pruneAstro], built assets that the
+ * new site no longer uses (old hashed files in _astro/) are removed afterwards.
+ * Returns [written, skipped, removed].
+ */
+function install_from_zip(string $zipPath, string $sub, string $dest, array $protect, bool $pruneAstro = false): array
+{
+    $z = new ZipArchive();
+    if ($z->open($zipPath) !== true) throw new RuntimeException('The download is not a zip');
+    $dest = rtrim($dest, '/');
+    if (!is_dir($dest) || !is_writable($dest)) throw new RuntimeException("$dest is not a writable folder");
+    $written = 0; $skipped = 0; $removed = 0; $seen = [];
+    for ($i = 0; $i < $z->numFiles; $i++) {
+        $name = (string) $z->getNameIndex($i);
+        // "<repo>-<branch>/<sub>/path"
+        $parts = explode('/', $name, 3);
+        if (count($parts) < 3 || $parts[1] !== $sub || $parts[2] === '' || substr($name, -1) === '/') continue;
+        $rel = $parts[2];
+        if (strpos($rel, '..') !== false || strpos($rel, '\') !== false || $rel[0] === '/' || preg_match('#(^|/)\.git(/|$)#', $rel)) { $skipped++; continue; }
+        // The site is static: nothing that could run as code goes into its folder.
+        if ($sub === 'site' && preg_match('/\.(php\d?|phtml|phar|pht|cgi|pl|py|sh)$/i', $rel)) { $skipped++; continue; }
+        $isProtected = false;
+        foreach ($protect as $p) if ($rel === $p || (substr($p, -1) === '/' && strpos($rel, $p) === 0 && substr($rel, -9) !== '.htaccess')) $isProtected = true;
+        if ($isProtected) { $skipped++; continue; }
+        $seen[$rel] = true;
+        $target = "$dest/$rel";
+        if (!is_dir(dirname($target))) @mkdir(dirname($target), 0755, true);
+        $bytes = $z->getFromIndex($i);
+        if ($bytes === false) { $skipped++; continue; }
+        if (is_file($target) && filesize($target) === strlen($bytes) && hash_file('sha1', $target) === sha1($bytes)) continue;
+        $tmp = $target . '.upd-' . bin2hex(random_bytes(4));
+        if (file_put_contents($tmp, $bytes) === false || !@rename($tmp, $target)) { @unlink($tmp); $skipped++; continue; }
+        @chmod($target, 0644);
+        $written++;
+    }
+    $z->close();
+    if ($pruneAstro && is_dir("$dest/_astro") && count($seen) > 10) {
+        foreach ((array) scandir("$dest/_astro") as $f) {
+            if (!is_string($f) || $f[0] === '.') continue;
+            if (!isset($seen["_astro/$f"]) && is_file("$dest/_astro/$f")) { @unlink("$dest/_astro/$f"); $removed++; }
+        }
+    }
+    return [$written, $skipped, $removed];
+}
+
+/** The hosting commit last installed (data/installed.json). */
+function installed_version(): array
+{
+    return json_decode((string) @file_get_contents(dir_data() . '/installed.json'), true) ?: [];
+}
