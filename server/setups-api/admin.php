@@ -262,6 +262,13 @@ if ($authed && isset($_GET['get'])) {
   .dlg ul { padding-left: 18px; margin: 8px 0; } .dlg .bt { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; } .dlg .bt span { padding: 6px 12px; border-radius: 99px; background: var(--accent); color: #111; font-weight: 600; } .dlg .bt span.ghost { background: none; color: var(--text); }
   details { background: var(--panel2); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; } details summary { cursor: pointer; font-weight: 600; }
   details summary .tag { margin-left: 8px; background: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--accent); }
+  .busy { position: fixed; inset: 0; background: rgba(8,9,11,.72); backdrop-filter: blur(6px); display: grid; place-items: center; z-index: 50; }
+  .busy[hidden] { display: none; }
+  .busy .box { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 26px 30px; width: min(380px, 90vw); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .busy .spin { width: 42px; height: 42px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid var(--panel2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  .busy b { display: block; font-size: 16px; margin-bottom: 6px; } .busy p { margin: 0; color: var(--mute); font-size: 13.5px; min-height: 2.6em; }
+  .busy .bar { height: 4px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 16px; } .busy .bar i { display: block; height: 100%; width: 30%; background: var(--accent); border-radius: 99px; animation: slide 1.4s ease-in-out infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } } @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
   .login { max-width: 380px; margin: 14vh auto; } .login .card { padding: 28px; }
   @media (max-width: 860px) {
     .shell { grid-template-columns: 1fr; } nav { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 4px; padding: 12px; } .brand { width: 100%; padding-bottom: 8px; } nav form { margin: 0; }
@@ -416,7 +423,7 @@ if ($authed && isset($_GET['get'])) {
         <label>Send to</label>
         <div class="row"><div class="seg"><input type="radio" name="send_to" id="s-all" value="topic" checked><label for="s-all">Everyone on the topic</label><input type="radio" name="send_to" id="s-token" value="token"><label for="s-token">One device (FCM token)</label></div></div>
         <div data-token><label>Test device FCM token</label><input type="text" name="token" placeholder="The device's FCM registration token" data-token-input></div>
-        <p style="margin-top:16px"><button class="ok" <?= $fcm ? '' : 'disabled' ?> data-send>Send to everyone</button></p>
+        <p style="margin-top:16px"><button class="ok" <?= $fcm ? '' : 'disabled' ?> data-send data-busy="Sending the notification">Send to everyone</button></p>
       </div>
       <div><div class="phone"><div class="scr">
         <div class="noti" data-pv-noti><div class="app"><i></i> Orion · now</div><b data-o="title">Orion 2.6 is here</b><span data-o="body">Faster drawer, new clocks…</span><img data-o="image" hidden alt=""></div>
@@ -447,7 +454,7 @@ if ($authed && isset($_GET['get'])) {
         <?php endforeach; ?></div>
       <div class="card"><h2>Text fixes</h2><p class="hint" style="margin-bottom:10px">Change any wording on the docs page, one per line: <code>old text =&gt; new text</code>.</p>
         <textarea name="fixes" style="min-height:140px;font-family:ui-monospace,Consolas,monospace" placeholder="60+ styles => 70+ styles"><?php foreach ($docs['fixes'] as $f) echo h($f['find'] . ' => ' . $f['replace']) . "\n"; ?></textarea></div>
-      <p><button class="ok">Save docs</button> <span class="hint"><?= $docs['updated'] ? 'Last saved ' . h(substr($docs['updated'], 0, 16)) : '' ?></span></p>
+      <p><button class="ok" data-busy="Saving the docs">Save docs</button> <span class="hint"><?= $docs['updated'] ? 'Last saved ' . h(substr($docs['updated'], 0, 16)) : '' ?></span></p>
     </form>
 
   <?php elseif ($tab === 'site'): ?>
@@ -459,8 +466,8 @@ if ($authed && isset($_GET['get'])) {
     <div class="card"><h2>Update from GitHub</h2>
       <p class="hint">Every push to <code>main</code> builds the site and publishes the <code>hosting</code> branch; these pull it here. Settings, setups, uploads and the docs edits are never touched.</p>
       <form method="post" style="margin-top:12px"><input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-        <div class="row" style="margin-bottom:10px"><button class="ok" name="act" value="update_api">Update API</button><span class="hint">API: <?= $fmt($inst['api'] ?? null) ?></span></div>
-        <div class="row"><button class="ok" name="act" value="update_site" <?= cfg('site_root') ? '' : 'disabled' ?>>Update site</button><span class="hint">Site: <?= cfg('site_root') ? $fmt($inst['site'] ?? null) . ' → ' . h((string) cfg('site_root')) : 'set site_root in config.php' ?></span></div>
+        <div class="row" style="margin-bottom:10px"><button class="ok" name="act" value="update_api" data-busy="Updating the API">Update API</button><span class="hint">API: <?= $fmt($inst['api'] ?? null) ?></span></div>
+        <div class="row"><button class="ok" name="act" value="update_site" data-busy="Updating the site" <?= cfg('site_root') ? '' : 'disabled' ?>>Update site</button><span class="hint">Site: <?= cfg('site_root') ? $fmt($inst['site'] ?? null) . ' → ' . h((string) cfg('site_root')) : 'set site_root in config.php' ?></span></div>
       </form></div>
 
   <?php elseif ($tab === 'account'): ?>
@@ -471,7 +478,7 @@ if ($authed && isset($_GET['get'])) {
         <ol class="hint" style="padding-left:18px"><li>In Telegram, message <b>@BotFather</b> → <code>/newbot</code> → copy the token.</li><li>Each admin opens the new bot and sends <code>/id</code>; it replies with their user id.</li><li>Paste the token and the ids here, then Save.</li></ol>
         <label>Bot token <?= $tg['token'] ? '(saved · leave empty to keep)' : '' ?></label><input type="password" name="token" placeholder="<?= $tg['token'] ? '••••••••' : '123456789:AA…' ?>" autocomplete="off">
         <label>Admin user ids (one per line)</label><textarea name="admins" placeholder="123456789"><?= h(implode("\n", $tg['admins'])) ?></textarea>
-        <p class="row" style="margin-top:14px"><button class="ok">Save & connect</button><button name="test" value="1">Save & send test</button></p>
+        <p class="row" style="margin-top:14px"><button class="ok" data-busy="Connecting the bot">Save & connect</button><button name="test" value="1" data-busy="Connecting and sending a test">Save & send test</button></p>
         <p class="hint">Status: <?= $tg['token'] ? 'connected · ' . count($tg['admins']) . ' admin(s)' : 'off' ?></p></form>
       <form method="post" class="card"><h2>Change password</h2><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="password">
         <label>Current password</label><input type="password" name="current" required autocomplete="current-password">
@@ -538,6 +545,36 @@ if ($authed && isset($_GET['get'])) {
     };
     poll(); setInterval(poll, 60000);
   }
+})();
+</script>
+<div class="busy" hidden data-busy-box role="alertdialog" aria-live="assertive"><div class="box"><div class="spin"></div><b data-busy-title>Working…</b><p data-busy-step>Please keep this page open.</p><div class="bar"><i></i></div></div></div>
+<script>
+(function () {
+  // A loading dialog for slow actions (updates, sends), shown on submit with what is happening.
+  var box = document.querySelector('[data-busy-box]');
+  if (!box) return;
+  var steps = {
+    update: ['Asking GitHub for the latest build…', 'Comparing every file with what is here…', 'Downloading only the changed files…', 'Putting the new files in place…', 'Almost done…'],
+    other: ['Working…', 'Still working…']
+  };
+  var clicked = null;
+  document.addEventListener('click', function (e) { var b = e.target.closest('button[data-busy]'); clicked = b || clicked; }, true);
+  document.addEventListener('submit', function (e) {
+    var b = e.submitter || clicked;
+    clicked = null;
+    if (!b || !b.dataset.busy) return;
+    // Runs after other submit handlers (the "send to everyone?" confirm), only if the submit goes ahead.
+    setTimeout(function () {
+      if (e.defaultPrevented) return;
+      var list = /update/i.test(b.value || '') ? steps.update : steps.other;
+      box.querySelector('[data-busy-title]').textContent = b.dataset.busy + '…';
+      var i = 0, step = box.querySelector('[data-busy-step]');
+      step.textContent = list[0] + ' Please keep this page open.';
+      box.hidden = false;
+      var t = setInterval(function () { i = Math.min(i + 1, list.length - 1); step.textContent = list[i]; if (i === list.length - 1) clearInterval(t); }, 2600);
+    }, 0);
+  });
+  window.addEventListener('pageshow', function () { box.hidden = true; });
 })();
 </script>
 <?php endif; ?>

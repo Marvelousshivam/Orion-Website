@@ -55,6 +55,8 @@ jobs:
           rsync -a dist/ hosting/site/
           cp server/site.htaccess hosting/site/.htaccess
           printf '{"commit":"%s","date":"%s"}\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > hosting/VERSION.json
+          # sha1 of every file: admin.php downloads only the files that changed
+          (cd hosting && python3 -c 'import hashlib,json,os,sys; f={}; [f.__setitem__(os.path.join(r,n).replace(os.sep,"/"), hashlib.sha1(open(os.path.join(r,n),"rb").read()).hexdigest()) for d in ("api","site") for r,_,ns in os.walk(d) for n in ns]; json.dump({"commit":sys.argv[1],"date":sys.argv[2],"files":f}, open("MANIFEST.json","w"))' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)")
           cd hosting
           git init -q -b hosting
           git config user.name "github-actions[bot]"

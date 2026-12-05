@@ -592,6 +592,101 @@ function fetch_hosting_zip(): string
     return $tmp;
 }
 
+/** Whether an install path is unsafe or protected (settings, setups, uploads, counters). */
+function install_skip(string $rel, string $sub, array $protect): bool
+{
+    if ($rel === '' || strpos($rel, '..') !== false || strpos($rel, "\\") !== false || $rel[0] === '/' || preg_match('#(^|/)\.git(/|$)#', $rel)) return true;
+    // The site is static: nothing that could run as code goes into its folder.
+    if ($sub === 'site' && preg_match('/\.(php\d?|phtml|phar|pht|cgi|pl|py|sh)$/i', $rel)) return true;
+    foreach ($protect as $p) if ($rel === $p || (substr($p, -1) === '/' && strpos($rel, $p) === 0 && substr($rel, -9) !== '.htaccess')) return true;
+    return false;
+}
+
+/** GET with curl. Returns [status, body]. */
+function http_get(string $url, int $timeout = 60): array
+{
+    $headers = ['User-Agent: Orion-Setups-Updater'];
+    if (cfg('github_token') && strpos($url, 'github') !== false) $headers[] = 'Authorization: Bearer ' . cfg('github_token');
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => $timeout]);
+    $body = (string) curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    return [$code, $body];
+}
+
+/**
+ * Fast path: read the hosting build's MANIFEST.json (sha1 of every file), compare with what is
+ * here, and download only the files that differ, 8 at a time, from that exact commit (so a
+ * cache can never mix old and new files). Returns [written, skipped, removed, commit] or null
+ * when there is no manifest or so much changed that the one-zip download is quicker.
+ */
+function install_changed(string $sub, string $dest, array $protect, bool $pruneAstro = false): ?array
+{
+    if (!function_exists('curl_multi_init')) return null;
+    $repo = (string) (cfg('update_repo') ?: 'gtxPrime/Orion-Website');
+    $branch = (string) (cfg('update_branch') ?: 'hosting');
+    if (!preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $repo) || !preg_match('#^[A-Za-z0-9_./-]+$#', $branch)) return null;
+    [$c, $b] = http_get("https://api.github.com/repos/$repo/commits/" . rawurlencode($branch), 20);
+    $sha = $c === 200 ? (string) (json_decode($b, true)['sha'] ?? '') : '';
+    if (!preg_match('/^[a-f0-9]{40}$/', $sha)) return null;
+    $raw = "https://raw.githubusercontent.com/$repo/$sha/";
+    [$c, $b] = http_get($raw . 'MANIFEST.json', 30);
+    $man = $c === 200 ? json_decode($b, true) : null;
+    if (!is_array($man) || !is_array($man['files'] ?? null)) return null;
+
+    $dest = rtrim($dest, '/');
+    if (!is_dir($dest) || !is_writable($dest)) throw new RuntimeException("$dest is not a writable folder");
+    $want = []; $skipped = 0; $seen = [];
+    foreach ($man['files'] as $path => $hash) {
+        if (strpos($path, "$sub/") !== 0) continue;
+        $rel = substr($path, strlen($sub) + 1);
+        if (install_skip($rel, $sub, $protect)) { $skipped++; continue; }
+        $seen[$rel] = true;
+        $target = "$dest/$rel";
+        if (is_file($target) && hash_file('sha1', $target) === $hash) continue;
+        $want[$rel] = $hash;
+    }
+    if (count($want) > 250) return null;
+
+    $written = 0;
+    foreach (array_chunk($want, 8, true) as $batch) {
+        $mh = curl_multi_init();
+        $hs = [];
+        foreach ($batch as $rel => $hash) {
+            $ch = curl_init($raw . implode('/', array_map('rawurlencode', explode('/', "$sub/$rel"))));
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_TIMEOUT => 120, CURLOPT_HTTPHEADER => ['User-Agent: Orion-Setups-Updater']]);
+            curl_multi_add_handle($mh, $ch);
+            $hs[$rel] = $ch;
+        }
+        do { $st = curl_multi_exec($mh, $running); if ($running) curl_multi_select($mh, 1.0); } while ($running && $st === CURLM_OK);
+        foreach ($hs as $rel => $ch) {
+            $bytes = (string) curl_multi_getcontent($ch);
+            $ok = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 200 && sha1($bytes) === $batch[$rel];
+            curl_multi_remove_handle($mh, $ch);
+            curl_close($ch);
+            if (!$ok) throw new RuntimeException("Download of $sub/$rel failed or did not match; nothing half-done is left, try again.");
+            $target = "$dest/$rel";
+            if (!is_dir(dirname($target))) @mkdir(dirname($target), 0755, true);
+            $tmp = $target . '.upd-' . bin2hex(random_bytes(4));
+            if (file_put_contents($tmp, $bytes) === false || !@rename($tmp, $target)) { @unlink($tmp); $skipped++; continue; }
+            @chmod($target, 0644);
+            $written++;
+        }
+        curl_multi_close($mh);
+    }
+    $removed = 0;
+    if ($pruneAstro && is_dir("$dest/_astro") && count($seen) > 10) {
+        foreach ((array) scandir("$dest/_astro") as $f) {
+            if (!is_string($f) || $f[0] === '.') continue;
+            if (!isset($seen["_astro/$f"]) && is_file("$dest/_astro/$f")) { @unlink("$dest/_astro/$f"); $removed++; }
+        }
+    }
+    return [$written, $skipped, $removed, ['commit' => (string) ($man['commit'] ?? $sha), 'date' => (string) ($man['date'] ?? '')]];
+}
+
 /**
  * Copies [$sub]/ from the hosting zip into [$dest]. Files are written beside their target and
  * renamed over it, so a visitor never gets half a file. Paths are checked; protected ones
@@ -612,12 +707,7 @@ function install_from_zip(string $zipPath, string $sub, string $dest, array $pro
         $parts = explode('/', $name, 3);
         if (count($parts) < 3 || $parts[1] !== $sub || $parts[2] === '' || substr($name, -1) === '/') continue;
         $rel = $parts[2];
-        if (strpos($rel, '..') !== false || strpos($rel, "\\") !== false || $rel[0] === '/' || preg_match('#(^|/)\.git(/|$)#', $rel)) { $skipped++; continue; }
-        // The site is static: nothing that could run as code goes into its folder.
-        if ($sub === 'site' && preg_match('/\.(php\d?|phtml|phar|pht|cgi|pl|py|sh)$/i', $rel)) { $skipped++; continue; }
-        $isProtected = false;
-        foreach ($protect as $p) if ($rel === $p || (substr($p, -1) === '/' && strpos($rel, $p) === 0 && substr($rel, -9) !== '.htaccess')) $isProtected = true;
-        if ($isProtected) { $skipped++; continue; }
+        if (install_skip($rel, $sub, $protect)) { $skipped++; continue; }
         $seen[$rel] = true;
         $target = "$dest/$rel";
         if (!is_dir(dirname($target))) @mkdir(dirname($target), 0755, true);
@@ -928,33 +1018,41 @@ function run_update(string $which): string
     @set_time_limit(300);
     $zipPath = '';
     try {
-        $zipPath = fetch_hosting_zip();
-        $z = new ZipArchive();
-        $version = [];
-        if ($z->open($zipPath) === true) {
-            for ($i = 0; $i < $z->numFiles; $i++) {
-                if (preg_match('#^[^/]+/VERSION\.json$#', (string) $z->getNameIndex($i))) { $version = json_decode((string) $z->getFromIndex($i), true) ?: []; break; }
-            }
-            $z->close();
-        }
         $inst = installed_version();
         if ($which === 'api') {
-            [$w, $sk] = install_from_zip($zipPath, 'api', __DIR__, ['config.php', 'files/', 'pending/', 'data/']);
-            $msg = "API updated: $w file(s) changed, $sk skipped.";
-            $inst['api'] = $version + ['at' => date('c')];
+            $dest = __DIR__;
+            $protect = ['config.php', 'files/', 'pending/', 'data/'];
+            $prune = false;
         } else {
-            $root = (string) cfg('site_root');
-            if ($root === '' || !is_dir($root)) throw new RuntimeException('Set site_root in config.php to the site folder (e.g. /home/you/public_html)');
+            $dest = (string) cfg('site_root');
+            if ($dest === '' || !is_dir($dest)) throw new RuntimeException('Set site_root in config.php to the site folder (e.g. /home/you/public_html)');
             // Never write over this API if it lives inside the site's folder.
             $protect = [];
-            $real = realpath($root);
+            $real = realpath($dest);
             if ($real && strpos(__DIR__ . '/', $real . '/') === 0) $protect[] = trim(substr(__DIR__, strlen($real)), '/') . '/';
-            [$w, $sk, $rm] = install_from_zip($zipPath, 'site', $root, $protect, true);
-            $msg = "Site updated: $w file(s) changed, $rm old asset(s) removed, $sk skipped.";
-            $inst['site'] = $version + ['at' => date('c')];
+            $prune = true;
         }
+        $label = $which === 'api' ? 'API' : 'Site';
+        $fast = install_changed($which, $dest, $protect, $prune);
+        if ($fast) {
+            [$w, $sk, $rm, $version] = $fast;
+            $msg = $w === 0 && $rm === 0 ? "$label is already up to date." : "$label updated: downloaded only the $w changed file(s)" . ($rm ? ", removed $rm old asset(s)" : '') . '.';
+        } else {
+            $zipPath = fetch_hosting_zip();
+            $z = new ZipArchive();
+            $version = [];
+            if ($z->open($zipPath) === true) {
+                for ($i = 0; $i < $z->numFiles; $i++) {
+                    if (preg_match('#^[^/]+/VERSION\.json$#', (string) $z->getNameIndex($i))) { $version = json_decode((string) $z->getFromIndex($i), true) ?: []; break; }
+                }
+                $z->close();
+            }
+            [$w, $sk, $rm] = install_from_zip($zipPath, $which, $dest, $protect, $prune);
+            $msg = "$label updated from the full build: $w file(s) changed" . ($rm ? ", $rm old asset(s) removed" : '') . '.';
+            @unlink($zipPath);
+        }
+        $inst[$which] = $version + ['at' => date('c')];
         @file_put_contents(dir_data() . '/installed.json', json_encode($inst));
-        @unlink($zipPath);
         return $msg;
     } catch (Throwable $e) {
         if ($zipPath !== '') @unlink($zipPath);
