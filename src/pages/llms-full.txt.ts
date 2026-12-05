@@ -11,7 +11,7 @@ import {
 import { SETUPS_CATALOG } from '../data/setupsCatalog';
 
 export const GET: APIRoute = ({ site }) => {
-  const origin = site ? site.toString().replace(/\/$/, '') : 'https://marvelousshivam.github.io';
+  const origin = site ? site.toString().replace(/\/$/, '') : 'https://orionlauncher.space';
 
   const lines: string[] = [
     '# Orion Launcher — Complete Technical Manual & Reference (v2.5.1)',

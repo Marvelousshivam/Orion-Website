@@ -9,3 +9,7 @@ Thumbs.db
 src/generated/
 public/setups-generated/
 public/downloads/setups/
+public/og/
+
+# Upload zips for shared hosting
+hosting-zip/

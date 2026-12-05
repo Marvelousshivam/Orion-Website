@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 
-const site = process.env.SITE_URL || 'https://marvelousshivam.github.io';
+const site = process.env.SITE_URL || 'https://orionlauncher.space';
 
 export default defineConfig({
   site,

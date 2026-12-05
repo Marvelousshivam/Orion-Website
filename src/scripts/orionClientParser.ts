@@ -1,3 +1,4 @@
+import { sniffImageMime } from './orionZip';
 export interface ClientParsedSpecs {
   accentHex: string;
   darkMode: string;
@@ -139,11 +140,17 @@ export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
   if (isZip) {
     entries = readZipDirectory(buf);
     const backupEntry = entries.get('backup.json');
-    if (!backupEntry) {
-      throw new Error('Could not find backup.json inside this .orion file');
+    const lookEntry = entries.get('odock.json');
+    if (backupEntry) {
+      backup = JSON.parse(new TextDecoder('utf-8').decode(await readZipEntry(backupEntry)));
+    } else if (lookEntry) {
+      // A .odock: just the look settings, no layout.
+      const look = JSON.parse(new TextDecoder('utf-8').decode(await readZipEntry(lookEntry)));
+      if (look?.format !== 'odock') throw new Error('odock.json is not an Orion look');
+      backup = { version: look.version ?? 1, settings: look.settings || {}, drawerTabs: [], homeWidgets: [] };
+    } else {
+      throw new Error('Could not find backup.json or odock.json inside this file');
     }
-    const backupBytes = await readZipEntry(backupEntry);
-    backup = JSON.parse(new TextDecoder('utf-8').decode(backupBytes));
   } else {
     const rawJson = JSON.parse(new TextDecoder('utf-8').decode(buf));
     const desktop = rawJson?.desktop || {};
@@ -185,8 +192,9 @@ export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
     const m = entryName.match(/^wallpaper_portrait\.(png|jpe?g|webp)$/i);
     if (m) {
       wallpaperBytes = await readZipEntry(item);
-      wallpaperExt = m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase();
-      const mime = wallpaperExt === 'png' ? 'image/png' : wallpaperExt === 'webp' ? 'image/webp' : 'image/jpeg';
+      // Newer Orion stores WebP under the old .png name: go by the bytes.
+      const mime = sniffImageMime(wallpaperBytes);
+      wallpaperExt = mime === 'image/webp' ? 'webp' : mime === 'image/jpeg' ? 'jpg' : mime === 'image/png' ? 'png' : (m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase());
       const wAb = wallpaperBytes.buffer.slice(wallpaperBytes.byteOffset, wallpaperBytes.byteOffset + wallpaperBytes.byteLength) as ArrayBuffer;
       wallpaperBlobUrl = URL.createObjectURL(new Blob([wAb], { type: mime }));
       break;
@@ -221,7 +229,7 @@ export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
     backupVersion: backup.version ?? 1,
   };
 
-  const baseName = file.name.replace(/\.orion$/i, '').replace(/[_-]+/g, ' ').trim();
+  const baseName = file.name.replace(/\.(orion|odock)$/i, '').replace(/[_-]+/g, ' ').trim();
   const rawTitle = baseName && baseName.toLowerCase() !== 'my orion setup' ? humanizeToken(baseName.replace(/\s+/g, '-')) : 'Custom Orion Setup';
   const suggestedSlug = slugifySetupName(rawTitle);
 
