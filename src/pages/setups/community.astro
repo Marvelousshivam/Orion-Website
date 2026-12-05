@@ -7,6 +7,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
+import SharePanel from '../../components/SharePanel.astro';
 ---
 
 <BaseLayout
@@ -91,6 +92,7 @@ import Footer from '../../components/Footer.astro';
         <dl class="cm-d-specs" data-d-specs></dl>
         <div class="cm-d-dl" data-d-dl></div>
         <p class="cm-d-note" data-d-note></p>
+        <SharePanel />
       </div>
     </div>
   </dialog>
@@ -114,6 +116,7 @@ import Footer from '../../components/Footer.astro';
   } from '../../scripts/communityCache';
   import { urlSource } from '../../scripts/orionZip';
   import { buildOdock, humanize, readSetup, readWallpaper, summaryLine } from '../../scripts/orionSetupFile';
+  import { fillSharePanel } from '../../scripts/sharePanel';
 
   const grid = document.querySelector<HTMLElement>('[data-grid]')!;
   const statusEl = document.querySelector<HTMLElement>('[data-status]')!;
@@ -303,22 +306,14 @@ import Footer from '../../components/Footer.astro';
     q('[data-d-desc]').textContent = loaded.get(f.n)?.summary.listing.description || '';
     const dl = q('[data-d-dl]');
     dl.replaceChildren(downloadButtons(f));
-    // Share: a link whose preview card shows this setup's poster in chats and on social sites.
-    const share = el('button', 'cm-dl cm-share t-mono', '↗ Share');
-    share.type = 'button';
-    share.addEventListener('click', async () => {
-      const url = shareUrl(f.n);
-      const text = `${titleOf(f)} by @${authorOf(f)}, an Orion setup`;
-      try {
-        if (navigator.share) { await navigator.share({ title: titleOf(f), text, url }); return; }
-        await navigator.clipboard.writeText(url);
-        share.textContent = 'Link copied ✓';
-      } catch {
-        share.textContent = 'Copy failed';
-      }
-      setTimeout(() => (share.textContent = '↗ Share'), 1800);
+    // Share: the link's preview card (the server draws the poster) and ways to send it.
+    fillSharePanel(q('[data-share-panel]'), {
+      url: shareUrl(f.n),
+      title: `${titleOf(f)} by @${authorOf(f)} · Orion ${isLook ? 'look' : 'setup'}`,
+      text: `${titleOf(f)} by @${authorOf(f)}: ${isLook ? 'an Orion look (wallpaper, clock, colours)' : 'an Orion Launcher setup. Take the whole setup or just the look'}.`,
+      image: fileUrl(listing, f.n.replace(/\.(orion|odock)$/, '.poster.jpg')),
+      appUrl: shareUrl(f.n),
     });
-    dl.firstElementChild?.appendChild(share);
     q('[data-d-note]').textContent = isLook
       ? 'Open it on your phone and Orion asks before changing your style. Apps and layout stay.'
       : 'Open it on your phone: Orion replaces your setup with this one. Want only the style? Take “Just the look”.';

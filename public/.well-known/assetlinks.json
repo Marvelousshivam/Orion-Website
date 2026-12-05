@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.gxdevs.orion",
+      "sha256_cert_fingerprints": [
+        "D6:16:46:C5:27:E8:38:E1:12:E0:91:C1:EB:50:6C:B5:0C:5B:32:FB:A7:BC:11:7E:2B:C7:52:69:77:15:60:50"
+      ]
+    }
+  }
+]

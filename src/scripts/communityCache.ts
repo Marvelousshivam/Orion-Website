@@ -1,3 +1,4 @@
+import { DEFAULT_SETUPS_API } from '../data/site';
 /**
  * The community shelf's client side: the file list from the server and a cache of what was
  * read from each file.
@@ -39,7 +40,7 @@ export interface CachedSetup {
   thumb: Blob | null;
 }
 
-export const SETUPS_API: string = (import.meta.env.PUBLIC_SETUPS_API || '').replace(/\/+$/, '');
+export const SETUPS_API: string = (import.meta.env.PUBLIC_SETUPS_API || DEFAULT_SETUPS_API).replace(/\/+$/, '');
 
 /** "neon-depth--gxdevs--3fa9c1d2e4.orion" → its parts. */
 export function parseFileName(name: string) {

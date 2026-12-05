@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { SETUPS_CATALOG } from '../data/setupsCatalog';
 
 export const GET: APIRoute = ({ site }) => {
-  const origin = site ? site.toString().replace(/\/$/, '') : 'https://marvelousshivam.github.io';
+  const origin = site ? site.toString().replace(/\/$/, '') : 'https://orionlauncher.space';
   const today = new Date().toISOString().slice(0, 10);
 
   const staticRoutes = [
