@@ -20,6 +20,8 @@ export interface ListedFile {
   t: number;
   /** Screenshot files next to it ("<base>.home.webp", "<base>.drawer.webp"). */
   shots?: string[];
+  /** For a .orion: its look as a .odock, made by the server when it was approved. */
+  look?: string;
 }
 
 export interface Listing {

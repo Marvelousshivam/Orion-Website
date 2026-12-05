@@ -883,6 +883,7 @@ function fcm_send(array $target, array $data): string
 const PUSH_TAP_TARGETS = [
     'play' => ['Play Store page (default)', '', null],
     'prime' => ['Prime sale sheet', 'orion://prime', 23],
+    'prime_feature' => ['Prime sheet for one feature (name it below)', 'orion://prime?feature=', 24],
     'settings' => ['Settings', 'orion://settings', 23],
     'f:bedtime' => ['Feature · Bedtime home', 'orion://feature/bedtime', 24],
     'f:smart_line' => ['Feature · Smart line', 'orion://feature/smart_line', 24],
@@ -917,6 +918,59 @@ function find_setup(string $key): ?array
     return null;
 }
 
+/** The settings a .odock carries (BackupManager.LOOK_KEYS in the app). */
+const ODOCK_KEYS = [
+    'homeBackgroundEffect', 'homeEffectIntensity', 'wallpaperEffectOnWorkspace', 'wallpaperBlurLayer',
+    'drawerBackgroundEffect', 'drawerEffectIntensity', 'drawerBackgroundBlur', 'wallpaperDimLevel',
+    'applyWallpaperToDrawer', 'applyWallpaperToLockScreen', 'textHomeWallpaperDim', 'textHomeWallpaperBlur',
+    'wallpaperDepthClockEnabled', 'wallpaperDepthThreshold', 'wallpaperDepthCutoutAlpha', 'wallpaperDepthSoftness',
+    'showClock', 'clockType', 'clockFont', 'clockColorTheme', 'clockCardStyle', 'clockScale', 'clockDigitMotion',
+    'depthClockOnHome', 'depthClockFace', 'depthClockStyle', 'depthClockShowDate', 'depthClockFitSubject', 'depthClockFitGap',
+    'depthClockX', 'depthClockY', 'depthClockW', 'depthClockH', 'depthClockFx', 'depthClockWallTone', 'depthClockWeight',
+    'clockCustomArgb', 'clockColorBrightness', 'clockColorAlpha', 'clockFill', 'clockGradDir', 'clockGradEndArgb', 'clockGradBalance',
+    'drawerDefaultLayoutMode', 'drawerGridColumns', 'drawerGridRows', 'drawerGridFillPage', 'drawerLongScroll',
+    'drawerTabBarPosition', 'drawerTabBarStyle', 'drawerTabCardCurve',
+    'drawerCellHeightFactor', 'drawerLeftRightMarginFactor', 'drawerPaddingTopFactor',
+    'drawerIconSizeFactor', 'drawerIconLabelSizeFactor', 'showIconLabelsInDrawer', 'twoLineAllApps', 'drawerOpacity', 'pageTransition',
+    'iconShape', 'iconScale', 'iconStyle', 'iconBgPalette', 'iconBadgeEffect', 'iconMonochromeThemed', 'iconMonochromeTint',
+    'showLabels', 'labelFontSize', 'twoLineLabels', 'accentColorHex', 'amoledBlack',
+    'searchBarStyle', 'searchBarGlass', 'searchBarFill', 'searchBarFillColor', 'pageIndicatorStyle', 'weatherPillStyle', 'hideStatusBar',
+];
+
+/** "<base>.look.odock" beside a .orion: its look only. (A .orion can't be made from a .odock.) */
+function look_name(string $setupName): string { return preg_replace('/\.orion$/', '.look.odock', $setupName); }
+
+/**
+ * Builds the .odock for an approved .orion, like the app's Settings › Export look: odock.json with
+ * the look settings only, plus the portrait wallpaper and the listing. Returns the file name or null.
+ */
+function make_look_odock(string $dir, string $name): ?string
+{
+    if (substr($name, -6) !== '.orion') return null;
+    $in = new ZipArchive();
+    if ($in->open("$dir/$name") !== true) return null;
+    $root = json_decode((string) $in->getFromName('backup.json'), true);
+    $set = is_array($root['settings'] ?? null) ? $root['settings'] : null;
+    if (!$set) { $in->close(); return null; }
+    $look = array_intersect_key($set, array_flip(ODOCK_KEYS));
+    // A font file on the sender's phone means nothing on another: the default face instead.
+    if (($look['clockFont'] ?? '') === 'CUSTOM') $look['clockFont'] = 'SYSTEM_SANS';
+    $out = look_name($name);
+    $tmp = "$dir/.tmp-" . bin2hex(random_bytes(4)) . '.odock';
+    $z = new ZipArchive();
+    if ($z->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) { $in->close(); return null; }
+    $z->addFromString('odock.json', json_encode(['format' => 'odock', 'version' => 1, 'timestamp' => (int) (microtime(true) * 1000), 'settings' => (object) $look], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    foreach (['wallpaper_portrait.png', 'listing.json'] as $e) {
+        $b = $in->getFromName($e);
+        if ($b !== false) { $z->addFromString($e, $b); if ($e !== 'listing.json') $z->setCompressionName($e, ZipArchive::CM_STORE); }
+    }
+    $z->close();
+    $in->close();
+    if (!@rename($tmp, "$dir/$out")) { @unlink($tmp); return null; }
+    @chmod("$dir/$out", 0644);
+    return $out;
+}
+
 /** approve | reject | remove a setup. Returns a message for the admin. */
 function setup_decide(string $act, string $name): string
 {
@@ -925,11 +979,13 @@ function setup_decide(string $act, string $name): string
     if (!is_file("$from/$name")) return 'Already handled (it is no longer there).';
     $group = array_merge([$name], shots_for($from, $name));
     if (is_file("$from/" . poster_name($name))) $group[] = poster_name($name);
+    if (substr($name, -6) === '.orion' && is_file("$from/" . look_name($name))) $group[] = look_name($name);
     if ($act === 'approve') {
         if (!is_dir(dir_files())) @mkdir(dir_files(), 0755, true);
         foreach ($group as $f) { @rename("$from/$f", dir_files() . "/$f"); @touch(dir_files() . "/$f"); }
         make_poster(dir_files(), $name);
-        return "Approved $name. It is live on the gallery.";
+        $look = make_look_odock(dir_files(), $name);
+        return "Approved $name. It is live on the gallery" . ($look ? ', with its look as a .odock too.' : '.');
     }
     if ($act === 'reject' || $act === 'remove') {
         foreach ($group as $f) @unlink("$from/$f");
@@ -997,7 +1053,7 @@ function notify_admins(string $name): void
         $shots = shots_for($dir, $name);
         $caption = "🆕 <b>New setup waiting</b>\n<b>" . tg_esc((string) ($l['title'] ?? $name)) . '</b> by @' . tg_esc((string) ($l['author'] ?? '?'))
             . ($l['description'] ?? '' ? "\n" . tg_esc(mb_substr((string) $l['description'], 0, 400)) : '')
-            . "\n<i>" . number_format(filesize("$dir/$name") / 1048576, 2) . ' MB · ' . (substr($name, -6) === '.odock' ? 'Edge Deck' : 'Orion') . '</i>';
+            . "\n<i>" . number_format(filesize("$dir/$name") / 1048576, 2) . ' MB · ' . (substr($name, -6) === '.odock' ? '.odock · look only' : '.orion · whole setup, a .odock is made on approve') . '</i>';
         foreach ($t['admins'] as $chat) {
             if (count($shots) > 1) {
                 $media = []; $files = [];

@@ -15,10 +15,59 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: 
 
 function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
 
+/** Orion's mark: the ring with a star on its orbit. */
+function orion_mark(string $cls = 'mark'): string
+{
+    return '<svg class="' . $cls . '" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="om" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F56A36" stop-opacity=".45"/><stop offset="1" stop-color="#F56A36" stop-opacity="0"/></radialGradient></defs>'
+        . '<circle cx="16" cy="16" r="15" fill="url(#om)"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#F56A36" stroke-width="3.2"/><circle cx="26" cy="7" r="2.4" fill="#F2EFE8"/></svg>';
+}
+
+/** Line icons for the sidebar and tiles (24px grid, stroke = currentColor). */
+function icon(string $name): string
+{
+    $p = [
+        'home' => '<path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+        'setups' => '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18.5h4"/><path d="M9 7h2M13 7h2M9 10.5h2M13 10.5h2"/>',
+        'push' => '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+        'docs' => '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 15.5h6"/>',
+        'site' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
+        'account' => '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/>',
+        'live' => '<path d="M4 12l5 5L20 6"/>',
+        'docsedit' => '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+        'out' => '<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',
+        'ext' => '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
+    ][$name] ?? '';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
+}
+
+/** The header art: Orion's ring with orbits, stars and a phone, glowing in the site's orange. */
+function hero_art(): string
+{
+    $stars = '';
+    foreach ([[40, 60, 1.6], [300, 40, 1.2], [270, 300, 1.8], [60, 280, 1.1], [200, 20, 1], [320, 190, 1.4], [20, 170, 1.2]] as [$x, $y, $r]) $stars .= "<circle cx=\"$x\" cy=\"$y\" r=\"$r\" fill=\"#F2EFE8\" opacity=\".7\"/>";
+    return '<svg class="art" viewBox="0 0 340 340" aria-hidden="true"><defs>'
+        . '<radialGradient id="hg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F56A36" stop-opacity=".55"/><stop offset=".6" stop-color="#F56A36" stop-opacity=".08"/><stop offset="1" stop-color="#F56A36" stop-opacity="0"/></radialGradient>'
+        . '<linearGradient id="hp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4c52"/><stop offset=".5" stop-color="#121214"/><stop offset="1" stop-color="#3a3c42"/></linearGradient>'
+        . '<linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F56A36"/><stop offset="1" stop-color="#3b1a2a"/></linearGradient></defs>'
+        . '<circle cx="170" cy="170" r="165" fill="url(#hg)"/>' . $stars
+        . '<g class="spin" fill="none" stroke="#F2EFE8" stroke-opacity=".16"><ellipse cx="170" cy="170" rx="150" ry="62" transform="rotate(-22 170 170)"/><ellipse cx="170" cy="170" rx="118" ry="118" stroke-dasharray="2 7"/><circle cx="309" cy="114" r="5" fill="#F56A36" stroke="none"/></g>'
+        . '<rect x="122" y="72" width="96" height="196" rx="20" fill="url(#hp)"/><rect x="128" y="78" width="84" height="184" rx="15" fill="url(#hs)"/>'
+        . '<circle cx="170" cy="86" r="2.6" fill="#000"/><text x="170" y="138" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="34" fill="#F2EFE8" opacity=".92">9:41</text>'
+        . '<g fill="#F2EFE8" opacity=".85"><rect x="138" y="196" width="14" height="14" rx="4.5"/><rect x="163" y="196" width="14" height="14" rx="4.5"/><rect x="188" y="196" width="14" height="14" rx="4.5"/><rect x="138" y="222" width="14" height="14" rx="4.5"/><rect x="163" y="222" width="14" height="14" rx="4.5"/><rect x="188" y="222" width="14" height="14" rx="4.5"/></g>'
+        . '<circle cx="170" cy="170" r="56" fill="none" stroke="#F56A36" stroke-width="7" opacity=".9"/></svg>';
+}
+
+function hero(string $num, string $kicker, string $title, string $sub): string
+{
+    return '<header class="hero"><span class="mono">' . $num . ' · ' . $kicker . '</span><h1>' . $title . '</h1><p>' . $sub . '</p>' . hero_art() . '</header>';
+}
+
+
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 $csrf = $_SESSION['csrf'];
 $authed = !empty($_SESSION['admin']);
 $msg = '';
+$dryRun = '';
 $madeHash = '';
 $tabs = ['home' => 'Dashboard', 'setups' => 'Setups', 'push' => 'Notifications', 'docs' => 'Docs', 'site' => 'Site', 'account' => 'Account'];
 $tab = isset($tabs[$_GET['tab'] ?? '']) ? (string) $_GET['tab'] : 'home';
@@ -84,7 +133,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         else {
             $tapKey = $p('tap', 40);
             $tap = PUSH_TAP_TARGETS[$tapKey] ?? PUSH_TAP_TARGETS['play'];
-            $buttonUrl = $tapKey === 'url' ? $p('tap_url', 400) : (string) $tap[1];
+            $buttonUrl = $tapKey === 'url' ? $p('tap_url', 400) : ($tapKey === 'prime_feature' ? $tap[1] . rawurlencode($p('prime_feature', 60)) : (string) $tap[1]);
             $min = $p('min_version', 6); $max = $p('max_version', 6);
             switch ($p('versions', 10)) {
                 case 'older': $min = ''; $max = (string) ((int) $p('version_n', 6) - 1); break;
@@ -96,7 +145,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             if ($tap[2] && ($min === '' || (int) $min < $tap[2])) $min = (string) $tap[2];
             $changelog = array_values(array_filter(array_map('trim', preg_split('/\R/', $p('changelog', 2000)))));
             $data = [
-                'type' => 'update', 'update_id' => 'u' . time(), 'display' => $p('display', 20) ?: 'both',
+                'type' => 'update', 'update_id' => preg_replace('/[^A-Za-z0-9_.-]/', '', $p('campaign', 40)) ?: 'u' . time(), 'display' => $p('display', 20) ?: 'both',
                 'title' => $p('title', 120), 'body' => $p('body', 600),
                 'notification_title' => $p('notification_title', 120), 'notification_body' => $p('notification_body', 300),
                 'image_url' => $p('image_url', 400), 'video_url' => $p('video_url', 400),
@@ -107,7 +156,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'wifi_only' => !empty($_POST['wifi_only']) ? 'true' : '',
             ];
             if ($data['title'] === '' && $data['notification_title'] === '') { $msg = 'Give it a title.'; }
-            else {
+            elseif (!empty($_POST['dry'])) {
+                $target = $test ? ['token' => '…'] : ['topic' => $p('topic', 60) ?: 'updates'];
+                $dryRun = json_encode(['message' => $target + ['data' => array_filter($data, fn($v) => $v !== ''), 'android' => ['priority' => 'high', 'ttl' => '604800s']]], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                $msg = 'Nothing sent: this is the exact request Firebase would get.';
+            } else {
                 try {
                     $target = $test ? ['token' => $p('token', 400)] : ['topic' => $p('topic', 60) ?: 'updates'];
                     if ($test && $target['token'] === '') throw new RuntimeException('Paste the test device token.');
@@ -207,79 +260,161 @@ if ($authed && isset($_GET['get'])) {
 <meta name="robots" content="noindex">
 <title>Orion · admin</title>
 <style>
-  :root { --bg: #0d0e10; --panel: #15171a; --panel2: #1c1f23; --line: #272a30; --text: #ece9e2; --mute: #8d919a; --accent: #f56a36; --ok: #3fb68b; --warn: #e0a92e; --bad: #e5534b; }
+  /* The site's own look (src/styles/tokens.css): obsidian, ink, bone, Orion orange; Bricolage, Geist, Geist Mono. */
+  @font-face { font-family: 'Bricolage Grotesque'; src: url('fonts/bricolage-grotesque-latin.woff2') format('woff2'); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
+  @font-face { font-family: 'Geist'; src: url('fonts/geist-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: 'Geist Mono'; src: url('fonts/geist-mono-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+  :root {
+    --bg: #0B0B0C; --panel: #121214; --panel2: #1A1A1D; --ink3: #242428; --line: #2E2E33;
+    --text: #F2EFE8; --dim: #B9B6AE; --mute: #7C7A75; --accent: #F56A36; --ok: #3FB68B; --warn: #E0A92E; --bad: #E5534B; --sky: #8FD3FF;
+    --display: 'Bricolage Grotesque', system-ui, sans-serif; --sans: 'Geist', system-ui, -apple-system, sans-serif; --mono: 'Geist Mono', ui-monospace, Consolas, monospace;
+  }
   * { box-sizing: border-box; }
-  body { font: 14.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
-  a { color: #8fd3ff; }
-  code { font: 12.5px ui-monospace, Consolas, monospace; background: var(--panel2); padding: 1px 5px; border-radius: 5px; }
-  .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
-  nav { background: var(--panel); border-right: 1px solid var(--line); padding: 20px 12px; position: sticky; top: 0; height: 100vh; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; padding: 0 10px 20px; }
-  .brand i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--accent); display: block; }
-  nav a.tab { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: 10px; color: var(--text); text-decoration: none; margin-bottom: 2px; }
-  nav a.tab:hover { background: var(--panel2); }
-  nav a.tab.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 600; }
-  .pill { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--accent); color: #111; font-weight: 700; }
-  nav form { margin-top: 18px; padding: 0 4px; }
-  main { padding: 28px 32px 60px; max-width: 1100px; width: 100%; }
-  h1 { font-size: 24px; margin: 0 0 4px; } .sub { color: var(--mute); margin: 0 0 22px; }
-  h2 { font-size: 15px; margin: 0 0 12px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
-  .grid { display: grid; gap: 14px; } .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
-  .stat b { display: block; font-size: 28px; } .stat span { color: var(--mute); font-size: 13px; }
+  html { background: var(--bg); }
+  body { font: 15px/1.55 var(--sans); margin: 0; color: var(--text); background:
+      radial-gradient(900px 520px at 85% -10%, rgba(245,106,54,.16), transparent 60%),
+      radial-gradient(700px 500px at -10% 110%, rgba(245,106,54,.08), transparent 60%), var(--bg);
+    background-attachment: fixed; -webkit-font-smoothing: antialiased; }
+  body::before { content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .05; z-index: 100;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  code { font: 12.5px var(--mono); background: var(--panel2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; color: var(--dim); }
+  .mono { font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 500; }
+  .shell { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  nav { border-right: 1px solid var(--line); padding: 22px 14px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 2px;
+    background: linear-gradient(180deg, rgba(18,18,20,.92), rgba(11,11,12,.92)); backdrop-filter: blur(14px); }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 2px 10px 22px; }
+  .brand .mark { width: 30px; height: 30px; flex: none; }
+  .brand b { font: 800 19px/1 var(--display); font-stretch: 78%; letter-spacing: -.02em; }
+  .brand span { display: block; color: var(--mute); margin-top: 3px; }
+  nav a.tab { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 12px; color: var(--dim); text-decoration: none; font-weight: 500; transition: background .2s, color .2s; position: relative; }
+  nav a.tab svg { width: 18px; height: 18px; flex: none; opacity: .8; }
+  nav a.tab:hover { background: var(--panel2); color: var(--text); }
+  nav a.tab.on { color: var(--text); background: linear-gradient(90deg, rgba(245,106,54,.18), rgba(245,106,54,.04)); }
+  nav a.tab.on::before { content: ''; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+  nav a.tab.on svg { color: var(--accent); opacity: 1; }
+  .pill { margin-left: auto; font: 600 11px/1 var(--mono); padding: 4px 8px; border-radius: 99px; background: var(--accent); color: #111; box-shadow: 0 0 16px rgba(245,106,54,.55); }
+  nav .foot { margin-top: auto; padding: 12px 6px 0; border-top: 1px solid var(--line); }
+  nav .foot a { display: block; color: var(--mute); text-decoration: none; padding: 6px; } nav .foot a:hover { color: var(--text); }
+
+  /* Header of each tab: kicker, big display title, line, glowing orbit art */
+  main { padding: 30px 38px 70px; max-width: 1180px; width: 100%; }
+  .hero { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 26px; padding: 30px 32px; margin-bottom: 22px;
+    background: radial-gradient(500px 260px at 92% 30%, rgba(245,106,54,.28), transparent 70%), linear-gradient(135deg, #17171a, #0f0f11); }
+  .hero .mono { color: var(--accent); }
+  .hero h1 { font: 800 clamp(32px, 4.4vw, 52px)/.95 var(--display); font-stretch: 78%; letter-spacing: -.035em; margin: 10px 0 10px; max-width: 62%; }
+  .hero p { color: var(--dim); margin: 0; max-width: 60%; }
+  .hero .art { position: absolute; right: -30px; top: 50%; transform: translateY(-50%); width: 340px; height: 340px; opacity: .95; pointer-events: none; }
+  .hero .art .spin { transform-origin: 170px 170px; animation: orbit 40s linear infinite; }
+  @keyframes orbit { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .hero .art .spin { animation: none; } }
+  h2 { font: 700 20px/1.1 var(--display); font-stretch: 85%; letter-spacing: -.02em; margin: 0 0 12px; }
+  h2 .mono { color: var(--mute); margin-left: 8px; font-size: 11px; }
+
+  .card { background: linear-gradient(180deg, rgba(26,26,29,.85), rgba(18,18,20,.85)); border: 1px solid var(--line); border-radius: 22px; padding: 22px; margin-bottom: 18px; position: relative; }
+  .card.glow { border-color: rgba(245,106,54,.35); box-shadow: 0 0 0 1px rgba(245,106,54,.08) inset, 0 20px 60px -30px rgba(245,106,54,.5); }
+  .grid { display: grid; gap: 16px; } .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+
+  /* Stat tiles */
+  .stat { padding: 20px; overflow: hidden; transition: transform .25s, border-color .25s; }
+  .stat:hover { transform: translateY(-3px); border-color: rgba(245,106,54,.45); }
   .stat a { text-decoration: none; color: inherit; display: block; }
-  label { display: block; font-size: 12.5px; color: var(--mute); margin: 12px 0 5px; }
-  input[type=text], input[type=password], input[type=url], input[type=number], input[type=datetime-local], input[type=email], select, textarea {
-    font: inherit; width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); }
-  textarea { min-height: 90px; resize: vertical; }
-  input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); border-color: transparent; }
-  button, .btn { font: inherit; font-weight: 600; padding: 8px 15px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); cursor: pointer; text-decoration: none; display: inline-block; }
-  button:hover { filter: brightness(1.15); }
-  button.ok { background: var(--accent); border-color: var(--accent); color: #111; }
-  button.green { background: var(--ok); border-color: var(--ok); color: #071; color: #06140e; }
-  button.danger { color: var(--bad); }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  .msg { padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); margin-bottom: 18px; }
-  .hint { color: var(--mute); font-size: 13px; margin: 6px 0 0; }
+  .stat .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px; color: var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 16%, transparent); box-shadow: 0 0 24px -6px var(--c, var(--accent)); }
+  .stat .ic svg { width: 19px; height: 19px; }
+  .stat b { display: block; font: 800 46px/1 var(--display); font-stretch: 78%; letter-spacing: -.03em; }
+  .stat span { color: var(--mute); }
+  .stat::after { content: ''; position: absolute; right: -40px; bottom: -40px; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c, var(--accent)) 22%, transparent), transparent 70%); }
+
+  /* Forms */
+  label { display: block; font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin: 16px 0 7px; }
+  label.check { text-transform: none; letter-spacing: 0; font: 14px var(--sans); color: var(--dim); display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  input[type=text], input[type=password], input[type=url], input[type=number], input[type=datetime-local], input[type=email], input[type=file], select, textarea {
+    font: inherit; width: 100%; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(11,11,12,.7); color: var(--text); transition: border-color .2s, box-shadow .2s; }
+  select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--mute) 50%), linear-gradient(135deg, var(--mute) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+  optgroup { color: var(--mute); background: var(--panel); } option { color: var(--text); background: var(--panel); }
+  textarea { min-height: 96px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: rgba(245,106,54,.7); box-shadow: 0 0 0 4px rgba(245,106,54,.15); }
+  button, .btn { font: 600 14px/1 var(--sans); padding: 12px 20px; border-radius: 28px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: transform .15s, background .2s, box-shadow .2s, border-radius .25s; }
+  button:hover, .btn:hover { background: var(--ink3); }
+  button:active { transform: scale(.97); }
+  button.ok { background: var(--accent); border-color: var(--accent); color: #111; box-shadow: 0 8px 26px -10px rgba(245,106,54,.9); }
+  button.ok:hover { background: #ff7a48; border-radius: 14px; }
+  button.green { background: var(--ok); border-color: var(--ok); color: #05140e; box-shadow: 0 8px 24px -12px rgba(63,182,139,.9); }
+  button.danger { color: var(--bad); border-color: rgba(229,83,75,.35); background: rgba(229,83,75,.06); }
+  button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .msg { padding: 14px 18px; border-radius: 16px; margin-bottom: 18px; border: 1px solid rgba(245,106,54,.4); background: linear-gradient(90deg, rgba(245,106,54,.16), rgba(245,106,54,.04)); }
+  .hint { color: var(--mute); font-size: 13.5px; margin: 8px 0 0; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .setup { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); align-items: start; }
+  .tag { font: 500 10.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 5px 9px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--line); color: var(--dim); }
+  .tag.kind-orion { color: #111; background: var(--accent); border-color: var(--accent); }
+  .tag.kind-odock { color: var(--sky); border-color: rgba(143,211,255,.4); background: rgba(143,211,255,.08); }
+
+  /* Setups */
+  .setup { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; padding: 20px 0; border-top: 1px solid var(--line); align-items: start; }
   .setup:first-of-type { border-top: 0; }
-  .shots { display: flex; gap: 6px; } .shots img { width: 78px; height: 160px; object-fit: cover; border-radius: 10px; background: var(--panel2); }
-  .shots .none { width: 78px; height: 160px; border-radius: 10px; background: var(--panel2); display: grid; place-items: center; color: var(--mute); font-size: 12px; text-align: center; }
-  .setup .meta small { color: var(--mute); }
-  .tag { font-size: 11.5px; padding: 2px 8px; border-radius: 99px; background: var(--panel2); color: var(--mute); }
-  .acts { display: flex; flex-direction: column; gap: 8px; min-width: 120px; }
-  .log { width: 100%; border-collapse: collapse; font-size: 13.5px; } .log td, .log th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } .log th { color: var(--mute); font-weight: 500; }
-  .seg { display: inline-flex; background: var(--panel2); border-radius: 10px; padding: 3px; gap: 3px; flex-wrap: wrap; }
-  .seg input { display: none; } .seg label { margin: 0; padding: 6px 12px; border-radius: 8px; cursor: pointer; color: var(--text); font-size: 13.5px; }
-  .seg input:checked + label { background: var(--accent); color: #111; font-weight: 600; }
-  .phone { width: 300px; border-radius: 30px; background: #000; padding: 12px; border: 1px solid #333; position: sticky; top: 20px; }
-  .phone .scr { background: linear-gradient(160deg, #3b2a5a, #1b1020 60%); border-radius: 22px; min-height: 520px; padding: 14px 10px; }
-  .noti { background: rgba(32,33,38,.96); border-radius: 18px; padding: 12px 14px; font-size: 13px; }
-  .noti .app { color: var(--mute); font-size: 11.5px; margin-bottom: 4px; display: flex; gap: 6px; align-items: center; } .noti .app i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); display: inline-block; }
-  .noti b { display: block; } .noti img { width: 100%; border-radius: 10px; margin-top: 8px; max-height: 140px; object-fit: cover; }
-  .dlg { margin-top: 16px; background: #22242a; border-radius: 20px; padding: 16px; font-size: 13px; } .dlg b { font-size: 16px; display: block; margin-bottom: 6px; }
-  .dlg ul { padding-left: 18px; margin: 8px 0; } .dlg .bt { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; } .dlg .bt span { padding: 6px 12px; border-radius: 99px; background: var(--accent); color: #111; font-weight: 600; } .dlg .bt span.ghost { background: none; color: var(--text); }
-  details { background: var(--panel2); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; } details summary { cursor: pointer; font-weight: 600; }
-  details summary .tag { margin-left: 8px; background: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--accent); }
-  .busy { position: fixed; inset: 0; background: rgba(8,9,11,.72); backdrop-filter: blur(6px); display: grid; place-items: center; z-index: 50; }
+  .shots { display: flex; gap: 8px; }
+  .shots a { display: block; padding: 4px; border-radius: 20px; background: linear-gradient(145deg, #4a4c52, #121214 40%, #2c2d31); box-shadow: 0 14px 30px -16px rgba(245,106,54,.5); transition: transform .2s; }
+  .shots a:hover { transform: translateY(-3px) rotate(-1deg); }
+  .shots img { width: 86px; height: 186px; object-fit: cover; border-radius: 16px; display: block; background: var(--panel2); }
+  .shots .none { width: 94px; height: 194px; border-radius: 20px; border: 1px dashed var(--line); display: grid; place-items: center; color: var(--mute); font: 500 10px/1.4 var(--mono); text-transform: uppercase; text-align: center; }
+  .setup .meta b { font: 700 22px/1.1 var(--display); font-stretch: 82%; letter-spacing: -.02em; }
+  .setup .meta small { color: var(--mute); font-family: var(--mono); }
+  .acts { display: flex; flex-direction: column; gap: 8px; min-width: 140px; }
+
+  /* Push */
+  .log { width: 100%; border-collapse: collapse; font-size: 14px; } .log td, .log th { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--line); vertical-align: top; } .log th { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+  .seg { display: inline-flex; background: rgba(11,11,12,.7); border: 1px solid var(--line); border-radius: 99px; padding: 4px; gap: 2px; flex-wrap: wrap; }
+  .seg input { display: none; } .seg label { margin: 0; padding: 8px 14px; border-radius: 99px; cursor: pointer; color: var(--dim); font: 500 13.5px var(--sans); text-transform: none; letter-spacing: 0; transition: background .2s, color .2s; }
+  .seg input:checked + label { background: var(--accent); color: #111; font-weight: 600; box-shadow: 0 4px 16px -6px rgba(245,106,54,.9); }
+  .phone { width: 300px; border-radius: 44px; padding: 9px; position: sticky; top: 24px;
+    background: linear-gradient(145deg, #4a4c52, #1d1e22 35%, #0c0c0e 60%, #3a3c42); box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset, 0 40px 80px -30px rgba(245,106,54,.55), 0 10px 30px rgba(0,0,0,.6); }
+  .phone .scr { position: relative; border-radius: 36px; min-height: 560px; padding: 34px 11px 14px; overflow: hidden;
+    background: radial-gradient(120% 70% at 80% 10%, rgba(245,106,54,.55), transparent 60%), radial-gradient(90% 60% at 0% 100%, rgba(143,211,255,.25), transparent 60%), #120d14; }
+  .phone .scr::before { content: ''; position: absolute; top: 12px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #000; }
+  .phone .clock { text-align: center; font: 800 64px/1 var(--display); font-stretch: 75%; letter-spacing: -.04em; color: rgba(255,255,255,.92); margin: 8px 0 16px; }
+  .noti { background: rgba(28,28,32,.88); backdrop-filter: blur(14px); border-radius: 22px; padding: 13px 15px; font-size: 13px; border: 1px solid rgba(255,255,255,.06); }
+  .noti .app { color: var(--mute); font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; display: flex; gap: 7px; align-items: center; }
+  .noti .app i { width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid var(--accent); display: inline-block; }
+  .noti b { display: block; font-size: 14px; } .noti img { width: 100%; border-radius: 12px; margin-top: 9px; max-height: 140px; object-fit: cover; }
+  .dlg { margin-top: 14px; background: rgba(26,26,29,.96); border-radius: 26px; padding: 14px; font-size: 13px; border: 1px solid rgba(255,255,255,.06); }
+  .dlg video { width: 100%; border-radius: 16px; margin-bottom: 10px; display: block; }
+  .dlg b { font: 700 19px/1.1 var(--display); font-stretch: 82%; display: block; margin-bottom: 6px; }
+  .dlg ul { padding-left: 18px; margin: 8px 0; color: var(--dim); } .dlg .bt { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; }
+  .dlg .bt span { padding: 8px 14px; border-radius: 99px; background: var(--accent); color: #111; font-weight: 600; } .dlg .bt span.ghost { background: none; color: var(--dim); }
+  pre.dry { background: #050506; border: 1px solid var(--line); border-radius: 16px; padding: 16px; font: 12.5px/1.5 var(--mono); color: var(--dim); overflow: auto; max-height: 420px; }
+  details { background: rgba(11,11,12,.55); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; margin-bottom: 8px; }
+  details summary { cursor: pointer; font-weight: 600; } details[open] summary { margin-bottom: 4px; }
+  details summary .tag { margin-left: 8px; background: rgba(245,106,54,.15); border-color: rgba(245,106,54,.4); color: var(--accent); }
+
+  /* Sign in */
+  .login { max-width: 420px; margin: 12vh auto; padding: 0 16px; }
+  .login .brand { justify-content: center; padding-bottom: 26px; } .login .brand .mark { width: 44px; height: 44px; } .login .brand b { font-size: 30px; }
+  .login .card { padding: 30px; }
+
+  /* Busy dialog */
+  .busy { position: fixed; inset: 0; background: rgba(8,9,11,.72); backdrop-filter: blur(8px); display: grid; place-items: center; z-index: 50; }
   .busy[hidden] { display: none; }
-  .busy .box { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 26px 30px; width: min(380px, 90vw); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
-  .busy .spin { width: 42px; height: 42px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid var(--panel2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
-  .busy b { display: block; font-size: 16px; margin-bottom: 6px; } .busy p { margin: 0; color: var(--mute); font-size: 13.5px; min-height: 2.6em; }
-  .busy .bar { height: 4px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 16px; } .busy .bar i { display: block; height: 100%; width: 30%; background: var(--accent); border-radius: 99px; animation: slide 1.4s ease-in-out infinite; }
+  .busy .box { background: linear-gradient(180deg, #1a1a1d, #121214); border: 1px solid rgba(245,106,54,.35); border-radius: 26px; padding: 30px 32px; width: min(400px, 90vw); text-align: center; box-shadow: 0 30px 80px -30px rgba(245,106,54,.6); }
+  .busy .spin { width: 52px; height: 52px; margin: 0 auto 18px; border-radius: 50%; border: 4px solid var(--panel2); border-top-color: var(--accent); animation: spin .8s linear infinite; box-shadow: 0 0 30px -6px rgba(245,106,54,.8); }
+  .busy b { display: block; font: 700 22px/1.1 var(--display); font-stretch: 82%; margin-bottom: 8px; } .busy p { margin: 0; color: var(--dim); font-size: 14px; min-height: 2.6em; }
+  .busy .bar { height: 4px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 18px; } .busy .bar i { display: block; height: 100%; width: 30%; background: var(--accent); border-radius: 99px; animation: slide 1.4s ease-in-out infinite; }
   @keyframes spin { to { transform: rotate(360deg); } } @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
-  .login { max-width: 380px; margin: 14vh auto; } .login .card { padding: 28px; }
-  @media (max-width: 860px) {
-    .shell { grid-template-columns: 1fr; } nav { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 4px; padding: 12px; } .brand { width: 100%; padding-bottom: 8px; } nav form { margin: 0; }
-    main { padding: 18px 14px 50px; } .g2, .g3, .g4 { grid-template-columns: 1fr 1fr; } .setup { grid-template-columns: 1fr; } .acts { flex-direction: row; } .phone { position: static; width: 100%; max-width: 320px; }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; } nav { position: static; height: auto; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 12px; } nav .foot { margin: 0; border: 0; padding: 0; display: flex; }
+    .brand { width: 100%; padding-bottom: 8px; } nav a.tab.on::before { display: none; }
+    main { padding: 18px 14px 60px; } .g2, .g3, .g4 { grid-template-columns: 1fr 1fr; } .setup { grid-template-columns: 1fr; } .acts { flex-direction: row; }
+    .phone { position: static; width: 100%; max-width: 320px; margin: 0 auto; } .hero h1, .hero p { max-width: 100%; } .hero .art { opacity: .25; right: -120px; }
+    form.grid[data-push-form] { grid-template-columns: 1fr !important; }
   }
 </style>
 </head>
 <body>
 <?php if (!$authed): ?>
 <div class="login">
-  <div class="brand" style="justify-content:center"><i></i> Orion admin</div>
+  <div class="brand"><?= orion_mark() ?><div><b>Orion</b><span class="mono">Control room</span></div></div>
   <?php if ($msg): ?><p class="msg"><?= h($msg) ?></p><?php endif; ?>
   <div class="card">
   <?php if (admin_hash() === ''): ?>
@@ -320,23 +455,24 @@ if ($authed && isset($_GET['get'])) {
 ?>
 <div class="shell">
   <nav>
-    <div class="brand"><i></i> Orion admin</div>
+    <div class="brand"><?= orion_mark() ?><div><b>Orion</b><span class="mono">Control room</span></div></div>
     <?php foreach ($tabs as $id => $label): ?>
-      <a class="tab <?= $tab === $id ? 'on' : '' ?>" href="admin.php?tab=<?= $id ?>"><?= h($label) ?>
+      <a class="tab <?= $tab === $id ? 'on' : '' ?>" href="admin.php?tab=<?= $id ?>"><?= icon($id) ?><?= h($label) ?>
         <?php if ($id === 'setups' && $pendingList): ?><span class="pill"><?= count($pendingList) ?></span><?php endif; ?></a>
     <?php endforeach; ?>
-    <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><button name="act" value="logout" style="width:100%">Sign out</button></form>
+    <div class="foot"><a href="https://orionlauncher.space" target="_blank" rel="noopener" class="row" style="gap:8px"><span style="width:16px;display:inline-flex"><?= icon('ext') ?></span> View the site</a>
+      <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><button name="act" value="logout" style="width:100%;margin-top:8px"><?= icon('out') ?> Sign out</button></form></div>
   </nav>
   <main>
   <?php if ($msg): ?><p class="msg"><?= h($msg) ?></p><?php endif; ?>
 
   <?php if ($tab === 'home'): ?>
-    <h1>Dashboard</h1><p class="sub">Everything about orionlauncher.space and the app's pushes, in one place.</p>
+    <?= hero('01', 'OVERVIEW', 'Dashboard', 'Everything about orionlauncher.space and the app\'s pushes, in one place.') ?>
     <div class="grid g4">
-      <div class="card stat"><a href="admin.php?tab=setups"><b style="color:<?= $pendingList ? 'var(--accent)' : 'inherit' ?>"><?= count($pendingList) ?></b><span>setups waiting</span></a></div>
-      <div class="card stat"><a href="admin.php?tab=setups#live"><b><?= count($liveList) ?></b><span>setups live</span></a></div>
-      <div class="card stat"><a href="admin.php?tab=push"><b><?= count($pushLog) ?></b><span>pushes sent<?= $fcm ? '' : ' · key missing' ?></span></a></div>
-      <div class="card stat"><a href="admin.php?tab=docs"><b><?= count($docs['notes']) + count($docs['fixes']) + ($docs['banner']['text'] !== '' ? 1 : 0) ?></b><span>docs edits live</span></a></div>
+      <div class="card stat" style="--c:#F56A36"><a href="admin.php?tab=setups"><span class="ic"><?= icon('setups') ?></span><b style="color:<?= $pendingList ? 'var(--accent)' : 'inherit' ?>"><?= count($pendingList) ?></b><span>setups waiting</span></a></div>
+      <div class="card stat" style="--c:#3FB68B"><a href="admin.php?tab=setups#live"><span class="ic"><?= icon('live') ?></span><b><?= count($liveList) ?></b><span>setups live</span></a></div>
+      <div class="card stat" style="--c:#8FD3FF"><a href="admin.php?tab=push"><span class="ic"><?= icon('push') ?></span><b><?= count($pushLog) ?></b><span>pushes sent<?= $fcm ? '' : ' · key missing' ?></span></a></div>
+      <div class="card stat" style="--c:#E0A92E"><a href="admin.php?tab=docs"><span class="ic"><?= icon('docsedit') ?></span><b><?= count($docs['notes']) + count($docs['fixes']) + ($docs['banner']['text'] !== '' ? 1 : 0) ?></b><span>docs edits live</span></a></div>
     </div>
     <div class="grid g2">
       <div class="card">
@@ -355,9 +491,9 @@ if ($authed && isset($_GET['get'])) {
     </table></div><?php endif; ?>
 
   <?php elseif ($tab === 'setups'): ?>
-    <h1>Setups</h1><p class="sub">Approve to publish on the gallery. Reject deletes the upload for good. Nothing with nudity, hate or someone else's private data.</p>
+    <?= hero('02', 'COMMUNITY', 'Setups', 'Approve to publish on the gallery. Reject deletes the upload for good. Nothing with nudity, hate or someone else\'s private data.') ?>
     <?php foreach (['Waiting for review' => [dir_pending(), true, $pendingList, 'pending'], 'Live' => [dir_files(), false, $liveList, 'live']] as $label => [$dir, $pending, $files, $anchor]): ?>
-      <div class="card" id="<?= $anchor ?>">
+      <div class="card <?= $pending && $files ? 'glow' : '' ?>" id="<?= $anchor ?>">
         <div class="row" style="justify-content:space-between"><h2><?= h($label) ?> · <?= count($files) ?></h2>
           <?php if (!$pending && $files): ?><input type="text" placeholder="Filter…" style="max-width:220px" data-filter></div><?php else: ?></div><?php endif; ?>
         <?php if (!$files): ?><p class="hint"><?= $pending ? 'Nothing waiting. 🎉' : 'Nothing live yet.' ?></p><?php endif; ?>
@@ -374,7 +510,7 @@ if ($authed && isset($_GET['get'])) {
           <div class="meta">
             <b style="font-size:16px"><?= h((string) ($l['title'] ?? $name)) ?></b> <small>@<?= h((string) ($l['author'] ?? '')) ?></small>
             <p style="margin:6px 0"><?= h((string) ($l['description'] ?? '')) ?: '<small>No description.</small>' ?></p>
-            <div class="row"><span class="tag"><?= substr($name, -6) === '.odock' ? 'Edge Deck' : 'Orion' ?></span><span class="tag"><?= number_format($size / 1048576, 2) ?> MB</span><span class="tag"><?= date('M j, H:i', $mtime) ?></span><a href="<?= h($url) ?>" style="font-size:13px">download</a></div>
+            <div class="row"><?php if (substr($name, -6) === '.odock'): ?><span class="tag kind-odock">.odock · look only</span><?php else: ?><span class="tag kind-orion">.orion · whole setup</span><?php if (!$pending && is_file("$dir/" . look_name($name))): ?><span class="tag kind-odock">+ .odock made</span><?php elseif ($pending): ?><span class="tag">.odock made on approve</span><?php endif; ?><?php endif; ?><span class="tag"><?= number_format($size / 1048576, 2) ?> MB</span><span class="tag"><?= date('M j, H:i', $mtime) ?></span><a href="<?= h($url) ?>" style="font-size:13px">download</a></div>
           </div>
           <form method="post" class="acts"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="name" value="<?= h($name) ?>">
             <?php if ($pending): ?>
@@ -390,7 +526,7 @@ if ($authed && isset($_GET['get'])) {
     <?php endforeach; ?>
 
   <?php elseif ($tab === 'push'): ?>
-    <h1>Notifications</h1><p class="sub">Send an update notification and/or the in-app update dialog to Orion users through Firebase.</p>
+    <?= hero('03', 'FIREBASE PUSH', 'Notifications', 'Send an update notification and/or the in-app update dialog to Orion users through Firebase.') ?>
     <?php if (!$fcm): ?>
       <div class="card"><h2>1 · Connect Firebase</h2>
         <p class="hint">Firebase console → <b>orion-launcher-app</b> → Project settings → Service accounts → <b>Generate new private key</b>. Upload that JSON here once; it's stored in the private <code>data/</code> folder and every admin can send.</p>
@@ -408,26 +544,32 @@ if ($authed && isset($_GET['get'])) {
         <label>Message</label><textarea name="body" maxlength="600" placeholder="Faster drawer, new clocks and lyrics under the clock." data-pv="body"></textarea>
         <label>What's new (one per line, shown in the dialog)</label><textarea name="changelog" placeholder="Song lyrics under the clock&#10;Smaller backups&#10;Bug fixes" data-pv="changelog"></textarea>
         <div class="grid g2"><div><label>Picture URL (optional)</label><input type="url" name="image_url" placeholder="https://…/banner.jpg" data-pv="image"></div>
-          <div><label>Video URL for the dialog (optional)</label><input type="url" name="video_url" placeholder="https://…/whatsnew.mp4"></div></div>
-        <div class="grid g2"><div><label>Tapping opens</label><select name="tap" data-tap><?php foreach (PUSH_TAP_TARGETS as $k => [$t, , $since]): ?><option value="<?= h($k) ?>"><?= h($t) ?><?= $since ? " (v$since+)" : '' ?></option><?php endforeach; ?></select></div>
-          <div data-tap-url hidden><label>Link</label><input type="url" name="tap_url" placeholder="https://orionlauncher.space/docs"></div></div>
+          <div><label>Video URL for the dialog (optional)</label><input type="url" name="video_url" placeholder="https://…/whatsnew.mp4" data-pv="video"></div></div>
+        <div class="grid g2"><div><label>Tapping opens</label><select name="tap" data-tap><?php $groups = ['Store & Prime' => ['play', 'prime', 'prime_feature', 'url'], 'Features (lands on the row)' => [], 'Settings pages' => ['settings']];
+            foreach (PUSH_TAP_TARGETS as $k => $_) { if (strpos($k, 'f:') === 0) $groups['Features (lands on the row)'][] = $k; elseif (strpos($k, 'p:') === 0) $groups['Settings pages'][] = $k; }
+            foreach ($groups as $g => $keys): ?><optgroup label="<?= h($g) ?>"><?php foreach ($keys as $k): [$t, , $since] = PUSH_TAP_TARGETS[$k]; ?><option value="<?= h($k) ?>"><?= h($t) ?><?= $since ? " · v$since+" : '' ?></option><?php endforeach; ?></optgroup><?php endforeach; ?></select>
+            <p class="hint">Older app versions that don't know the target are left out automatically.</p></div>
+          <div data-tap-url hidden><label>Link</label><input type="url" name="tap_url" placeholder="https://…  or  orion://…"></div>
+          <div data-tap-feature hidden><label>Feature name on the sheet</label><input type="text" name="prime_feature" maxlength="60" placeholder="Edge Deck"></div></div>
         <label>Who gets it (app version code; the latest release is <?= h((string) (cfg('app_version_code') ?: 25)) ?>)</label>
         <div class="row"><div class="seg"><?php foreach (['all' => 'Everyone', 'older' => 'Older than', 'only' => 'Only', 'newer' => 'This and newer'] as $v => $t): ?><input type="radio" name="versions" id="v-<?= $v ?>" value="<?= $v ?>" <?= $v === 'all' ? 'checked' : '' ?>><label for="v-<?= $v ?>"><?= $t ?></label><?php endforeach; ?></div>
           <input type="number" name="version_n" min="1" max="9999" placeholder="25" style="width:90px"></div>
         <details style="margin-top:14px"><summary>More options</summary>
           <div class="grid g2"><div><label>Notification title (if different)</label><input type="text" name="notification_title" maxlength="120"></div><div><label>Notification text (if different)</label><input type="text" name="notification_body" maxlength="300"></div></div>
           <div class="grid g2"><div><label>Dismiss button</label><input type="text" name="dismiss_text" maxlength="40" placeholder="Later"></div><div><label>Stop showing after</label><input type="datetime-local" name="expires"></div></div>
-          <label><input type="checkbox" name="wifi_only" value="1"> Download the video on Wi-Fi only</label>
+          <div class="grid g2"><div><label>Campaign id</label><input type="text" name="campaign" maxlength="40" placeholder="New each send"><p class="hint">Same id = a phone that already saw it won't show it again.</p></div>
+          <div><label>&nbsp;</label><label class="check"><input type="checkbox" name="wifi_only" value="1"> Download the video on Wi-Fi only</label></div></div>
           <label>Topic</label><input type="text" name="topic" value="updates" pattern="[A-Za-z0-9_.~%-]+"><p class="hint"><code>updates</code> reaches every install; <code>updates_v25</code> only version 25.</p>
         </details>
         <label>Send to</label>
         <div class="row"><div class="seg"><input type="radio" name="send_to" id="s-all" value="topic" checked><label for="s-all">Everyone on the topic</label><input type="radio" name="send_to" id="s-token" value="token"><label for="s-token">One device (FCM token)</label></div></div>
         <div data-token><label>Test device FCM token</label><input type="text" name="token" placeholder="The device's FCM registration token" data-token-input></div>
-        <p style="margin-top:16px"><button class="ok" <?= $fcm ? '' : 'disabled' ?> data-send data-busy="Sending the notification">Send to everyone</button></p>
+        <p class="row" style="margin-top:16px"><button class="ok" <?= $fcm ? '' : 'disabled' ?> data-send data-busy="Sending the notification">Send to everyone</button><button name="dry" value="1" formnovalidate>Show the request</button></p>
+        <?php if ($dryRun): ?><pre class="dry"><?= h($dryRun) ?></pre><?php endif; ?>
       </div>
-      <div><div class="phone"><div class="scr">
+      <div><div class="phone"><div class="scr"><div class="clock">9:41</div>
         <div class="noti" data-pv-noti><div class="app"><i></i> Orion · now</div><b data-o="title">Orion 2.6 is here</b><span data-o="body">Faster drawer, new clocks…</span><img data-o="image" hidden alt=""></div>
-        <div class="dlg" data-pv-dlg><b data-o="title">Orion 2.6 is here</b><span data-o="body"></span><ul data-o="changelog"></ul><div class="bt"><span class="ghost">Later</span><span data-o="button">Update</span></div></div>
+        <div class="dlg" data-pv-dlg><video data-o="video" muted loop playsinline autoplay hidden></video><b data-o="title">Orion 2.6 is here</b><span data-o="body"></span><ul data-o="changelog"></ul><div class="bt"><span class="ghost">Later</span><span data-o="button">Update</span></div></div>
       </div></div><p class="hint" style="text-align:center">Preview</p></div>
     </form>
     <?php if ($fcm): ?>
@@ -442,7 +584,7 @@ if ($authed && isset($_GET['get'])) {
     </div>
 
   <?php elseif ($tab === 'docs'): ?>
-    <h1>Docs</h1><p class="sub">Edit what <a href="https://orionlauncher.space/docs" target="_blank">orionlauncher.space/docs</a> shows, live within a couple of minutes, no rebuild. Text: blank line = new paragraph, <code>- </code> = bullet, <code>**bold**</code>, <code>[text](https://link)</code>.</p>
+    <?= hero('04', 'LIVE EDITS', 'Docs', 'Edit what <a href="https://orionlauncher.space/docs" target="_blank">orionlauncher.space/docs</a> shows, live within a couple of minutes, no rebuild. Text: blank line = new paragraph, <code>- </code> = bullet, <code>**bold**</code>, <code>[text](https://link)</code>.') ?>
     <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="docs_save">
       <div class="card"><h2>Banner at the top of the docs</h2>
         <div class="seg" style="margin-bottom:8px"><?php foreach (['info' => 'Info', 'new' => 'New', 'warn' => 'Heads-up'] as $v => $t): ?><input type="radio" name="banner_tone" id="t-<?= $v ?>" value="<?= $v ?>" <?= $docs['banner']['tone'] === $v ? 'checked' : '' ?>><label for="t-<?= $v ?>"><?= $t ?></label><?php endforeach; ?></div>
@@ -458,7 +600,7 @@ if ($authed && isset($_GET['get'])) {
     </form>
 
   <?php elseif ($tab === 'site'): ?>
-    <h1>Site</h1><p class="sub">The look of orionlauncher.space and pulling new versions from GitHub.</p>
+    <?= hero('05', 'ORIONLAUNCHER.SPACE', 'Site', 'The look of orionlauncher.space and pulling new versions from GitHub.') ?>
     <div class="card"><h2>Festive theme</h2><p class="hint">Visitors only get an on/off button; the theme is chosen here.</p>
       <form method="post" class="row" style="margin-top:10px"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="site_theme">
         <select name="festival" style="max-width:320px"><?php foreach (SITE_FESTIVALS as $id => $label): ?><option value="<?= h($id) ?>" <?= $site['festival'] === $id ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select>
@@ -471,7 +613,7 @@ if ($authed && isset($_GET['get'])) {
       </form></div>
 
   <?php elseif ($tab === 'account'): ?>
-    <h1>Account</h1><p class="sub">All admins share one password. Telegram alerts go to every admin id listed.</p>
+    <?= hero('06', 'ADMINS', 'Account', 'All admins share one password. Telegram alerts go to every admin id listed.') ?>
     <div class="grid g2" style="align-items:start">
       <form method="post" class="card"><h2>Telegram bot</h2><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="telegram">
         <p class="hint">New setups arrive in Telegram with their screenshots, the file and <b>Approve / Reject</b> buttons. The bot also takes commands: /pending, /theme, /push, /banner, /update, /stats.</p>
@@ -512,9 +654,12 @@ if ($authed && isset($_GET['get'])) {
       f.querySelector('[data-token-input]').required = test;
       var b = f.querySelector('[data-send]'); b.textContent = test ? 'Send to that device' : 'Send to everyone';
       f.querySelector('[data-tap-url]').hidden = f.querySelector('[data-tap]').value !== 'url';
+      f.querySelector('[data-tap-feature]').hidden = f.querySelector('[data-tap]').value !== 'prime_feature';
+      var vid = f.querySelector('[data-o=video]'); var vu = val('video'); vid.hidden = !/^https:\/\//.test(vu); if (!vid.hidden && vid.getAttribute('src') !== vu) vid.src = vu;
     };
     f.addEventListener('input', upd); f.addEventListener('change', upd); upd();
     f.addEventListener('submit', function (e) {
+      if (e.submitter && e.submitter.name === 'dry') return;
       if (!f.querySelector('#s-token').checked && !confirm('Send this to everyone who has Orion?')) e.preventDefault();
     });
     var tok = f.querySelector('[data-token-input]');
