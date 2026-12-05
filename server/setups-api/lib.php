@@ -1229,7 +1229,7 @@ function run_update(string $which): string
         $inst = installed_version();
         if ($which === 'api') {
             $dest = __DIR__;
-            $protect = ['config.php', 'files/', 'pending/', 'data/'];
+            $protect = ['config.php', 'files/', 'pending/', 'data/', 'media/'];
             $prune = false;
         } else {
             $dest = (string) cfg('site_root');
@@ -1269,12 +1269,81 @@ function run_update(string $which): string
 }
 
 /** The bot's command menu. */
+/* ---------- Push composer (Telegram bot) ---------- */
+
+const PUSH_FIELDS = [
+    'title' => ['Title', 'Send the title (up to 120 characters).', 120],
+    'body' => ['Message', 'Send the message (up to 600 characters).', 600],
+    'changelog' => ["What's new", "Send what's new, one item per line (up to 12). Shown in the dialog.", 2000],
+    'image_url' => ['Picture', 'Send a picture (as a photo), or a https:// link to one.', 400],
+    'video_url' => ['Video', 'Send a video for the dialog (up to 20 MB), or a https:// link to an .mp4.', 400],
+    'button_text' => ['Button text', 'Send the button text, e.g. Update or Try it.', 40],
+    'dismiss_text' => ['Dismiss text', 'Send the dismiss button text, e.g. Later.', 40],
+    'tap_arg' => ['Link', '', 400],
+    'version_n' => ['Version', '', 6],
+    'test_token' => ['Test phone', "Send the FCM registration token of your test phone. Orion doesn't show it: take it from a debug build's log (FirebaseMessaging.getInstance().token) or Firebase console → Messaging → Send test message.", 400],
+];
+
+const PUSH_DISPLAY = ['both' => '🔔 + 🪟 Notification and dialog', 'notification' => '🔔 Notification only', 'dialog' => '🪟 In-app dialog only'];
+const PUSH_EXPIRY = [0, 1, 3, 7, 30];
+
+/** A fresh notification draft for the bot's composer. */
+function push_draft_new(): array
+{
+    return ['title' => '', 'body' => '', 'display' => 'both', 'image_url' => '', 'video_url' => '', 'button_text' => '', 'dismiss_text' => '',
+        'tap' => 'play', 'tap_arg' => '', 'changelog' => [], 'versions' => 'all', 'version_n' => '', 'wifi_only' => false, 'expires' => 0,
+        'campaign' => 'u' . date('ymdHi')];
+}
+
+/** The FCM data for a draft: the same fields and rules as admin.php → Notifications. Returns [data, versions label]. */
+function push_data(array $d): array
+{
+    $tap = PUSH_TAP_TARGETS[$d['tap']] ?? PUSH_TAP_TARGETS['play'];
+    $url = $d['tap'] === 'url' ? (string) $d['tap_arg'] : ($d['tap'] === 'prime_feature' ? $tap[1] . rawurlencode((string) $d['tap_arg']) : (string) $tap[1]);
+    $n = (int) $d['version_n'];
+    [$min, $max] = match ($d['versions']) { 'older' => ['', (string) ($n - 1)], 'only' => [(string) $n, (string) $n], 'newer' => [(string) $n, ''], default => ['', ''] };
+    if ($tap[2] && ($min === '' || (int) $min < $tap[2])) $min = (string) $tap[2];
+    $data = [
+        'type' => 'update', 'update_id' => (string) $d['campaign'], 'display' => (string) $d['display'],
+        'title' => (string) $d['title'], 'body' => (string) $d['body'],
+        'image_url' => (string) $d['image_url'], 'video_url' => (string) $d['video_url'],
+        'button_text' => (string) $d['button_text'], 'button_url' => $url, 'dismiss_text' => (string) $d['dismiss_text'],
+        'min_version' => $min, 'max_version' => $max,
+        'expires_at' => $d['expires'] ? (string) (time() + (int) $d['expires'] * 86400) : '',
+        'changelog' => $d['changelog'] ? json_encode(array_values($d['changelog']), JSON_UNESCAPED_UNICODE) : '',
+        'wifi_only' => $d['wifi_only'] ? 'true' : '',
+    ];
+    return [$data, trim(($min !== '' ? "$min+" : '') . ($max !== '' ? " ≤$max" : '')) ?: 'all'];
+}
+
+/** Public base of the API (https://api.example/), from public_base (…/files). */
+function api_base(): string
+{
+    return rtrim(preg_replace('#/files/?$#', '', (string) cfg('public_base')), '/') . '/';
+}
+
+/** Save a photo / video an admin sent the bot into media/, so phones can load it. Returns its public URL or ''. */
+function tg_download_media(string $fileId, string $ext): string
+{
+    $t = tg_settings();
+    $f = tg_api('getFile', ['file_id' => $fileId]);
+    $path = (string) ($f['result']['file_path'] ?? '');
+    if ($path === '') { tg_log('getFile: ' . (string) ($f['description'] ?? 'no path') . ' (bots can fetch files up to 20 MB)'); return ''; }
+    [$code, $bytes] = http_get("https://api.telegram.org/file/bot{$t['token']}/$path", 120);
+    if ($code !== 200 || $bytes === '') { tg_log("Media download answered $code"); return ''; }
+    $dir = __DIR__ . '/media';
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    $name = substr(sha1($bytes), 0, 16) . ".$ext";
+    if (@file_put_contents("$dir/$name", $bytes) === false) { tg_log("Can't write media/$name"); return ''; }
+    return api_base() . "media/$name";
+}
+
 const TG_COMMANDS = [
     ['command' => 'pending', 'description' => 'Setups waiting, with Approve / Reject'],
     ['command' => 'live', 'description' => 'Latest live setups, with Take down'],
     ['command' => 'stats', 'description' => 'Counts, theme, versions'],
     ['command' => 'theme', 'description' => 'Pick the site festive theme'],
-    ['command' => 'push', 'description' => 'Title | message | what\'s new; what\'s new'],
+    ['command' => 'push', 'description' => 'Compose a notification for Orion (all options)'],
     ['command' => 'banner', 'description' => 'Docs banner text (or: /banner off)'],
     ['command' => 'update', 'description' => 'Pull the latest from GitHub: /update api or /update site'],
     ['command' => 'id', 'description' => 'Your Telegram user id'],
