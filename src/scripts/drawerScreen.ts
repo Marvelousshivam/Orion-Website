@@ -237,7 +237,11 @@ export interface DrawerPainter {
 /**
  * @param home the home screen shown before the swipe; its wallpaper, frosted, backs the drawer.
  */
-export function createDrawerPainter(home: HTMLImageElement, lite = false): DrawerPainter {
+/**
+ * @param ss supersampling: app pages are built at ss× so icons and labels stay crisp on a
+ *   screen canvas that is itself ss× (drawLayer reads the source size, so nothing else changes).
+ */
+export function createDrawerPainter(home: HTMLImageElement, lite = false, ss = 1): DrawerPainter {
   const strips = lite ? 22 : 44;
   let frosted: HTMLCanvasElement | null = null;
   let pages: HTMLCanvasElement[] | null = null;
@@ -271,9 +275,10 @@ export function createDrawerPainter(home: HTMLImageElement, lite = false): Drawe
 
   function buildPage(apps: string[]): HTMLCanvasElement {
     const c = document.createElement('canvas');
-    c.width = VW;
-    c.height = VH;
+    c.width = Math.round(VW * ss);
+    c.height = Math.round(VH * ss);
     const g = c.getContext('2d')!;
+    g.scale(ss, ss);
     const cols = 4;
     const cellW = VW / cols;
     const icon = 66;
@@ -299,7 +304,7 @@ export function createDrawerPainter(home: HTMLImageElement, lite = false): Drawe
       g.beginPath();
       g.roundRect(x, y, icon, icon, icon * 0.3);
       g.clip();
-      g.drawImage(getBrandTileCanvas(id, 132), x, y, icon, icon);
+      g.drawImage(getBrandTileCanvas(id, ss > 1.5 ? 192 : 132), x, y, icon, icon);
       g.restore();
       g.save();
       g.fillStyle = 'rgba(255,255,255,0.94)';

@@ -317,10 +317,14 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   const scrR = 0.185;
   const scrGeo = createRoundedScreenGeometry(scrW, scrH, scrR);
 
+  // The screen is drawn in 486x1080 units on a supersampled canvas so app icons and labels stay
+  // sharp when the 3D phone fills a high-density screen.
+  const SS = lite ? 1.25 : 2;
   const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = 486;
-  screenCanvas.height = 1080;
+  screenCanvas.width = Math.round(486 * SS);
+  screenCanvas.height = Math.round(1080 * SS);
   const sCtx = screenCanvas.getContext('2d')!;
+  sCtx.setTransform(SS, 0, 0, SS, 0, 0);
   sCtx.fillStyle = '#0B0B0C';
   sCtx.fillRect(0, 0, 486, 1080);
 
@@ -455,7 +459,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
 
   // Real on-device screens (hero still + the home the drawer opens over), and Font Awesome app tiles
   const shotImages: HTMLImageElement[] = getDrawerShotImages();
-  const drawerPainter = createDrawerPainter(shotImages[1], cheap);
+  const drawerPainter = createDrawerPainter(shotImages[1], cheap, SS);
   let screenDirty = true;
   let lastPaintKey = '';
   preloadDrawerShots().then(() => {
