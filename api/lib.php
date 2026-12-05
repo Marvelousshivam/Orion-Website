@@ -1,0 +1,635 @@
+<?php
+/*
+ * Shared helpers for the Setups API. Not reachable over the web (.htaccess denies it).
+ */
+declare(strict_types=1);
+
+const SETUP_EXTS = ['orion', 'odock'];
+const SHOT_KINDS = ['home', 'drawer'];
+/** "<slug>--<author>--<hash>.<ext>" */
+const NAME_RE = '/^[a-z0-9-]{1,60}--[a-z0-9_.-]{1,40}--[a-f0-9]{12}\.(orion|odock)$/';
+/** Biggest wallpaper side we accept: bigger images could knock over a phone or browser decoding them. */
+const MAX_IMAGE_SIDE = 6000;
+const MAX_ZIP_ENTRIES = 32;
+
+/** Keep in step with BackupManager.LOOK_KEYS in the app: a .odock carries only these. */
+const LOOK_KEYS = [
+    'homeBackgroundEffect', 'homeEffectIntensity', 'wallpaperEffectOnWorkspace', 'wallpaperBlurLayer',
+    'drawerBackgroundEffect', 'drawerEffectIntensity', 'drawerBackgroundBlur', 'wallpaperDimLevel',
+    'applyWallpaperToDrawer', 'applyWallpaperToLockScreen', 'textHomeWallpaperDim', 'textHomeWallpaperBlur',
+    'wallpaperDepthClockEnabled', 'wallpaperDepthThreshold', 'wallpaperDepthCutoutAlpha', 'wallpaperDepthSoftness',
+    'showClock', 'clockType', 'clockFont', 'clockColorTheme', 'clockCardStyle', 'clockScale', 'clockDigitMotion',
+    'depthClockOnHome', 'depthClockFace', 'depthClockStyle', 'depthClockShowDate', 'depthClockFitSubject', 'depthClockFitGap',
+    'depthClockX', 'depthClockY', 'depthClockW', 'depthClockH', 'depthClockFx', 'depthClockWallTone', 'depthClockWeight',
+    'clockCustomArgb', 'clockColorBrightness', 'clockColorAlpha', 'clockFill', 'clockGradDir', 'clockGradEndArgb', 'clockGradBalance',
+    'drawerDefaultLayoutMode', 'drawerGridColumns', 'drawerGridRows', 'drawerGridFillPage', 'drawerLongScroll',
+    'drawerTabBarPosition', 'drawerTabBarStyle', 'drawerTabCardCurve', 'drawerCellHeightFactor', 'drawerLeftRightMarginFactor',
+    'drawerPaddingTopFactor', 'drawerIconSizeFactor', 'drawerIconLabelSizeFactor', 'showIconLabelsInDrawer', 'twoLineAllApps',
+    'drawerOpacity', 'pageTransition',
+    'iconShape', 'iconScale', 'iconStyle', 'iconBgPalette', 'iconBadgeEffect', 'iconMonochromeThemed', 'iconMonochromeTint',
+    'showLabels', 'labelFontSize', 'twoLineLabels', 'accentColorHex', 'amoledBlack',
+    'searchBarStyle', 'searchBarGlass', 'searchBarFill', 'searchBarFillColor', 'pageIndicatorStyle', 'weatherPillStyle', 'hideStatusBar',
+];
+
+function cfg(string $key)
+{
+    static $c = null;
+    if ($c === null) {
+        $file = __DIR__ . '/config.php';
+        if (!is_file($file)) {
+            json_out(500, ['error' => 'Server not set up: copy config.sample.php to config.php']);
+        }
+        $c = require $file;
+    }
+    return $c[$key] ?? null;
+}
+
+function dir_files(): string { return __DIR__ . '/files'; }
+function dir_pending(): string { return __DIR__ . '/pending'; }
+function dir_data(): string { return __DIR__ . '/data'; }
+
+function json_out(int $code, $data, array $headers = []): void
+{
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Robots-Tag: noindex');
+    if ($code >= 400 || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') header('Cache-Control: no-store');
+    foreach ($headers as $h) header($h);
+    echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+/** CORS for the upload endpoint: only the site itself may post. */
+function cors_site(): void
+{
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    if ($origin !== '' && in_array($origin, (array) cfg('allowed_origins'), true)) {
+        header('Access-Control-Allow-Origin: ' . $origin);
+        header('Vary: Origin');
+        header('Access-Control-Allow-Methods: POST, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type');
+        header('Access-Control-Max-Age: 86400');
+    }
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+        http_response_code(204);
+        exit;
+    }
+}
+
+/**
+ * A visitor's IP, hashed: the rate limit never stores the raw address. Behind Cloudflare every
+ * request comes from Cloudflare's own addresses, so the real one is taken from its header, but
+ * only when config says the site is behind it (anyone can send that header otherwise).
+ * An IPv6 visitor counts by their /64, which is what one home or phone gets.
+ */
+function visitor_key(): string
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    if (cfg('behind_cloudflare') && !empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+        $ip = (string) $_SERVER['HTTP_CF_CONNECTING_IP'];
+    }
+    $bin = @inet_pton($ip);
+    if ($bin !== false && strlen($bin) === 16) $ip = bin2hex(substr($bin, 0, 8)) . '::/64';
+    return substr(hash('sha256', cfg('ip_salt') . '|' . $ip), 0, 24);
+}
+
+/** Once in a while, forget rate-limit counters nobody touched for two days. */
+function rate_gc(): void
+{
+    if (random_int(1, 50) !== 1) return;
+    foreach ((array) glob(dir_data() . '/rate/*.json') as $f) {
+        if (is_string($f) && filemtime($f) < time() - 172800) @unlink($f);
+    }
+}
+
+/**
+ * Allows [max] events per [window] seconds for this visitor in [bucket]. Returns false when
+ * the limit is hit. Timestamps live in data/rate/<hash>.json, under a file lock.
+ */
+function rate_ok(string $bucket, int $max, int $window, bool $count = true): bool
+{
+    $dir = dir_data() . '/rate';
+    if (!is_dir($dir)) @mkdir($dir, 0750, true);
+    $path = $dir . '/' . $bucket . '-' . visitor_key() . '.json';
+    $fh = @fopen($path, 'c+');
+    if (!$fh) return true; // never block on a storage problem
+    flock($fh, LOCK_EX);
+    $raw = stream_get_contents($fh);
+    $now = time();
+    $times = array_values(array_filter((array) json_decode($raw ?: '[]', true), fn($t) => is_int($t) && $t > $now - $window));
+    $ok = count($times) < $max;
+    if ($ok && $count) $times[] = $now;
+    ftruncate($fh, 0);
+    rewind($fh);
+    fwrite($fh, json_encode($times));
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    return $ok;
+}
+
+function slugify(string $s, int $max): string
+{
+    $s = strtolower(trim($s));
+    if (function_exists('iconv')) {
+        $t = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s);
+        if ($t !== false) $s = strtolower($t);
+    }
+    $s = preg_replace('/[^a-z0-9]+/', '-', $s);
+    $s = trim((string) $s, '-');
+    return trim(substr($s, 0, $max), '-') ?: 'setup';
+}
+
+function clean_text(?string $s, int $max): string
+{
+    $s = (string) $s;
+    $s = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $s) ?? '';
+    $s = trim(preg_replace('/\s+/u', ' ', $s) ?? '');
+    return mb_substr($s, 0, $max);
+}
+
+/** The image type from its first bytes, or null if it is not an image we take. */
+function sniff_image(string $bytes): ?string
+{
+    if (strlen($bytes) < 12) return null;
+    if (substr($bytes, 0, 4) === 'RIFF' && substr($bytes, 8, 4) === 'WEBP') return 'webp';
+    if (substr($bytes, 0, 8) === "\x89PNG\r\n\x1a\n") return 'png';
+    if (substr($bytes, 0, 3) === "\xFF\xD8\xFF") return 'jpg';
+    return null;
+}
+
+/**
+ * Takes out of a .orion's backup.json anything that says something about the person rather
+ * than the look: hidden apps, lock state, their name, their city, a font file path, and the
+ * security settings. The app already does this when it writes a file; this is the backstop
+ * for files written by older versions.
+ */
+function strip_private_backup(object $b): object
+{
+    if (isset($b->appPreferencesList) && is_array($b->appPreferencesList)) {
+        $hidden = [];
+        $kept = [];
+        foreach ($b->appPreferencesList as $p) {
+            if (!is_object($p)) continue;
+            if (!empty($p->isHidden)) { $hidden[(string) ($p->packageName ?? '')] = true; continue; }
+            $p->isLocked = false;
+            if (isset($p->isHiddenFromSearch)) $p->isHiddenFromSearch = false;
+            $kept[] = $p;
+        }
+        $b->appPreferencesList = $kept;
+        foreach (['drawerTabs', 'homeFolders'] as $list) {
+            if (!isset($b->$list) || !is_array($b->$list)) continue;
+            foreach ($b->$list as $item) {
+                if (is_object($item) && isset($item->packageNames) && is_array($item->packageNames)) {
+                    $item->packageNames = array_values(array_filter($item->packageNames, fn($pkg) => !isset($hidden[$pkg])));
+                }
+            }
+        }
+    }
+    if (isset($b->settings) && is_object($b->settings)) {
+        $b->settings = strip_private_settings($b->settings);
+    }
+    unset($b->hiddenApps, $b->lockedApps);
+    return $b;
+}
+
+function strip_private_settings(object $s): object
+{
+    $reset = [
+        'greetingName' => '',
+        'weatherCity' => 'Auto',
+        'autoLocationEnabled' => false,
+        'clockCustomFontPath' => null,
+    ];
+    foreach ($reset as $k => $v) if (property_exists($s, $k)) $s->$k = $v;
+    if (($s->clockFont ?? null) === 'CUSTOM') $s->clockFont = 'SYSTEM_SANS';
+    // Security settings: removed, so whoever restores the file keeps their own.
+    foreach (['appLockEnabled', 'appLockMethod', 'appLockTimeoutSeconds', 'appLockExcludeFromRecents',
+              'showHiddenAppsInSearch', 'requireAuthForHiddenApps', 'privateSpaceEnabled', 'searchHiddenApps'] as $k) {
+        unset($s->$k);
+    }
+    foreach (array_keys(get_object_vars($s)) as $k) {
+        if (preg_match('/(password|passcode|secret|token|pin$|pinCode)/i', $k)) unset($s->$k);
+    }
+    return $s;
+}
+
+/** JSON as the app expects it: objects stay objects (even empty ones), 1.0 stays 1.0. */
+function encode_json($v): string
+{
+    return json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_PRETTY_PRINT);
+}
+
+/**
+ * Checks an uploaded setup and writes a clean copy to [$out]: only the entries the app knows,
+ * private fields stripped, listing.json added, images stored as they are (no recompression).
+ * Returns the kind ('orion' | 'odock'). Throws RuntimeException with a message for the user.
+ */
+function rebuild_setup(string $in, string $out, array $listing): string
+{
+    if (!class_exists('ZipArchive')) throw new RuntimeException('Server is missing the PHP zip extension');
+    $zip = new ZipArchive();
+    if ($zip->open($in, defined('ZipArchive::RDONLY') ? ZipArchive::RDONLY : 0) !== true) throw new RuntimeException('That file is not a .orion or .odock (not a zip)');
+
+    $allowed = ['backup.json', 'odock.json', 'wallpaper_portrait.png', 'wallpaper_portrait.jpg', 'wallpaper_portrait.webp',
+                'wallpaper_landscape.jpg', 'wallpaper_landscape.png', 'wallpaper_landscape.webp', 'listing.json'];
+    if ($zip->numFiles < 1 || $zip->numFiles > MAX_ZIP_ENTRIES) throw new RuntimeException('That is not an Orion setup file');
+    $total = 0;
+    $entries = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $st = $zip->statIndex($i);
+        if (!$st) continue;
+        $name = $st['name'];
+        if (substr($name, -1) === '/') continue;
+        if (!in_array($name, $allowed, true)) continue; // unknown entries are dropped
+        if (!empty($st['encryption_method'])) throw new RuntimeException('Encrypted files are not taken');
+        $total += (int) $st['size'];
+        if ($total > (int) cfg('max_unzipped_bytes')) throw new RuntimeException('File unpacks too large');
+        $entries[$name] = (int) $st['size'];
+    }
+    // Reads an entry, never more than it says it holds (a zip can lie about sizes: "zip bombs").
+    $read = function (string $name) use ($zip, $entries): string {
+        $want = $entries[$name];
+        $bytes = $want > 0 ? $zip->getFromName($name, $want) : '';
+        if ($bytes === false || strlen($bytes) !== $want) throw new RuntimeException("$name is damaged");
+        return $bytes;
+    };
+    $jsonMax = 4 * 1024 * 1024;
+
+    if (isset($entries['backup.json'])) {
+        $kind = 'orion';
+        if ($entries['backup.json'] > $jsonMax) throw new RuntimeException('backup.json is too large');
+        $root = json_decode($read('backup.json'), false, 64);
+        if (!is_object($root) || !isset($root->settings) || !is_object($root->settings)) {
+            throw new RuntimeException('backup.json is not an Orion backup');
+        }
+        $root = strip_private_backup($root);
+        $mainName = 'backup.json';
+    } elseif (isset($entries['odock.json'])) {
+        $kind = 'odock';
+        if ($entries['odock.json'] > $jsonMax) throw new RuntimeException('odock.json is too large');
+        $root = json_decode($read('odock.json'), false, 64);
+        if (!is_object($root) || ($root->format ?? '') !== 'odock' || !isset($root->settings) || !is_object($root->settings)) {
+            throw new RuntimeException('odock.json is not an Orion look');
+        }
+        // Only the look settings: anything else in a .odock is ignored by the app anyway.
+        $look = new stdClass();
+        foreach (get_object_vars($root->settings) as $k => $v) if (in_array($k, LOOK_KEYS, true)) $look->$k = $v;
+        $root = (object) ['format' => 'odock', 'version' => (int) ($root->version ?? 1), 'timestamp' => (int) ($root->timestamp ?? time() * 1000), 'settings' => strip_private_settings($look)];
+        $mainName = 'odock.json';
+    } else {
+        throw new RuntimeException('No backup.json or odock.json inside: not an Orion setup');
+    }
+
+    $images = [];
+    foreach (array_keys($entries) as $name) {
+        if (strpos($name, 'wallpaper_') !== 0) continue;
+        $bytes = $read($name);
+        if (sniff_image($bytes) === null) throw new RuntimeException("$name is not an image");
+        $size = @getimagesizefromstring($bytes);
+        if ($size === false) throw new RuntimeException("$name is damaged");
+        if ($size[0] < 16 || $size[1] < 16 || $size[0] > MAX_IMAGE_SIDE || $size[1] > MAX_IMAGE_SIDE) {
+            throw new RuntimeException('The wallpaper is too large (max ' . MAX_IMAGE_SIDE . ' px a side)');
+        }
+        $images[$name] = $bytes;
+    }
+    $zip->close();
+    if (!array_filter(array_keys($images), fn($n) => strpos($n, 'wallpaper_portrait') === 0)) {
+        throw new RuntimeException('This file has no wallpaper. Export it again from Orion with a wallpaper set.');
+    }
+
+    $w = new ZipArchive();
+    if ($w->open($out, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new RuntimeException('Could not write file');
+    $w->addFromString($mainName, encode_json($root));
+    // Images first after the JSON is not required; keep JSON small and at the front.
+    $w->addFromString('listing.json', encode_json((object) $listing));
+    foreach ($images as $name => $bytes) {
+        $w->addFromString($name, $bytes);
+        if (method_exists($w, 'setCompressionName')) $w->setCompressionName($name, ZipArchive::CM_STORE);
+    }
+    if (!$w->close()) throw new RuntimeException('Could not write file');
+    return $kind;
+}
+
+/**
+ * Saves a screenshot re-encoded as WebP, max 720 px wide. Re-encoding also drops any EXIF
+ * (camera, GPS) the picture carried. Returns the written file name or null.
+ */
+function save_shot(string $tmp, string $dir, string $base, string $kind): ?string
+{
+    $bytes = (string) @file_get_contents($tmp);
+    $type = sniff_image($bytes);
+    $size = $type === null ? false : @getimagesizefromstring($bytes);
+    // Checked before decoding: a tiny file can claim a huge picture and eat all the memory.
+    if ($size === false || $size[0] < 16 || $size[1] < 16 || $size[0] > 4096 || $size[1] > 9000) return null;
+    if (function_exists('imagewebp') && function_exists('imagecreatefromstring')) {
+        $img = @imagecreatefromstring($bytes);
+        if ($img) {
+            $w = imagesx($img);
+            $h = imagesy($img);
+            if ($w > 720) {
+                $nh = (int) round($h * 720 / $w);
+                $scaled = imagecreatetruecolor(720, $nh);
+                imagecopyresampled($scaled, $img, 0, 0, 0, 0, 720, $nh, $w, $h);
+                imagedestroy($img);
+                $img = $scaled;
+            }
+            $name = "$base.$kind.webp";
+            $ok = imagewebp($img, "$dir/$name", 80);
+            imagedestroy($img);
+            if ($ok) return $name;
+        }
+    }
+    // Without GD the picture can't be re-encoded, and a phone photo as sent can carry its GPS
+    // position in EXIF: so it is not kept at all.
+    return null;
+}
+
+/** Screenshot files that belong to a setup file, e.g. ["x.home.webp"]. */
+function shots_for(string $dir, string $setupName): array
+{
+    $base = preg_replace('/\.(orion|odock)$/', '', $setupName);
+    $out = [];
+    foreach (SHOT_KINDS as $k) {
+        foreach (['webp', 'jpg'] as $ext) {
+            if (is_file("$dir/$base.$k.$ext")) { $out[] = "$base.$k.$ext"; break; }
+        }
+    }
+    return $out;
+}
+
+/** Setup files in a folder, newest first: [name => [size, mtime]]. */
+function setup_files(string $dir): array
+{
+    $list = [];
+    foreach ((array) @scandir($dir) as $f) {
+        if (!is_string($f) || !preg_match(NAME_RE, $f)) continue;
+        $list[$f] = [filesize("$dir/$f"), filemtime("$dir/$f")];
+    }
+    uasort($list, fn($a, $b) => $b[1] <=> $a[1]);
+    return $list;
+}
+
+// ── Share posters ────────────────────────────────────────────────────────────
+
+/** The poster file next to a setup: "<base>.poster.jpg". */
+function poster_name(string $setupName): string
+{
+    return preg_replace('/\.(orion|odock)$/', '', $setupName) . '.poster.jpg';
+}
+
+/** title/author/description/tags from a setup's listing.json, plus the facts a card shows. */
+function setup_meta(string $path): array
+{
+    $z = new ZipArchive();
+    if ($z->open($path) !== true) return [];
+    $l = json_decode((string) $z->getFromName('listing.json', 64 * 1024), true) ?: [];
+    $main = $z->locateName('backup.json') !== false ? 'backup.json' : 'odock.json';
+    $root = json_decode((string) $z->getFromName($main, 4 * 1024 * 1024), true) ?: [];
+    $z->close();
+    $s = is_array($root['settings'] ?? null) ? $root['settings'] : [];
+    $words = fn($v) => ucwords(strtolower(str_replace('_', ' ', (string) $v)));
+    $facts = [];
+    if ($main === 'backup.json') $facts[] = ($s['gridColumns'] ?? 4) . ' × ' . ($s['gridRows'] ?? 6) . ' grid';
+    if (!empty($s['iconShape'])) $facts[] = $words($s['iconShape']) . ' icons';
+    if (!empty($s['wallpaperDepthClockEnabled'])) $facts[] = $words($s['depthClockFace'] ?? 'Depth') . ' depth clock';
+    if (!empty($s['drawerBackgroundEffect'])) $facts[] = $words($s['drawerBackgroundEffect']) . ' drawer';
+    $accent = (string) ($s['accentColorHex'] ?? '#F56A36');
+    if (!preg_match('/^#[0-9a-fA-F]{6}$/', $accent)) $accent = '#F56A36';
+    return [
+        'title' => (string) ($l['title'] ?? ''),
+        'author' => (string) ($l['author'] ?? ''),
+        'description' => (string) ($l['description'] ?? ''),
+        'tags' => array_values(array_filter((array) ($l['tags'] ?? []), 'is_string')),
+        'kind' => $main === 'backup.json' ? 'orion' : 'odock',
+        'facts' => $facts,
+        'accent' => $accent,
+    ];
+}
+
+/** Text cut to fit [maxW] px, with "…" when cut. */
+function fit_text(string $font, float $size, string $text, int $maxW): string
+{
+    $w = fn($t) => (function ($b) { return $b[2] - $b[0]; })(imagettfbbox($size, 0, $font, $t));
+    if ($w($text) <= $maxW) return $text;
+    while (mb_strlen($text) > 1 && $w($text . '…') > $maxW) $text = mb_substr($text, 0, -1);
+    return rtrim($text) . '…';
+}
+
+/** Words wrapped into at most [lines] lines of [maxW] px; the last line ends in "…" if cut. */
+function wrap_text(string $font, float $size, string $text, int $maxW, int $lines): array
+{
+    $width = fn($t) => (function ($b) { return $b[2] - $b[0]; })(imagettfbbox($size, 0, $font, $t));
+    $words = preg_split('/\s+/u', trim($text)) ?: [];
+    $out = [];
+    while ($words && count($out) < $lines - 1) {
+        $line = array_shift($words);
+        while ($words && $width($line . ' ' . $words[0]) <= $maxW) $line .= ' ' . array_shift($words);
+        $out[] = fit_text($font, $size, $line, $maxW);
+    }
+    if ($words) $out[] = fit_text($font, $size, implode(' ', $words), $maxW);
+    return $out;
+}
+
+function hex_color($img, string $hex, int $alpha = 0)
+{
+    $hex = ltrim($hex, '#');
+    return imagecolorallocatealpha($img, hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2)), $alpha);
+}
+
+/**
+ * A 1200×630 share poster for a setup: its wallpaper blurred behind, the wallpaper in a phone
+ * on the right, title, author and what's in it on the left. Saved as "<base>.poster.jpg" next to
+ * the setup. Returns the poster's file name, or null when GD can't (no WebP/FreeType support).
+ */
+function make_poster(string $dir, string $setupName): ?string
+{
+    if (!function_exists('imagecreatefromstring') || !function_exists('imagettftext')) return null;
+    $out = "$dir/" . poster_name($setupName);
+    if (is_file($out)) return basename($out);
+
+    $z = new ZipArchive();
+    if ($z->open("$dir/$setupName") !== true) return null;
+    $wallBytes = null;
+    foreach (['wallpaper_portrait.png', 'wallpaper_portrait.webp', 'wallpaper_portrait.jpg'] as $n) {
+        if ($z->locateName($n) !== false) { $wallBytes = $z->getFromName($n, 40 * 1024 * 1024); break; }
+    }
+    $z->close();
+    $meta = setup_meta("$dir/$setupName") + ['title' => '', 'author' => '', 'facts' => [], 'kind' => 'orion', 'accent' => '#F56A36'];
+    // GD holds 4 bytes a pixel: skip decoding anything past 24 MP rather than run out of memory.
+    $dims = $wallBytes ? @getimagesizefromstring($wallBytes) : false;
+    $wall = $dims && $dims[0] * $dims[1] <= 24000000 ? @imagecreatefromstring($wallBytes) : false;
+    $wallBytes = null;
+
+    $W = 1200; $H = 630;
+    $img = imagecreatetruecolor($W, $H);
+    imagefilledrectangle($img, 0, 0, $W, $H, hex_color($img, '#0B0B0C'));
+
+    if ($wall) {
+        // Backdrop: the wallpaper, cover-fit, blurred cheaply (shrink, blur, grow) and darkened.
+        $ww = imagesx($wall); $wh = imagesy($wall);
+        $small = imagecreatetruecolor(120, 63);
+        $scale = max(120 / $ww, 63 / $wh);
+        $sw = (int) ceil(120 / $scale); $sh = (int) ceil(63 / $scale);
+        imagecopyresampled($small, $wall, 0, 0, (int) (($ww - $sw) / 2), (int) (($wh - $sh) / 2), 120, 63, $sw, $sh);
+        for ($i = 0; $i < 6; $i++) imagefilter($small, IMG_FILTER_GAUSSIAN_BLUR);
+        imagecopyresampled($img, $small, 0, 0, 0, 0, $W, $H, 120, 63);
+        imagedestroy($small);
+        imagefilledrectangle($img, 0, 0, $W, $H, imagecolorallocatealpha($img, 8, 8, 10, 30));
+
+        // The phone: wallpaper in a rounded frame, tilted a little off the right edge.
+        $pw = 300; $ph = 640; $px = 820; $py = 60; $r = 44; $bezel = 10;
+        $frame = hex_color($img, '#050506');
+        imagefilledrectangle($img, $px + $r, $py, $px + $pw - $r, $py + $ph, $frame);
+        imagefilledrectangle($img, $px, $py + $r, $px + $pw, $py + $ph, $frame);
+        imagefilledellipse($img, $px + $r, $py + $r, $r * 2, $r * 2, $frame);
+        imagefilledellipse($img, $px + $pw - $r, $py + $r, $r * 2, $r * 2, $frame);
+        $iw = $pw - 2 * $bezel; $ih = $ph - 2 * $bezel; $ir = $r - $bezel;
+        $screen = imagecreatetruecolor($iw, $ih);
+        $scale = max($iw / $ww, $ih / $wh);
+        $sw = (int) ceil($iw / $scale); $sh = (int) ceil($ih / $scale);
+        imagecopyresampled($screen, $wall, 0, 0, (int) (($ww - $sw) / 2), (int) (($wh - $sh) / 2), $iw, $ih, $sw, $sh);
+        // Round the screen's top corners by painting the frame colour outside the arc.
+        for ($y = 0; $y < $ir; $y++) {
+            for ($x = 0; $x < $ir; $x++) {
+                $dx = $ir - $x - 0.5; $dy = $ir - $y - 0.5;
+                if ($dx * $dx + $dy * $dy > $ir * $ir) {
+                    imagesetpixel($screen, $x, $y, imagecolorallocate($screen, 5, 5, 6));
+                    imagesetpixel($screen, $iw - 1 - $x, $y, imagecolorallocate($screen, 5, 5, 6));
+                }
+            }
+        }
+        imagecopy($img, $screen, $px + $bezel, $py + $bezel, 0, 0, $iw, $ih);
+        imagedestroy($screen);
+        imagedestroy($wall);
+    }
+
+    $display = __DIR__ . '/fonts/display.ttf';
+    $text = __DIR__ . '/fonts/text.ttf';
+    $mono = __DIR__ . '/fonts/mono.ttf';
+    $white = hex_color($img, '#F4F2ED');
+    $dim = hex_color($img, '#C9C6BE');
+    $mute = hex_color($img, '#8E8B84');
+    $accent = hex_color($img, $meta['accent'] ?? '#F56A36');
+    $L = 72; $maxW = 680;
+
+    // GD sizes are points at 96 dpi: 1 pt = 1.33 px. Same layout as scripts/og-poster.mjs.
+    $kicker = ($meta['kind'] ?? 'orion') === 'odock' ? 'ORION LOOK  ·  .ODOCK' : 'ORION SETUP  ·  .ORION';
+    imagefilledellipse($img, $L + 6, 92, 12, 12, $accent);
+    imagettftext($img, 12.5, 0, $L + 24, 99, $dim, $mono, $kicker);
+
+    $title = $meta['title'] !== '' ? $meta['title'] : ucwords(str_replace('-', ' ', explode('--', $setupName)[0]));
+    $lines = wrap_text($display, 51, $title, $maxW, 2);
+    $y = 205;
+    foreach ($lines as $line) { imagettftext($img, 51, 0, $L - 2, $y, $white, $display, $line); $y += 80; }
+
+    if (($meta['author'] ?? '') !== '') imagettftext($img, 18, 0, $L, $y - 22, $accent, $mono, '@' . $meta['author']);
+    $y += 26;
+    foreach (array_slice($meta['facts'] ?? [], 0, 4) as $i => $fact) {
+        imagefilledellipse($img, $L + 8, $y + $i * 40 - 7, 8, 8, $accent);
+        imagettftext($img, 17, 0, $L + 26, $y + $i * 40, $dim, $text, fit_text($text, 17, $fact, $maxW - 30));
+    }
+
+    imagettftext($img, 12, 0, $L, 572, $mute, $mono, 'FREE  ·  OPENS STRAIGHT IN ORION LAUNCHER');
+    $ok = imagejpeg($img, $out, 86);
+    imagedestroy($img);
+    if ($ok) @chmod($out, 0644);
+    return $ok ? basename($out) : null;
+}
+
+// ── Update from GitHub ───────────────────────────────────────────────────────
+//
+// Every push to main builds the site and publishes a "hosting" branch: the API in api/ and the
+// built site in site/ (see .github/workflows/deploy.yml). These pull it, so nothing has to be
+// uploaded by hand. config.php, setups, uploads and counters are never touched.
+
+/** Downloads the hosting branch as a zip to a temp file. Throws with a message for the admin. */
+function fetch_hosting_zip(): string
+{
+    $repo = (string) (cfg('update_repo') ?: 'gtxPrime/Orion-Website');
+    $branch = (string) (cfg('update_branch') ?: 'hosting');
+    if (!preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $repo) || !preg_match('#^[A-Za-z0-9_./-]+$#', $branch)) {
+        throw new RuntimeException('update_repo / update_branch look wrong in config.php');
+    }
+    $url = "https://codeload.github.com/$repo/zip/refs/heads/$branch";
+    $headers = ['User-Agent: Orion-Setups-Updater'];
+    if (cfg('github_token')) $headers[] = 'Authorization: Bearer ' . cfg('github_token');
+    $tmp = tempnam(sys_get_temp_dir(), 'orh');
+    $fh = fopen($tmp, 'wb');
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_FILE => $fh, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => 120, CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_NOPROGRESS => false,
+            CURLOPT_PROGRESSFUNCTION => fn($c, $dlTotal, $dl) => $dl > 300 * 1024 * 1024 ? 1 : 0,
+        ]);
+        $ok = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        fclose($fh);
+        if (!$ok || $code !== 200) { @unlink($tmp); throw new RuntimeException("GitHub answered $code. Is the hosting branch there (it appears after the first push to main)?"); }
+    } else {
+        $ctx = stream_context_create(['http' => ['header' => implode("\r\n", $headers), 'timeout' => 120, 'follow_location' => 1]]);
+        $in = @fopen($url, 'rb', false, $ctx);
+        if (!$in) { fclose($fh); @unlink($tmp); throw new RuntimeException('Could not reach GitHub (allow_url_fopen off and no curl?)'); }
+        stream_copy_to_stream($in, $fh, 300 * 1024 * 1024);
+        fclose($in);
+        fclose($fh);
+    }
+    return $tmp;
+}
+
+/**
+ * Copies [$sub]/ from the hosting zip into [$dest]. Files are written beside their target and
+ * renamed over it, so a visitor never gets half a file. Paths are checked; protected ones
+ * (settings, setups, uploads, counters) are skipped. With [$pruneAstro], built assets that the
+ * new site no longer uses (old hashed files in _astro/) are removed afterwards.
+ * Returns [written, skipped, removed].
+ */
+function install_from_zip(string $zipPath, string $sub, string $dest, array $protect, bool $pruneAstro = false): array
+{
+    $z = new ZipArchive();
+    if ($z->open($zipPath) !== true) throw new RuntimeException('The download is not a zip');
+    $dest = rtrim($dest, '/');
+    if (!is_dir($dest) || !is_writable($dest)) throw new RuntimeException("$dest is not a writable folder");
+    $written = 0; $skipped = 0; $removed = 0; $seen = [];
+    for ($i = 0; $i < $z->numFiles; $i++) {
+        $name = (string) $z->getNameIndex($i);
+        // "<repo>-<branch>/<sub>/path"
+        $parts = explode('/', $name, 3);
+        if (count($parts) < 3 || $parts[1] !== $sub || $parts[2] === '' || substr($name, -1) === '/') continue;
+        $rel = $parts[2];
+        if (strpos($rel, '..') !== false || strpos($rel, "\\") !== false || $rel[0] === '/' || preg_match('#(^|/)\.git(/|$)#', $rel)) { $skipped++; continue; }
+        // The site is static: nothing that could run as code goes into its folder.
+        if ($sub === 'site' && preg_match('/\.(php\d?|phtml|phar|pht|cgi|pl|py|sh)$/i', $rel)) { $skipped++; continue; }
+        $isProtected = false;
+        foreach ($protect as $p) if ($rel === $p || (substr($p, -1) === '/' && strpos($rel, $p) === 0 && substr($rel, -9) !== '.htaccess')) $isProtected = true;
+        if ($isProtected) { $skipped++; continue; }
+        $seen[$rel] = true;
+        $target = "$dest/$rel";
+        if (!is_dir(dirname($target))) @mkdir(dirname($target), 0755, true);
+        $bytes = $z->getFromIndex($i);
+        if ($bytes === false) { $skipped++; continue; }
+        if (is_file($target) && filesize($target) === strlen($bytes) && hash_file('sha1', $target) === sha1($bytes)) continue;
+        $tmp = $target . '.upd-' . bin2hex(random_bytes(4));
+        if (file_put_contents($tmp, $bytes) === false || !@rename($tmp, $target)) { @unlink($tmp); $skipped++; continue; }
+        @chmod($target, 0644);
+        $written++;
+    }
+    $z->close();
+    if ($pruneAstro && is_dir("$dest/_astro") && count($seen) > 10) {
+        foreach ((array) scandir("$dest/_astro") as $f) {
+            if (!is_string($f) || $f[0] === '.') continue;
+            if (!isset($seen["_astro/$f"]) && is_file("$dest/_astro/$f")) { @unlink("$dest/_astro/$f"); $removed++; }
+        }
+    }
+    return [$written, $skipped, $removed];
+}
+
+/** The hosting commit last installed (data/installed.json). */
+function installed_version(): array
+{
+    return json_decode((string) @file_get_contents(dir_data() . '/installed.json'), true) ?: [];
+}
