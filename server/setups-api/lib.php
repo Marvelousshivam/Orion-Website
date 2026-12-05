@@ -580,7 +580,7 @@ function fetch_hosting_zip(): string
         $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         curl_close($ch);
         fclose($fh);
-        if (!$ok || $code !== 200) { @unlink($tmp); throw new RuntimeException("GitHub answered $code. Is the hosting branch there (it appears after the first push to main)?"); }
+        if (!$ok || $code !== 200) { @unlink($tmp); throw new RuntimeException("GitHub answered $code: no hosting branch yet. On GitHub open the repo → Actions → enable workflows, then push to main (or run the workflow)."); }
     } else {
         $ctx = stream_context_create(['http' => ['header' => implode("\r\n", $headers), 'timeout' => 120, 'follow_location' => 1]]);
         $in = @fopen($url, 'rb', false, $ctx);
@@ -673,3 +673,304 @@ function save_site_settings(array $s): bool
     if (!is_dir(dir_data())) @mkdir(dir_data(), 0755, true);
     return @file_put_contents(dir_data() . '/site.json', json_encode($s), LOCK_EX) !== false;
 }
+
+/* ---------- Small JSON stores in data/ ---------- */
+
+function data_read(string $file, array $default = []): array
+{
+    $v = json_decode((string) @file_get_contents(dir_data() . "/$file"), true);
+    return is_array($v) ? $v : $default;
+}
+
+function data_write(string $file, array $v): bool
+{
+    if (!is_dir(dir_data())) @mkdir(dir_data(), 0755, true);
+    return @file_put_contents(dir_data() . "/$file", json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX) !== false;
+}
+
+/** The admin password hash: one changed in admin.php (data/auth.json) wins over config.php. */
+function admin_hash(): string
+{
+    $a = data_read('auth.json');
+    return (string) ($a['hash'] ?? '') ?: (string) cfg('admin_password_hash');
+}
+
+/* ---------- Docs edits (shown on /docs at runtime, no rebuild) ---------- */
+
+/** Chapter ids on /docs (src/data/orionGuideData.ts DOC_CHAPTERS). */
+const DOC_CHAPTER_IDS = [
+    'getting-started' => 'Getting started', 'where-everything-is' => 'Where everything is', 'home-screen' => 'Home screen',
+    'clock-studio' => 'Clock, wallpaper & studio', 'app-drawer' => 'App drawer', 'universal-search' => 'Universal search',
+    'scribe' => 'Scribe', 'gestures-motion' => 'Gestures and motion', 'look-and-feel' => 'Look and feel',
+    'apps-privacy' => 'Apps and privacy', 'focus-bedtime' => 'Focus & bedtime', 'backup-restore' => 'Backup & restore',
+    'flex-share' => 'Share your setup', 'edge-deck' => 'Edge Deck', 'orion-prime' => 'Prime', 'about-permissions' => 'About permissions', 'settings-reference' => 'Settings reference',
+    'troubleshooting' => 'Troubleshooting',
+];
+
+/** {banner: {text, tone}, notes: {chapterId: text}, fixes: [{find, replace}], updated} */
+function docs_settings(): array
+{
+    $d = data_read('docs.json');
+    return [
+        'banner' => ['text' => (string) ($d['banner']['text'] ?? ''), 'tone' => (string) ($d['banner']['tone'] ?? 'info')],
+        'notes' => array_filter((array) ($d['notes'] ?? []), 'is_string'),
+        'fixes' => array_values(array_filter((array) ($d['fixes'] ?? []), fn($f) => is_array($f) && ($f['find'] ?? '') !== '')),
+        'updated' => (string) ($d['updated'] ?? ''),
+    ];
+}
+
+/* ---------- Push notifications (Firebase Cloud Messaging HTTP v1) ---------- */
+
+/** The Firebase service-account key uploaded in admin.php (data/ is never served). */
+function fcm_key(): ?array
+{
+    $k = data_read('fcm-key.json');
+    return !empty($k['private_key']) && !empty($k['client_email']) && !empty($k['project_id']) ? $k : null;
+}
+
+function b64url(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
+
+/** OAuth token for FCM from the service account (signed JWT), cached until it nearly expires. */
+function fcm_token(array $key): string
+{
+    $c = data_read('fcm-token.json');
+    if (($c['exp'] ?? 0) > time() + 120 && ($c['who'] ?? '') === $key['client_email']) return (string) $c['token'];
+    $now = time();
+    $head = b64url(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
+    $claims = b64url(json_encode([
+        'iss' => $key['client_email'], 'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
+        'aud' => 'https://oauth2.googleapis.com/token', 'iat' => $now, 'exp' => $now + 3600,
+    ]));
+    $pk = openssl_pkey_get_private((string) $key['private_key']);
+    if (!$pk || !openssl_sign("$head.$claims", $sig, $pk, OPENSSL_ALGO_SHA256)) throw new RuntimeException('The service-account key could not sign (is it the right JSON?)');
+    [$code, $body] = http_post('https://oauth2.googleapis.com/token', http_build_query([
+        'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => "$head.$claims." . b64url($sig),
+    ]), ['Content-Type: application/x-www-form-urlencoded']);
+    $r = json_decode($body, true);
+    if ($code !== 200 || empty($r['access_token'])) throw new RuntimeException("Google sign-in failed ($code): " . substr($body, 0, 200));
+    data_write('fcm-token.json', ['token' => $r['access_token'], 'exp' => $now + (int) ($r['expires_in'] ?? 3600), 'who' => $key['client_email']]);
+    return (string) $r['access_token'];
+}
+
+/** POST with curl (or streams as a fallback). Returns [status, body]. */
+function http_post(string $url, string $body, array $headers): array
+{
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30]);
+        $out = (string) curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($code === 0) throw new RuntimeException("Network error: $err");
+        return [$code, $out];
+    }
+    $ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $body, 'ignore_errors' => true, 'timeout' => 30]]);
+    $out = (string) @file_get_contents($url, false, $ctx);
+    $code = isset($http_response_header[0]) && preg_match('#\s(\d{3})\s#', $http_response_header[0], $m) ? (int) $m[1] : 0;
+    if ($code === 0) throw new RuntimeException('Network error');
+    return [$code, $out];
+}
+
+/** Send one data message to a topic or a device token. Returns FCM's message name. */
+function fcm_send(array $target, array $data): string
+{
+    $key = fcm_key();
+    if (!$key) throw new RuntimeException('Upload the Firebase service-account key first (Notifications → Firebase key).');
+    $data = array_map('strval', array_filter($data, fn($v) => $v !== null && $v !== ''));
+    $msg = ['message' => $target + ['data' => $data, 'android' => ['priority' => 'high', 'ttl' => (7 * 86400) . 's']]];
+    $json = json_encode($msg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (strlen(json_encode($data)) > 3800) throw new RuntimeException('Too long for a push (about 4 KB). Shorten the changelog.');
+    [$code, $body] = http_post("https://fcm.googleapis.com/v1/projects/{$key['project_id']}/messages:send", $json,
+        ['Authorization: Bearer ' . fcm_token($key), 'Content-Type: application/json; charset=UTF-8']);
+    $r = json_decode($body, true);
+    if ($code !== 200) throw new RuntimeException("Firebase answered $code: " . (string) ($r['error']['message'] ?? substr($body, 0, 200)));
+    return (string) ($r['name'] ?? 'sent');
+}
+
+/** What a tap opens in Orion (tools/update_push/send_update.py TAP_TARGETS). [url, first versionCode or null]. */
+const PUSH_TAP_TARGETS = [
+    'play' => ['Play Store page (default)', '', null],
+    'prime' => ['Prime sale sheet', 'orion://prime', 23],
+    'settings' => ['Settings', 'orion://settings', 23],
+    'f:bedtime' => ['Feature · Bedtime home', 'orion://feature/bedtime', 24],
+    'f:smart_line' => ['Feature · Smart line', 'orion://feature/smart_line', 24],
+    'f:private_space' => ['Feature · Private space', 'orion://feature/private_space', 24],
+    'f:daily_wallpaper' => ['Feature · Daily wallpaper', 'orion://feature/daily_wallpaper', 24],
+    'f:automation' => ['Feature · Automation apps', 'orion://feature/automation', 24],
+    'f:clock_style' => ['Feature · Clock styles', 'orion://feature/clock_style', 24],
+    'f:scribble' => ['Feature · Scribble', 'orion://feature/scribble', 24],
+    'p:home' => ['Settings · Home screen', 'orion://settings/home', 24],
+    'p:drawer' => ['Settings · App drawer', 'orion://settings/drawer', 24],
+    'p:look' => ['Settings · Look & feel', 'orion://settings/look', 24],
+    'p:clock' => ['Settings · Clock & weather', 'orion://settings/clock', 24],
+    'p:gestures' => ['Settings · Gestures & motion', 'orion://settings/gestures', 24],
+    'p:search' => ['Settings · Search', 'orion://settings/search', 24],
+    'p:privacy' => ['Settings · Apps & privacy', 'orion://settings/privacy', 24],
+    'p:focus' => ['Settings · Focus', 'orion://settings/focus', 24],
+    'p:backup' => ['Settings · Backup & restore', 'orion://settings/backup', 24],
+    'p:about' => ['Settings · About', 'orion://settings/about', 24],
+    'url' => ['A web link (type it below)', null, null],
+];
+
+/* ---------- Setup decisions (admin.php and the Telegram bot) ---------- */
+
+/** Find a waiting or live setup by its name or by the 12-hex id at its end. [dir, name] or null. */
+function find_setup(string $key): ?array
+{
+    foreach ([dir_pending(), dir_files()] as $dir) {
+        foreach (array_keys(setup_files($dir)) as $n) {
+            if ($n === $key || preg_match('/--' . preg_quote($key, '/') . '\.(orion|odock)$/', $n)) return [$dir, $n];
+        }
+    }
+    return null;
+}
+
+/** approve | reject | remove a setup. Returns a message for the admin. */
+function setup_decide(string $act, string $name): string
+{
+    if (!preg_match(NAME_RE, $name)) return 'Bad name.';
+    $from = $act === 'approve' || $act === 'reject' ? dir_pending() : dir_files();
+    if (!is_file("$from/$name")) return 'Already handled (it is no longer there).';
+    $group = array_merge([$name], shots_for($from, $name));
+    if (is_file("$from/" . poster_name($name))) $group[] = poster_name($name);
+    if ($act === 'approve') {
+        if (!is_dir(dir_files())) @mkdir(dir_files(), 0755, true);
+        foreach ($group as $f) { @rename("$from/$f", dir_files() . "/$f"); @touch(dir_files() . "/$f"); }
+        make_poster(dir_files(), $name);
+        return "Approved $name. It is live on the gallery.";
+    }
+    if ($act === 'reject' || $act === 'remove') {
+        foreach ($group as $f) @unlink("$from/$f");
+        return ($act === 'reject' ? 'Rejected and deleted ' : 'Took down ') . $name . '.';
+    }
+    return 'Unknown action.';
+}
+
+/** title/author/description from a setup file's listing.json. */
+function listing_of(string $path): array
+{
+    $z = new ZipArchive();
+    if ($z->open($path) !== true) return [];
+    $l = json_decode((string) $z->getFromName('listing.json'), true) ?: [];
+    $z->close();
+    return $l;
+}
+
+/* ---------- Telegram bot: alerts with Approve/Reject, and admin commands ---------- */
+
+/** {token, admins: [user ids], secret} from admin.php → Account → Telegram bot. */
+function tg_settings(): array
+{
+    $t = data_read('telegram.json');
+    return ['token' => (string) ($t['token'] ?? ''), 'admins' => array_values(array_map('intval', (array) ($t['admins'] ?? []))), 'secret' => (string) ($t['secret'] ?? '')];
+}
+
+/** Call the Bot API. $files: field => local path (multipart upload). */
+function tg_api(string $method, array $params = [], array $files = []): array
+{
+    $t = tg_settings();
+    if ($t['token'] === '') return ['ok' => false, 'description' => 'No bot token'];
+    $ch = curl_init("https://api.telegram.org/bot{$t['token']}/$method");
+    if ($files) {
+        foreach ($params as $k => $v) if (is_array($v)) $params[$k] = json_encode($v);
+        foreach ($files as $k => $path) $params[$k] = new CURLFile($path, null, basename($path));
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $params);
+    } else {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($params));
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+    }
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20]);
+    $r = json_decode((string) curl_exec($ch), true);
+    curl_close($ch);
+    return is_array($r) ? $r : ['ok' => false, 'description' => 'No answer from Telegram'];
+}
+
+function tg_esc(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
+
+/** Buttons under a waiting setup (callback data stays under Telegram's 64 bytes: the 12-hex id). */
+function tg_setup_buttons(string $name): array
+{
+    $id = preg_match('/--([a-f0-9]{12})\.(orion|odock)$/', $name, $m) ? $m[1] : '';
+    return ['inline_keyboard' => [[['text' => '✅ Approve', 'callback_data' => "ap:$id"], ['text' => '🗑 Reject', 'callback_data' => "rj:$id"]]]];
+}
+
+/** Screenshots, then the file with its details and Approve / Reject, to every admin. Never throws. */
+function notify_admins(string $name): void
+{
+    try {
+        $t = tg_settings();
+        if ($t['token'] === '' || !$t['admins']) return;
+        $dir = dir_pending();
+        $l = listing_of("$dir/$name");
+        $shots = shots_for($dir, $name);
+        $caption = "🆕 <b>New setup waiting</b>\n<b>" . tg_esc((string) ($l['title'] ?? $name)) . '</b> by @' . tg_esc((string) ($l['author'] ?? '?'))
+            . ($l['description'] ?? '' ? "\n" . tg_esc(mb_substr((string) $l['description'], 0, 400)) : '')
+            . "\n<i>" . number_format(filesize("$dir/$name") / 1048576, 2) . ' MB · ' . (substr($name, -6) === '.odock' ? 'Edge Deck' : 'Orion') . '</i>';
+        foreach ($t['admins'] as $chat) {
+            if (count($shots) > 1) {
+                $media = []; $files = [];
+                foreach ($shots as $i => $s) { $media[] = ['type' => 'photo', 'media' => "attach://p$i"]; $files["p$i"] = "$dir/$s"; }
+                tg_api('sendMediaGroup', ['chat_id' => $chat, 'media' => $media], $files);
+            } elseif ($shots) {
+                tg_api('sendPhoto', ['chat_id' => $chat], ['photo' => "$dir/{$shots[0]}"]);
+            }
+            tg_api('sendDocument', ['chat_id' => $chat, 'caption' => $caption, 'parse_mode' => 'HTML', 'reply_markup' => tg_setup_buttons($name)], ['document' => "$dir/$name"]);
+        }
+    } catch (Throwable $e) {
+    }
+}
+
+/** Pull the latest "hosting" build from GitHub into the API ('api') or the site folder ('site'). */
+function run_update(string $which): string
+{
+    @set_time_limit(300);
+    $zipPath = '';
+    try {
+        $zipPath = fetch_hosting_zip();
+        $z = new ZipArchive();
+        $version = [];
+        if ($z->open($zipPath) === true) {
+            for ($i = 0; $i < $z->numFiles; $i++) {
+                if (preg_match('#^[^/]+/VERSION\.json$#', (string) $z->getNameIndex($i))) { $version = json_decode((string) $z->getFromIndex($i), true) ?: []; break; }
+            }
+            $z->close();
+        }
+        $inst = installed_version();
+        if ($which === 'api') {
+            [$w, $sk] = install_from_zip($zipPath, 'api', __DIR__, ['config.php', 'files/', 'pending/', 'data/']);
+            $msg = "API updated: $w file(s) changed, $sk skipped.";
+            $inst['api'] = $version + ['at' => date('c')];
+        } else {
+            $root = (string) cfg('site_root');
+            if ($root === '' || !is_dir($root)) throw new RuntimeException('Set site_root in config.php to the site folder (e.g. /home/you/public_html)');
+            // Never write over this API if it lives inside the site's folder.
+            $protect = [];
+            $real = realpath($root);
+            if ($real && strpos(__DIR__ . '/', $real . '/') === 0) $protect[] = trim(substr(__DIR__, strlen($real)), '/') . '/';
+            [$w, $sk, $rm] = install_from_zip($zipPath, 'site', $root, $protect, true);
+            $msg = "Site updated: $w file(s) changed, $rm old asset(s) removed, $sk skipped.";
+            $inst['site'] = $version + ['at' => date('c')];
+        }
+        @file_put_contents(dir_data() . '/installed.json', json_encode($inst));
+        @unlink($zipPath);
+        return $msg;
+    } catch (Throwable $e) {
+        if ($zipPath !== '') @unlink($zipPath);
+        return 'Update failed: ' . $e->getMessage();
+    }
+}
+
+/** The bot's command menu. */
+const TG_COMMANDS = [
+    ['command' => 'pending', 'description' => 'Setups waiting, with Approve / Reject'],
+    ['command' => 'live', 'description' => 'Latest live setups, with Take down'],
+    ['command' => 'stats', 'description' => 'Counts, theme, versions'],
+    ['command' => 'theme', 'description' => 'Pick the site festive theme'],
+    ['command' => 'push', 'description' => 'Title | message | what\'s new; what\'s new'],
+    ['command' => 'banner', 'description' => 'Docs banner text (or: /banner off)'],
+    ['command' => 'update', 'description' => 'Pull the latest from GitHub: /update api or /update site'],
+    ['command' => 'id', 'description' => 'Your Telegram user id'],
+    ['command' => 'help', 'description' => 'What the bot can do'],
+];

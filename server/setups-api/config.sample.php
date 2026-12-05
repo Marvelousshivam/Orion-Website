@@ -25,6 +25,9 @@ return [
     // (or open admin.php?hash=your-password once before setting it: it prints the hash).
     'admin_password_hash' => '',
 
+    // Latest Orion versionCode, shown as a hint when targeting pushes by version (admin.php → Notifications).
+    'app_version_code' => 25,
+
     // A random string, used to hash visitor IPs for the rate limit (no raw IPs are stored).
     'ip_salt' => 'change-me-to-something-random',
 

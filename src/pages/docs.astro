@@ -1390,9 +1390,32 @@ const searchItems = [
       grid-template-columns: minmax(0, 1fr);
     }
   }
+
+  /* Edits made in admin.php (src/scripts/docsOverrides.ts) */
+  :global(.docs-edit-banner),
+  :global(.docs-edit-note) {
+    margin: 0 0 22px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--accent, #f56a36) 40%, transparent);
+    background: color-mix(in srgb, var(--accent, #f56a36) 9%, transparent);
+    line-height: 1.55;
+  }
+  :global(.docs-edit-banner.tone-warn) { border-color: #e0a92e88; background: #e0a92e18; }
+  :global(.docs-edit-banner.tone-new) { border-color: #3fb68b88; background: #3fb68b18; }
+  :global(.docs-edit-banner p),
+  :global(.docs-edit-note p) { margin: 0 0 8px; }
+  :global(.docs-edit-banner p:last-child),
+  :global(.docs-edit-note p:last-child) { margin-bottom: 0; }
+  :global(.docs-edit-banner ul),
+  :global(.docs-edit-note ul) { margin: 0 0 8px; padding-left: 20px; }
+  :global(.docs-edit-banner a),
+  :global(.docs-edit-note a) { color: var(--accent, #f56a36); }
 </style>
 
 <script>
+  import { initDocsOverrides } from '../scripts/docsOverrides';
+  initDocsOverrides();
   import { initDocsPhone3D } from '../scripts/docsPhone3d';
   import { playTickSfx } from '../scripts/soundfx';
 

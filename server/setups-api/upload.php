@@ -103,6 +103,13 @@ rate_ok('up-h', (int) cfg('uploads_per_hour'), 3600);
 rate_ok('up-d', (int) cfg('uploads_per_day'), 86400);
 
 if (cfg('auto_approve')) make_poster(dir_files(), $name);
+else register_shutdown_function(function () use ($name) {
+    // Answer the uploader first, then message the admins (photos and the file take a few seconds).
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
+    @set_time_limit(120);
+    notify_admins($name);
+});
 
 json_out(201, [
     'ok' => true,
