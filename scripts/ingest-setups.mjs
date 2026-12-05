@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { Resvg } from '@resvg/resvg-js';
+import { renderPoster } from './og-poster.mjs';
 
 const rootDir = process.cwd();
 const setupsRoot = path.join(rootDir, 'setups');
@@ -214,38 +214,6 @@ function cleanDirChildren(dir, keepNames) {
   }
 }
 
-function buildSetupOgSvg({ title, author, summary, accentHex, thumbDataUri }) {
-  const safeHex = /^#[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : '#F56A36';
-  const esc = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const tTitle = esc(title.slice(0, 32));
-  const tAuthor = esc(`@${author}`);
-  const tSum = esc(summary.slice(0, 68));
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <defs>
-    <radialGradient id="ogGlow" cx="76%" cy="50%" r="52%">
-      <stop offset="0%" stop-color="${safeHex}" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#0B0B0C" stop-opacity="0"/>
-    </radialGradient>
-    <clipPath id="phoneClip">
-      <rect x="850" y="64" width="236" height="502" rx="34"/>
-    </clipPath>
-  </defs>
-  <rect width="1200" height="630" fill="#0B0B0C"/>
-  <rect width="1200" height="630" fill="url(#ogGlow)"/>
-  <circle cx="88" cy="96" r="7" fill="${safeHex}"/>
-  <text x="108" y="102" fill="#9E9B93" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" letter-spacing="3">ORION SETUP BLUEPRINT · ${esc(tAuthor.toUpperCase())}</text>
-  <text x="80" y="255" fill="#F4F2ED" font-family="DejaVu Sans, Arial, sans-serif" font-size="68" font-weight="800">${tTitle}</text>
-  <text x="80" y="318" fill="#B5B2AA" font-family="DejaVu Sans, Arial, sans-serif" font-size="26">${tSum}</text>
-  <rect x="80" y="420" width="290" height="58" rx="29" fill="${safeHex}"/>
-  <text x="225" y="457" text-anchor="middle" fill="#0B0B0C" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700">Download .orion</text>
-  <text x="80" y="544" fill="#686660" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" letter-spacing="2">ANDROID LAUNCHER · ZERO TELEMETRY · PORTABLE ARCHIVE</text>
-  <rect x="842" y="56" width="252" height="518" rx="40" fill="#141519" stroke="${safeHex}" stroke-opacity="0.45" stroke-width="3"/>
-  ${thumbDataUri ? `<image href="${thumbDataUri}" x="850" y="64" width="236" height="502" preserveAspectRatio="xMidYMid slice" clip-path="url(#phoneClip)"/>` : `<rect x="850" y="64" width="236" height="502" rx="34" fill="#18191F"/>`}
-  <circle cx="968" cy="84" r="6" fill="#060608"/>
-</svg>`;
-}
-
 function buildPresetPreviewSvg(slug, accentHex, gridStr, shapeName, accentName) {
   const safeAccent = /^#[0-9a-fA-F]{3,8}$/.test(accentHex) ? accentHex : '#F56A36';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 486 1050" fill="none">
@@ -382,7 +350,7 @@ async function run() {
   items.sort((a, b) => a.slug.localeCompare(b.slug));
 
   const cacheFile = path.join(generatedSrcDir, '.ingest-cache.json');
-  const CACHE_VER = 5; // 5: entries carry the .odock look file
+  const CACHE_VER = 6; // 5: entries carry the .odock look file · 6: JPEG share posters
   let prevCache = {};
   try {
     const parsed = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
@@ -569,24 +537,32 @@ async function run() {
     };
 
     try {
-      const thumbRel = screenshots[0] || '';
-      const thumbDisk = thumbRel ? path.join(rootDir, 'public', thumbRel.replace(/^\//, '')) : '';
-      let thumbDataUri = '';
-      if (thumbDisk && fs.existsSync(thumbDisk) && /\.(png|jpe?g)$/i.test(thumbDisk)) {
-        const mime = /\.png$/i.test(thumbDisk) ? 'image/png' : 'image/jpeg';
-        thumbDataUri = `data:${mime};base64,${fs.readFileSync(thumbDisk).toString('base64')}`;
-      }
-      const ogSvg = buildSetupOgSvg({
+      // Share poster: the setup's own screenshots (or its wallpaper) in phones, title and facts.
+      const shotFiles = screenshots
+        .filter((u) => /\.(png|jpe?g|webp)$/i.test(u))
+        .map((u) => path.join(rootDir, 'public', u.replace(/^\//, '')))
+        .filter((p) => fs.existsSync(p));
+      const images = shotFiles.length ? shotFiles.slice(0, 2) : wallpaperEntry ? [wallpaperEntry.data] : [];
+      const facts = [
+        `${specs.grid} grid · ${specs.iconShape.charAt(0) + specs.iconShape.slice(1).toLowerCase()} icons`,
+        specs.depthClockEnabled ? `${humanizeSlug(String(specs.depthClockFace || 'depth').toLowerCase())} depth clock` : null,
+        specs.iconPackName ? specs.iconPackName : null,
+        lookFile ? 'Whole setup or just the look' : null,
+      ].filter(Boolean);
+      const jpg = await renderPoster({
+        kicker: 'ORION SETUP  ·  .ORION',
         title: record.title,
-        author: record.author,
-        summary: `${specs.grid} ${specs.iconShape.toLowerCase()} · ${specs.iconPackName || 'System Icons'}`,
-        accentHex: specs.accentHex,
-        thumbDataUri,
+        byline: `@${record.author}`,
+        bullets: facts,
+        footer: 'FREE  ·  OPENS STRAIGHT IN ORION LAUNCHER',
+        images,
+        accent: specs.accentHex,
       });
-      const resvg = new Resvg(ogSvg, { fitTo: { mode: 'width', value: 1200 } });
-      fs.writeFileSync(path.join(outMediaDir, 'og.png'), resvg.render().asPng());
-      record.ogImage = `/setups-generated/${slug}/og.png`;
-    } catch {}
+      fs.writeFileSync(path.join(outMediaDir, 'og.jpg'), jpg);
+      record.ogImage = `/setups-generated/${slug}/og.jpg`;
+    } catch (e) {
+      console.warn(`[setups] poster for ${slug}: ${e.message}`);
+    }
 
     await optimiseSetupMedia(record);
 

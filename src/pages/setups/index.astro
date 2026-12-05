@@ -22,8 +22,12 @@ const githubIssueUrl = 'https://github.com/Marvelousshivam/Orion-Website/issues/
 ---
 
 <BaseLayout
-  title="Orion Setups — Community Layouts & .orion Archives"
-  description="Browse and download curated Orion Launcher setups with real .orion backup files, depth clocks, icon packs, and wallpapers."
+  title="Orion Setups — Android home screen setups to download (.orion)"
+  description="Download curated Orion Launcher setups: whole home screens as .orion files or just the look as .odock, with depth clocks, icon packs and wallpapers. Free, opens straight in Orion."
+  ogImage="/og/setups.jpg"
+  ogImageAlt="Orion Launcher setups: home screens with depth clocks and wallpapers"
+  keywords="Orion setups, Android home screen setup, homescreen setup download, .orion file, .odock, depth clock wallpaper, icon pack setup, launcher theme, Android aesthetic"
+  jsonLdExtra={{ '@type': 'CollectionPage', name: 'Orion Setups', description: 'Curated Orion Launcher home screen setups to download.', hasPart: SETUPS_CATALOG.map((s) => ({ '@type': 'CreativeWork', name: s.title, author: { '@type': 'Person', name: s.author }, url: `/setups/${s.slug}` })) }}
 >
   <FestiveEnvironment />
   <Nav />
@@ -50,6 +54,7 @@ const githubIssueUrl = 'https://github.com/Marvelousshivam/Orion-Website/issues/
             <a href="/setups/submit" class="btn-primary submit-toggle-btn">
               + Create &amp; Upload Setup
             </a>
+            <a href="/setups/community" class="btn-quiet">Community setups →</a>
             <button
               type="button"
               class="guide-link-btn"

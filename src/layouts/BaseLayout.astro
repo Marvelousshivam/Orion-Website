@@ -12,6 +12,12 @@ interface Props {
   ogImage?: string;
   ogImageAlt?: string;
   noindex?: boolean;
+  /** Comma-separated search terms for this page. */
+  keywords?: string;
+  /** 'website' or 'article' (a single setup page). */
+  ogType?: string;
+  /** Extra schema.org data for this page (a collection, an item…). */
+  jsonLdExtra?: Record<string, unknown>;
 }
 
 const {
@@ -20,6 +26,9 @@ const {
   ogImage = '/og-image.jpg',
   ogImageAlt = 'Orion Launcher — Draw it. Launch it.',
   noindex = false,
+  keywords = 'Orion Launcher, Android launcher, home screen setup, depth clock, icon pack, wallpaper',
+  ogType = 'website',
+  jsonLdExtra,
 } = Astro.props;
 
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
@@ -58,6 +67,8 @@ const jsonLd = {
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="author" content="GxDevs" />
+    <meta name="keywords" content={keywords} />
+    <meta name="application-name" content="Orion Launcher" />
     <meta name="theme-color" content="#0B0B0C" />
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
     {canonical && <link rel="canonical" href={canonical} />}
@@ -89,7 +100,7 @@ const jsonLd = {
     </script>
 
     <!-- Open Graph & Social -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="Orion Launcher" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -105,8 +116,10 @@ const jsonLd = {
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={resolvedOgImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    {jsonLdExtra && <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', ...jsonLdExtra })} />}
 
     <link
       rel="preload"

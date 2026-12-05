@@ -9,6 +9,7 @@ export const GET: APIRoute = ({ site }) => {
     { path: '/', priority: '1.0', changefreq: 'weekly', lastmod: today },
     { path: '/docs', priority: '0.9', changefreq: 'weekly', lastmod: today },
     { path: '/setups', priority: '0.9', changefreq: 'daily', lastmod: today },
+    { path: '/setups/community', priority: '0.85', changefreq: 'daily', lastmod: today },
     { path: '/setups/submit', priority: '0.7', changefreq: 'monthly', lastmod: today },
   ];
 

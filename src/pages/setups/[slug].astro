@@ -33,10 +33,13 @@ const galleryItems = [
 ---
 
 <BaseLayout
-  title={`${setup.title} — Orion Setup Archive`}
-  description={setup.description}
-  ogImage={setup.ogImage || '/og-image.png'}
-  ogImageAlt={`${setup.title} by @${setup.author} — Orion Setup Blueprint`}
+  title={`${setup.title} by @${setup.author} — Orion Launcher setup (.orion)`}
+  description={`${setup.description.replace(/\.?\s*$/, '.')} Download the whole setup or just its look for Orion Launcher on Android.`}
+  ogImage={setup.ogImage || '/og/setups.jpg'}
+  ogImageAlt={`${setup.title} by @${setup.author}: an Orion Launcher home screen setup`}
+  ogType="article"
+  keywords={[setup.title, `${setup.title} wallpaper`, `${setup.title} home screen`, 'Orion Launcher setup', ...setup.tags, 'Android home screen', '.orion'].join(', ')}
+  jsonLdExtra={{ '@type': 'CreativeWork', name: setup.title, description: setup.description, author: { '@type': 'Person', name: setup.author }, keywords: setup.tags.join(', '), image: setup.ogImage, dateCreated: setup.createdAt, encodingFormat: 'application/octet-stream', isAccessibleForFree: true }}
 >
   <FestiveEnvironment />
   <Nav />
