@@ -7,7 +7,10 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
 ---
 
 <BaseLayout
-  title="Orion Setup Studio — Auto-Parse & Publish .orion Setups"
+  title="Share your Orion setup — upload a .orion or .odock"
+  ogImage="/og/submit.jpg"
+  ogImageAlt="Share your Orion Launcher home screen setup"
+  keywords="share Orion setup, upload .orion, upload .odock, Android home screen share, Orion Launcher setups"
   description="Drop any .orion backup archive to auto-extract specs, depth clock config, icon packs, and wallpaper, then publish straight to Orion Setups."
 >
   <FestiveEnvironment />
@@ -44,12 +47,12 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
               <label class="dropzone" data-orion-dropzone>
                 <input
                   type="file"
-                  accept=".orion,.zip"
+                  accept=".orion,.odock,.zip"
                   class="sr-only"
                   data-orion-input
                 />
                 <div class="drop-icon" aria-hidden="true">⇪</div>
-                <strong class="drop-title">Drop <code class="mono-inline">.orion</code> backup file or click to browse</strong>
+                <strong class="drop-title">Drop a <code class="mono-inline">.orion</code> or <code class="mono-inline">.odock</code> file, or click to browse</strong>
                 <span class="drop-sub t-mono">PRIVATE APP LISTS &amp; LOCATION ARE STRIPPED AUTOMATICALLY</span>
               </label>
 
@@ -132,14 +135,30 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
               <div class="step-head">
                 <span class="step-num t-mono">04 · PUBLISH TO SITE</span>
                 <div class="pub-mode-tabs" role="tablist">
-                  <button type="button" class="pub-tab t-mono is-selected" data-pub-mode="github">Direct GitHub</button>
+                  <button type="button" class="pub-tab t-mono is-selected" data-pub-mode="cloud" data-cloud-tab>Share to Orion</button>
+                  <button type="button" class="pub-tab t-mono" data-pub-mode="github">Direct GitHub</button>
                   <button type="button" class="pub-tab t-mono" data-pub-mode="bundle">Bundle .zip</button>
                   <button type="button" class="pub-tab t-mono" data-pub-mode="issue">Easy Issue (No Token)</button>
                 </div>
               </div>
 
+              <!-- Mode 0: Upload to the Orion setups server (no account needed) -->
+              <div class="pub-pane" data-pub-pane="cloud" data-cloud-pane>
+                <p class="pub-note">
+                  Sends your file to the Orion setups shelf. Hidden and locked apps, your name, city and app-lock settings are taken out before it is saved.
+                  It appears on <a href="/setups/community" class="mono-inline">Community setups</a> once it is reviewed.
+                </p>
+                <label class="sr-only" aria-hidden="true">Website <input type="text" tabindex="-1" autocomplete="off" data-cloud-trap /></label>
+                <div class="pub-actions">
+                  <button type="button" class="btn-primary" data-cloud-publish disabled>
+                    Share setup →
+                  </button>
+                  <span class="pub-log t-mono" data-cloud-log>Drop a .orion or .odock file above to share it.</span>
+                </div>
+              </div>
+
               <!-- Mode A: Direct Atomic GitHub API Commit -->
-              <div class="pub-pane" data-pub-pane="github">
+              <div class="pub-pane" data-pub-pane="github" hidden>
                 <p class="pub-note">
                   Commits <code class="mono-inline">.orion</code>, <code class="mono-inline">post.md</code>, and screenshots straight to <code class="mono-inline">setups/&lt;slug&gt;/</code> in one atomic commit, triggering GitHub Pages deploy automatically.
                 </p>
@@ -161,7 +180,7 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
                 </label>
 
                 <label class="remember-row">
-                  <input type="checkbox" checked data-gh-remember />
+                  <input type="checkbox" data-gh-remember />
                   <span class="t-mono">Remember token in this browser (localStorage)</span>
                 </label>
 
@@ -794,6 +813,7 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     publishSetupToGitHub,
     type SetupUploadFile,
   } from '../../scripts/githubPublisher';
+  import { SETUPS_API } from '../../scripts/communityCache';
 
   const orionInput = document.querySelector<HTMLInputElement>('[data-orion-input]');
   const dropzone = document.querySelector<HTMLElement>('[data-orion-dropzone]');
@@ -818,6 +838,12 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   const ghTokenEl = document.querySelector<HTMLInputElement>('[data-gh-token]');
   const ghRememberEl = document.querySelector<HTMLInputElement>('[data-gh-remember]');
   const ghPublishBtn = document.querySelector<HTMLButtonElement>('[data-gh-publish]');
+  const cloudTab = document.querySelector<HTMLButtonElement>('[data-cloud-tab]');
+  const cloudPane = document.querySelector<HTMLElement>('[data-cloud-pane]');
+  const cloudBtn = document.querySelector<HTMLButtonElement>('[data-cloud-publish]');
+  const cloudLog = document.querySelector<HTMLElement>('[data-cloud-log]');
+  const cloudTrap = document.querySelector<HTMLInputElement>('[data-cloud-trap]');
+  let sourceFile: File | null = null;
   const ghLogEl = document.querySelector<HTMLElement>('[data-gh-log]');
   const bundleDlBtn = document.querySelector<HTMLButtonElement>('[data-bundle-dl]');
   const copyMdBtn = document.querySelector<HTMLButtonElement>('[data-copy-postmd]');
@@ -913,6 +939,7 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
 
     const ready = Boolean(parsed);
     if (ghPublishBtn) ghPublishBtn.disabled = !ready;
+    if (cloudBtn) cloudBtn.disabled = !ready || !SETUPS_API;
     if (bundleDlBtn) bundleDlBtn.disabled = !ready;
     if (copyMdBtn) copyMdBtn.disabled = !ready;
     if (issueLaunchBtn) issueLaunchBtn.disabled = !ready;
@@ -933,6 +960,7 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     try {
       const res = await parseOrionFile(file);
       parsed = res;
+      sourceFile = file;
       if (titleEl && !titleEl.value.trim()) titleEl.value = res.suggestedTitle;
       if (descEl) descEl.value = res.description;
       if (iconPackEl) iconPackEl.value = res.specs.iconPackName;
@@ -1102,6 +1130,49 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     setTimeout(() => {
       if (copyMdBtn) copyMdBtn.textContent = 'Copy post.md';
     }, 1500);
+  });
+
+  // No setups server configured: hide its tab and start on GitHub.
+  if (!SETUPS_API) {
+    cloudTab?.remove();
+    if (cloudPane) cloudPane.hidden = true;
+    pubTabs.find((t) => t.dataset.pubMode === 'github')?.click();
+  }
+
+  cloudBtn?.addEventListener('click', async () => {
+    if (!parsed || !sourceFile || !SETUPS_API) return;
+    const title = titleEl?.value.trim() || parsed.suggestedTitle;
+    const author = (authorEl?.value.trim() || '').replace(/^@/, '');
+    if (!author) {
+      if (cloudLog) cloudLog.textContent = 'Add your handle in Author first.';
+      authorEl?.focus();
+      return;
+    }
+    const form = new FormData();
+    form.append('setup', sourceFile, sourceFile.name.replace(/\.zip$/i, '.orion'));
+    form.append('title', title);
+    form.append('author', author);
+    form.append('description', descEl?.value.trim() || parsed.description);
+    form.append('tags', currentTags().join(','));
+    form.append('website', cloudTrap?.value || '');
+    if (homeShot) form.append('shot_home', new Blob([homeShot.bytes as BlobPart], { type: 'image/jpeg' }), 'home.jpg');
+    if (drawerShot) form.append('shot_drawer', new Blob([drawerShot.bytes as BlobPart], { type: 'image/jpeg' }), 'drawer.jpg');
+
+    cloudBtn.disabled = true;
+    if (cloudLog) cloudLog.textContent = 'Uploading…';
+    try {
+      const res = await fetch(`${SETUPS_API}/upload.php`, { method: 'POST', body: form });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `Upload failed (${res.status})`);
+      if (cloudLog) {
+        cloudLog.textContent = body.status === 'live'
+          ? 'Shared! It is on Community setups now.'
+          : 'Sent! It shows on Community setups once it is reviewed.';
+      }
+    } catch (err) {
+      if (cloudLog) cloudLog.textContent = (err as Error).message;
+      cloudBtn.disabled = false;
+    }
   });
 
   ghPublishBtn?.addEventListener('click', async () => {

@@ -38,6 +38,8 @@ jobs:
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
           SITE_URL: ${{ steps.pages.outputs.base_url }}
+          # Address of the setups server (server/setups-api). Set it under Settings → Variables.
+          PUBLIC_SETUPS_API: ${{ vars.PUBLIC_SETUPS_API }}
         run: npm run build
 
       - name: Upload Pages artifact
