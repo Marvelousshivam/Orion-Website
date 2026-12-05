@@ -36,6 +36,18 @@ if (isset($u['callback_query'])) {
     if (!$isAdmin($from)) { tg_api('answerCallbackQuery', ['callback_query_id' => $q['id'], 'text' => 'Not an admin.']); exit; }
     [$kind, $arg] = array_pad(explode(':', $data, 2), 2, '');
     $result = '';
+    if ($kind === 'pg') {
+        [$text, $kb] = pending_page((int) $arg);
+        tg_api('editMessageText', ['chat_id' => $chat, 'message_id' => $mid, 'text' => $text, 'parse_mode' => 'HTML', 'reply_markup' => $kb]);
+        tg_api('answerCallbackQuery', ['callback_query_id' => $q['id']]);
+        exit;
+    }
+    if ($kind === 'vw') {
+        $found = preg_match('/^[a-f0-9]{12}$/', $arg) ? find_setup($arg) : null;
+        tg_api('answerCallbackQuery', ['callback_query_id' => $q['id'], 'text' => $found && $found[0] === dir_pending() ? 'Opening…' : 'Already handled.']);
+        if ($found && $found[0] === dir_pending()) notify_admin_chat($chat, $found[1]);
+        exit;
+    }
     if (in_array($kind, ['ap', 'rj', 'td'], true)) {
         $found = preg_match('/^[a-f0-9]{12}$/', $arg) ? find_setup($arg) : null;
         $result = $found ? setup_decide(['ap' => 'approve', 'rj' => 'reject', 'td' => 'remove'][$kind], $found[1]) : 'Already handled (it is no longer there).';
@@ -98,10 +110,8 @@ switch ($cmd) {
         break;
 
     case 'pending':
-        $list = setup_files(dir_pending());
-        if (!$list) { $say($chat, 'Nothing waiting. 🎉'); break; }
-        $say($chat, count($list) . ' waiting' . (count($list) > 8 ? ' (showing 8)' : '') . ':');
-        foreach (array_slice(array_keys($list), 0, 8) as $n) notify_admin_chat($chat, $n);
+        [$text, $kb] = pending_page(0);
+        $say($chat, $text, $kb ? ['reply_markup' => $kb] : []);
         break;
 
     case 'live':
@@ -166,13 +176,47 @@ switch ($cmd) {
         $say($chat, 'Unknown command. Send /help.');
 }
 
+/** The waiting setups as buttons, 8 a page, with ◀ ▶. Returns [text, keyboard or []]. */
+function pending_page(int $page): array
+{
+    $list = array_keys(setup_files(dir_pending()));
+    if (!$list) return ['Nothing waiting. 🎉', []];
+    $pages = (int) ceil(count($list) / 8);
+    $page = max(0, min($page, $pages - 1));
+    $rows = [];
+    foreach (array_slice($list, $page * 8, 8) as $i => $n) {
+        $l = listing_of(dir_pending() . "/$n");
+        $id = preg_match('/--([a-f0-9]{12})\.(orion|odock)$/', $n, $m) ? $m[1] : '';
+        $kind = substr($n, -6) === '.odock' ? '🎨' : '📱';
+        $label = $kind . ' ' . mb_substr((string) ($l['title'] ?? $n), 0, 34) . ' · @' . mb_substr((string) ($l['author'] ?? '?'), 0, 18);
+        $rows[] = [['text' => $label, 'callback_data' => "vw:$id"]];
+    }
+    $nav = [];
+    if ($page > 0) $nav[] = ['text' => '◀ Back', 'callback_data' => 'pg:' . ($page - 1)];
+    if ($pages > 1) $nav[] = ['text' => ($page + 1) . " / $pages", 'callback_data' => "pg:$page"];
+    if ($page < $pages - 1) $nav[] = ['text' => 'Next ▶', 'callback_data' => 'pg:' . ($page + 1)];
+    if ($nav) $rows[] = $nav;
+    $rows[] = [['text' => '↻ Refresh', 'callback_data' => "pg:$page"]];
+    $text = '🕓 <b>' . count($list) . ' setup' . (count($list) === 1 ? '' : 's') . " waiting</b>
+Tap one to see it with Approve / Reject.
+📱 .orion whole setup · 🎨 .odock look";
+    return [$text, ['inline_keyboard' => $rows]];
+}
+
 /** One waiting setup to one chat (same as the automatic alert). */
 function notify_admin_chat(int $chat, string $name): void
 {
     $dir = dir_pending();
     $l = listing_of("$dir/$name");
     $shots = shots_for($dir, $name);
-    if ($shots) tg_api('sendPhoto', ['chat_id' => $chat], ['photo' => "$dir/{$shots[0]}"]);
-    tg_api('sendDocument', ['chat_id' => $chat, 'caption' => '<b>' . tg_esc((string) ($l['title'] ?? $name)) . '</b> by @' . tg_esc((string) ($l['author'] ?? '?'))
+    if (count($shots) > 1) {
+        $media = []; $files = [];
+        foreach ($shots as $i => $s) { $media[] = ['type' => 'photo', 'media' => "attach://p$i", 'caption' => strpos($s, '.drawer.') !== false ? 'Drawer' : 'Home']; $files["p$i"] = "$dir/$s"; }
+        tg_api('sendMediaGroup', ['chat_id' => $chat, 'media' => $media], $files);
+    } elseif ($shots) {
+        tg_api('sendPhoto', ['chat_id' => $chat], ['photo' => "$dir/{$shots[0]}"]);
+    }
+    tg_api('sendDocument', ['chat_id' => $chat, 'caption' => (substr($name, -6) === '.odock' ? '🎨 .odock · look only' : '📱 .orion · whole setup (a .odock is made on approve)') . "
+<b>" . tg_esc((string) ($l['title'] ?? $name)) . '</b> by @' . tg_esc((string) ($l['author'] ?? '?'))
         . ($l['description'] ?? '' ? "\n" . tg_esc(mb_substr((string) $l['description'], 0, 300)) : ''), 'parse_mode' => 'HTML', 'reply_markup' => tg_setup_buttons($name)], ['document' => "$dir/$name"]);
 }
