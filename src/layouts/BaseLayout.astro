@@ -90,11 +90,20 @@ const jsonLd = {
           var saveData = (!!c && !!c.saveData) || matchMedia('(prefers-reduced-data: reduce)').matches;
           var lite = saveData || slowNet || mem <= 2 || cores <= 2 || (mem <= 4 && cores <= 4);
           if (/[?&]lite=1/.test(location.search)) lite = true;
-          window.__orionPerf = { lite: lite, saveData: saveData, slowNet: slowNet };
+          // Touch phones get the full effects (grain, blur, fluid ink, glossy 3D) only when they are
+          // strong (6 GB+, which Chrome reports as 4; 8+ cores) and online on a good connection; budget phones get the light set.
+          // The 3D phone also drops a strong phone to the light set if its frames still come late.
+          var touchPhone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
+          var strong = mem >= 4 && cores >= 8 && !slowNet && !saveData;
+          var fxLow = lite || (touchPhone && !strong);
+          var fxq = /[?&]fx=(low|high)/.exec(location.search);
+          if (fxq) { fxLow = fxq[1] === 'low'; if (!fxLow) lite = false; }
+          window.__orionPerf = { lite: lite, saveData: saveData, slowNet: slowNet, fxLow: fxLow, phone: touchPhone };
           if (lite) document.documentElement.classList.add('perf-lite');
+          if (fxLow) document.documentElement.classList.add('fx-low');
           if (saveData) document.documentElement.classList.add('save-data');
         } catch (e) {
-          window.__orionPerf = { lite: false, saveData: false, slowNet: false };
+          window.__orionPerf = { lite: false, saveData: false, slowNet: false, fxLow: false, phone: false };
         }
       })();
     </script>

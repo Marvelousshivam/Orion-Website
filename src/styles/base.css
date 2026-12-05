@@ -236,19 +236,18 @@ html.lenis.lenis-stopped {
   overflow: clip;
 }
 
-/* Touch phones: drop the costly full-screen compositing effects (blend modes, backdrop blur).
-   Surfaces fall back to solid colours, which read the same on a small screen. */
-@media (pointer: coarse) and (max-width: 959px) {
-  .grain-overlay {
-    display: none !important;
-  }
-  *,
-  *::before,
-  *::after {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-  .site-header.is-scrolled {
-    background: var(--bg) !important;
-  }
+/* Budget phones (html.fx-low, set in BaseLayout <head>): drop the costly full-screen compositing
+   effects (blend modes, backdrop blur). Surfaces fall back to solid colours, which read the same
+   on a small screen. Strong phones on a good connection keep every effect. */
+html.fx-low .grain-overlay {
+  display: none !important;
+}
+html.fx-low *,
+html.fx-low *::before,
+html.fx-low *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.fx-low .site-header.is-scrolled {
+  background: var(--bg) !important;
 }

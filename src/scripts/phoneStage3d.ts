@@ -163,18 +163,22 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   }
 
   // Low-end phones keep the full 3D stage, just rendered with fewer pixels and no MSAA.
-  const lite = Boolean((window as unknown as { __orionPerf?: { lite?: boolean } }).__orionPerf?.lite);
-  // Phones: dense screens hide aliasing, so skip MSAA, render fewer pixels and use cheaper
-  // materials (no clearcoat). The resolution then adapts to how fast frames actually come.
-  const phone = window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
-  const cheap = lite || phone;
+  const perf = (window as unknown as { __orionPerf?: { lite?: boolean; fxLow?: boolean; phone?: boolean } }).__orionPerf;
+  const lite = Boolean(perf?.lite);
+  // Budget phones (fx-low): skip MSAA, render fewer pixels and use cheaper materials (no clearcoat).
+  // Strong phones on a good connection get the full glossy phone. Resolution adapts to frame speed.
+  const phone = Boolean(perf?.phone);
+  const cheap = lite || Boolean(perf?.fxLow);
   // Start low so the phone is on screen fast; step up to sharper rendering while frames stay quick.
   // A good connection (not data saver, not 2g/3g) raises the ceiling on phones.
   const conn = (navigator as unknown as { connection?: { effectiveType?: string; saveData?: boolean } }).connection;
   const goodNet = !conn || (!conn.saveData && !/(^|-)2g|3g/.test(conn.effectiveType || ''));
-  const maxDpr = lite ? 1 : phone ? (goodNet ? 1.5 : 1.1) : 1.5;
+  const maxDpr = lite ? 1 : phone ? (cheap ? (goodNet ? 1.5 : 1.1) : 2) : 1.5;
   const minDpr = phone || lite ? 0.75 : 1;
-  let curDpr = Math.min(window.devicePixelRatio || 1, phone || lite ? minDpr : maxDpr);
+  let curDpr = Math.min(window.devicePixelRatio || 1, cheap ? minDpr : phone ? 1.25 : maxDpr);
+  // A "strong" phone whose frames still come late at the lowest resolution drops to the light set
+  let fxDropped = cheap || !phone;
+  let slowAtFloor = 0;
 
   let renderer: THREE.WebGLRenderer;
   try {
@@ -961,7 +965,14 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     else if (gap < 15) perfFast++;
     if (perfFrames < 40) return;
     let next = curDpr;
-    if (perfSlow > 14) next = Math.max(minDpr, curDpr * 0.85);
+    if (perfSlow > 14) {
+      if (!fxDropped && (perfSlow >= 30 || (curDpr <= minDpr + 0.01 && ++slowAtFloor >= 1))) {
+        fxDropped = true;
+        document.documentElement.classList.add('fx-low');
+        window.dispatchEvent(new Event('orion:fx-low'));
+      }
+      next = Math.max(minDpr, curDpr * 0.85);
+    }
     else if (perfFast > 30 && curDpr < maxDpr) next = Math.min(maxDpr, window.devicePixelRatio || 1, curDpr * 1.15);
     perfFrames = perfSlow = perfFast = 0;
     if (Math.abs(next - curDpr) > 0.02) {
