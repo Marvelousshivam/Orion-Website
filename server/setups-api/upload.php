@@ -33,6 +33,11 @@ if (!cfg('auto_approve') && count(setup_files(dir_pending())) >= (int) (cfg('max
     json_out(503, ['error' => 'Lots of setups are waiting for review. Try again tomorrow.'], ['Retry-After: 86400']);
 }
 
+// Every attempt counts here, so nobody can keep sending junk or huge files to tie up the server.
+if (!rate_ok('up-try', (int) (cfg('upload_attempts_per_hour') ?: 20), 3600)) {
+    json_out(429, ['error' => 'Too many tries from here. Try again in an hour.'], ['Retry-After: 3600']);
+}
+
 if (!rate_ok('up-h', (int) cfg('uploads_per_hour'), 3600, false) || !rate_ok('up-d', (int) cfg('uploads_per_day'), 86400, false)) {
     json_out(429, ['error' => 'Too many uploads from here. Try again in an hour.'], ['Retry-After: 3600']);
 }
@@ -43,7 +48,7 @@ if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
     $msg = in_array($code, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'File too large' : 'No file received';
     json_out(400, ['error' => $msg]);
 }
-if ((int) $f['size'] > (int) cfg('max_setup_bytes')) json_out(413, ['error' => 'File too large']);
+if ((int) $f['size'] > (int) (cfg('max_setup_bytes') ?: 10 * 1024 * 1024)) json_out(413, ['error' => 'File too large (10 MB at most)']);
 if (!is_uploaded_file((string) $f['tmp_name'])) json_out(400, ['error' => 'No file received']);
 $ext = strtolower(pathinfo((string) $f['name'], PATHINFO_EXTENSION));
 if (!in_array($ext, SETUP_EXTS, true)) json_out(400, ['error' => 'Send a .orion or .odock file']);

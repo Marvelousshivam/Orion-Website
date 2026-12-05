@@ -148,6 +148,12 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
                   Sends your file to the Orion setups shelf. Hidden and locked apps, your name, city and app-lock settings are taken out before it is saved.
                   It appears on <a href="/setups/community" class="mono-inline">Community setups</a> once it is reviewed.
                 </p>
+                <ul class="pub-rules">
+                  <li><strong>Checked first.</strong> Only real Orion exports (.orion or .odock, up to 10 MB) are taken; anything else is refused on upload.</li>
+                  <li><strong>Reviewed by a person.</strong> Every setup waits until an admin approves it. Rejected setups are deleted from the server.</li>
+                  <li><strong>Rejected if it has:</strong> nudity or sexual content, gore or hateful images, someone else's private details, or a wallpaper you have no right to share.</li>
+                  <li><strong>Limits.</strong> A few uploads an hour per person; the same file can only be sent once.</li>
+                </ul>
                 <label class="sr-only" aria-hidden="true">Website <input type="text" tabindex="-1" autocomplete="off" data-cloud-trap /></label>
                 <div class="pub-actions">
                   <button type="button" class="btn-primary" data-cloud-publish disabled>
@@ -528,6 +534,24 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     font-size: 13px;
     color: var(--text-dim);
     line-height: 1.5;
+  }
+
+  .pub-rules {
+    margin: 10px 0 0;
+    padding: 12px 14px 12px 30px;
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    background: var(--surface-1);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-dim);
+    display: grid;
+    gap: 6px;
+  }
+
+  .pub-rules strong {
+    color: var(--text);
+    font-weight: 600;
   }
 
   .remember-row {
@@ -955,7 +979,17 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     });
   }
 
+  /** Same cap as the setups server (max_setup_bytes). */
+  const MAX_SETUP_BYTES = 10 * 1024 * 1024;
+
   async function handleOrionFile(file: File) {
+    if (file.size > MAX_SETUP_BYTES) {
+      parsed = null;
+      sourceFile = null;
+      if (cloudBtn) cloudBtn.disabled = true;
+      if (orionStatus) orionStatus.textContent = `ERROR: ${formatBytes(file.size)} is over the 10 MB limit`;
+      return;
+    }
     if (orionStatus) orionStatus.textContent = 'UNPACKING BACKUP.JSON...';
     try {
       const res = await parseOrionFile(file);
@@ -1163,11 +1197,20 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     try {
       const res = await fetch(`${SETUPS_API}/upload.php`, { method: 'POST', body: form });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || `Upload failed (${res.status})`);
+      if (!res.ok) {
+        const why: Record<number, string> = {
+          413: 'That file is over the 10 MB limit.',
+          422: `That is not an Orion setup: ${body.error || 'the file could not be read'}.`,
+          409: 'This exact setup was already sent. It is waiting for review or already live.',
+          429: 'Too many uploads from your connection. Try again in an hour.',
+          503: 'The review queue is full right now. Try again tomorrow.',
+        };
+        throw new Error(why[res.status] || body.error || `Upload failed (${res.status})`);
+      }
       if (cloudLog) {
         cloudLog.textContent = body.status === 'live'
           ? 'Shared! It is on Community setups now.'
-          : 'Sent! It shows on Community setups once it is reviewed.';
+          : 'Sent for review. If approved it shows on Community setups (usually within a day). If it is rejected (for example for nudity or content you cannot share) it is deleted and will not appear.';
       }
     } catch (err) {
       if (cloudLog) cloudLog.textContent = (err as Error).message;

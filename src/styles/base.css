@@ -235,3 +235,20 @@ html.lenis.lenis-smooth [data-lenis-prevent] {
 html.lenis.lenis-stopped {
   overflow: clip;
 }
+
+/* Touch phones: drop the costly full-screen compositing effects (blend modes, backdrop blur).
+   Surfaces fall back to solid colours, which read the same on a small screen. */
+@media (pointer: coarse) and (max-width: 959px) {
+  .grain-overlay {
+    display: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .site-header.is-scrolled {
+    background: var(--bg) !important;
+  }
+}

@@ -225,6 +225,17 @@ function encode_json($v): string
  * private fields stripped, listing.json added, images stored as they are (no recompression).
  * Returns the kind ('orion' | 'odock'). Throws RuntimeException with a message for the user.
  */
+/**
+ * A real Orion export carries Orion's own settings: a renamed zip with a settings object
+ * full of other keys is refused. At least three of the look keys must be there.
+ */
+function looks_like_orion(object $settings): bool
+{
+    $hits = 0;
+    foreach (LOOK_KEYS as $k) if (property_exists($settings, $k)) $hits++;
+    return $hits >= 3;
+}
+
 function rebuild_setup(string $in, string $out, array $listing): string
 {
     if (!class_exists('ZipArchive')) throw new RuntimeException('Server is missing the PHP zip extension');
@@ -260,7 +271,7 @@ function rebuild_setup(string $in, string $out, array $listing): string
         $kind = 'orion';
         if ($entries['backup.json'] > $jsonMax) throw new RuntimeException('backup.json is too large');
         $root = json_decode($read('backup.json'), false, 64);
-        if (!is_object($root) || !isset($root->settings) || !is_object($root->settings)) {
+        if (!is_object($root) || !isset($root->settings) || !is_object($root->settings) || !looks_like_orion($root->settings)) {
             throw new RuntimeException('backup.json is not an Orion backup');
         }
         $root = strip_private_backup($root);
@@ -269,7 +280,7 @@ function rebuild_setup(string $in, string $out, array $listing): string
         $kind = 'odock';
         if ($entries['odock.json'] > $jsonMax) throw new RuntimeException('odock.json is too large');
         $root = json_decode($read('odock.json'), false, 64);
-        if (!is_object($root) || ($root->format ?? '') !== 'odock' || !isset($root->settings) || !is_object($root->settings)) {
+        if (!is_object($root) || ($root->format ?? '') !== 'odock' || !isset($root->settings) || !is_object($root->settings) || !looks_like_orion($root->settings)) {
             throw new RuntimeException('odock.json is not an Orion look');
         }
         // Only the look settings: anything else in a .odock is ignored by the app anyway.
@@ -632,4 +643,33 @@ function install_from_zip(string $zipPath, string $sub, string $dest, array $pro
 function installed_version(): array
 {
     return json_decode((string) @file_get_contents(dir_data() . '/installed.json'), true) ?: [];
+}
+
+/** Festive themes the site knows (src/data/festivals.ts), plus "auto" (calendar) and "off". */
+const SITE_FESTIVALS = [
+    'auto' => 'Calendar (changes with the season)',
+    'off' => 'Off (no festive theme)',
+    'christmas' => 'Christmas & Winter',
+    'newyear' => 'New Year Fireworks',
+    'holi' => 'Holi',
+    'diwali' => 'Diwali',
+    'eid' => 'Eid',
+    'lantern' => 'Lantern Festival',
+    'freedom' => 'Independence / Republic Day',
+    'spring' => 'Spring',
+];
+
+/** Site-wide settings chosen in admin.php (data/site.json). */
+function site_settings(): array
+{
+    $s = json_decode((string) @file_get_contents(dir_data() . '/site.json'), true);
+    $fest = is_array($s) ? (string) ($s['festival'] ?? 'auto') : 'auto';
+    if (!array_key_exists($fest, SITE_FESTIVALS)) $fest = 'auto';
+    return ['festival' => $fest];
+}
+
+function save_site_settings(array $s): bool
+{
+    if (!is_dir(dir_data())) @mkdir(dir_data(), 0755, true);
+    return @file_put_contents(dir_data() . '/site.json', json_encode($s), LOCK_EX) !== false;
 }

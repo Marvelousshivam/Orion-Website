@@ -142,13 +142,15 @@ const jsonLd = {
           var saved = localStorage.getItem('orion-theme');
           var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
           document.documentElement.setAttribute('data-theme', theme);
-          var skin = localStorage.getItem('orion-skin');
-          if (skin === 'velvet') {
-            document.documentElement.setAttribute('data-skin', 'velvet');
-            document.documentElement.removeAttribute('data-accent');
-            var fPref = localStorage.getItem('orion-festival') || 'auto';
+          // Festive theme: the festival is chosen in the admin panel (cached from site.php by
+          // scripts/festive.ts); the visitor can only switch it off. Unknown yet = off.
+          var html = document.documentElement;
+          var admin = localStorage.getItem('orion-site-festival') || 'off';
+          if (admin === 'off') {
+            html.setAttribute('data-festive-none', '');
+          } else if (localStorage.getItem('orion-festive') !== 'off') {
             var valid = ['christmas', 'newyear', 'holi', 'diwali', 'eid', 'lantern', 'freedom', 'spring'];
-            var fest = valid.indexOf(fPref) !== -1 ? fPref : '';
+            var fest = valid.indexOf(admin) !== -1 ? admin : '';
             if (!fest) {
               var now = new Date();
               var m = now.getMonth() + 1;
@@ -162,8 +164,13 @@ const jsonLd = {
                 m === 8 ? 'freedom' :
                 m === 9 ? 'lantern' : 'spring';
             }
-            document.documentElement.setAttribute('data-festival', fest);
+            html.setAttribute('data-skin', 'velvet');
+            html.removeAttribute('data-accent');
+            html.setAttribute('data-festival', fest);
           }
+          // Settings from the old festival picker
+          localStorage.removeItem('orion-skin');
+          localStorage.removeItem('orion-festival');
         } catch (e) {}
       })();
     </script>

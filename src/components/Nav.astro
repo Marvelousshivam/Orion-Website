@@ -1,6 +1,5 @@
 ---
 import OrionMark from './OrionMark.astro';
-import { ENABLE_FESTIVAL_PICKER, FESTIVAL_LIST } from '../data/festivals';
 
 const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=nav';
 
@@ -105,56 +104,8 @@ const navLinks = [
             </svg>
           </button>
 
-          {
-            ENABLE_FESTIVAL_PICKER && (
-              <>
-                <span class="split-sep" aria-hidden="true"></span>
-                <button
-                  type="button"
-                  class="festive-picker-trigger t-mono"
-                  data-festive-menu-btn
-                  aria-expanded="false"
-                  aria-controls="nav-festival-popover"
-                  title="Switch festival preview"
-                >
-                  <span data-festive-nav-label>Winter</span>
-                  <svg class="fpt-chev" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                    <path d="M3 4.5l3 3 3-3" />
-                  </svg>
-                </button>
-              </>
-            )
-          }
         </div>
 
-        {
-          ENABLE_FESTIVAL_PICKER && (
-            <div
-              id="nav-festival-popover"
-              class="festive-popover"
-              data-festival-picker
-              data-festive-menu
-              hidden
-              role="menu"
-              aria-label="Choose festival theme"
-            >
-              <button type="button" class="f-pop-btn t-mono is-selected" data-festive-choice="auto">
-                <span>Auto · Calendar</span>
-                <small data-festive-auto-tag>DEC</small>
-              </button>
-              <div class="f-pop-grid">
-                {
-                  FESTIVAL_LIST.map((f) => (
-                    <button type="button" class="f-pop-btn t-mono" data-festive-choice={f.id}>
-                      <span class="f-pop-dot" style={`background: linear-gradient(135deg, ${f.colors[0]}, ${f.colors[1]});`}></span>
-                      <span>{f.shortLabel}</span>
-                    </button>
-                  ))
-                }
-              </div>
-            </div>
-          )
-        }
       </div>
 
       <!-- Paired System Controls Capsule (Cmd+K | Sound | Theme) -->

@@ -24,8 +24,16 @@ export const DRAWER_TRANSITIONS: { id: PageStyle; name: string; mega: string; de
   { id: 'throw', name: 'Throw', mega: 'THROW', desc: 'The page is tossed away, spinning.' },
 ];
 
-/** Step 0 is the swipe up; each transition is one step after it. */
-export const DRAWER_STEPS = 1 + DRAWER_TRANSITIONS.length;
+/** The last step: swipe down and the drawer morphs back into the home screen. */
+export const DRAWER_CLOSE = {
+  id: 'close',
+  name: 'Swipe down',
+  mega: 'HOME',
+  desc: 'Swipe down: the drawer melts back into your home screen.',
+} as const;
+
+/** Step 0 is the swipe up, then one step per transition, then the swipe back down. */
+export const DRAWER_STEPS = 1 + DRAWER_TRANSITIONS.length + 1;
 
 const W = 486;
 const H = 1080;
@@ -44,11 +52,11 @@ const CAM = 72 * 2.625 * DEV;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-function springOut(t: number): number {
-  if (t <= 0) return 0;
-  if (t >= 1) return 1;
-  return 1 - Math.exp(-6.2 * t) * Math.cos(7.4 * t) * (1 - t * 0.15);
-}
+/** Smootherstep: no overshoot, so scrubbing forwards and backwards looks the same. */
+const smoother = (t: number) => {
+  const x = clamp(t, 0, 1);
+  return x * x * x * (x * (x * 6 - 15) + 10);
+};
 
 interface Layer {
   sx: number; sy: number; rotY: number; rotX: number; rotZ: number;
@@ -408,41 +416,70 @@ export function createDrawerPainter(home: HTMLImageElement, lite = false): Drawe
     ctx.restore();
   }
 
-  function paintSwipe(ctx: CanvasRenderingContext2D, t: number) {
-    const e = springOut(t);
-    const k = clamp(e, 0, 1);
-    // Home recedes
+  /**
+   * Home ⇄ drawer morph. `open` is how far the drawer is open (0 = home, 1 = drawer); the frame is
+   * a pure function of `open`, so scrolling back plays exactly the same frames in reverse. The home
+   * sinks and blurs into the frosted backdrop while the drawer's rows rise in a soft stagger.
+   * `t` drives only the finger hint, which moves up when opening and down when closing.
+   */
+  function paintMorph(ctx: CanvasRenderingContext2D, open: number, page: number, t: number, closing: boolean) {
+    const k = smoother(open);
+    // Home sinks back a little; the frosted copy of the same wallpaper fades in over it (= blur)
     ctx.save();
-    const hs = 1 - 0.06 * k;
+    const hs = 1 - 0.07 * k;
     ctx.translate(W / 2, H / 2);
     ctx.scale(hs, hs);
     ctx.drawImage(home, -W / 2, -H / 2, W, H);
     ctx.restore();
-    // Frost comes in behind the drawer
-    ctx.save();
-    ctx.globalAlpha *= k;
-    ctx.drawImage(frosted!, 0, 0);
-    ctx.restore();
-    // Drawer content rises from the bottom on a spring
-    const rise = (1 - clamp(e, 0, 1.05)) * H * 0.42;
-    ctx.save();
-    ctx.globalAlpha *= clamp(t * 1.8, 0, 1);
-    ctx.translate(0, rise);
-    drawChrome(ctx, 0);
-    ctx.drawImage(pages![0], VX, VY);
-    ctx.restore();
+    if (k > 0.001) {
+      ctx.save();
+      ctx.globalAlpha *= k;
+      ctx.drawImage(frosted!, 0, 0);
+      ctx.restore();
+    }
+
+    // Chrome (rail, search) rises with the sheet
+    const sheet = smoother((open - 0.05) / 0.75);
+    if (sheet > 0.001) {
+      ctx.save();
+      ctx.globalAlpha *= sheet;
+      ctx.translate(0, (1 - sheet) * H * 0.16);
+      drawChrome(ctx, page);
+      ctx.restore();
+    }
+
+    // Grid rows rise one after another, each settling from a little lower and smaller
+    const src = pages![page];
+    const rowH = 128;
+    const rows = Math.ceil(src.height / rowH);
+    for (let r = 0; r < rows; r++) {
+      const e = smoother((open - 0.12 - r * 0.045) / 0.62);
+      if (e <= 0.001) continue;
+      const y = VY + r * rowH;
+      const off = (1 - e) * (H * 0.2 + r * 18);
+      const s = 0.9 + 0.1 * e;
+      const h = Math.min(rowH, src.height - r * rowH);
+      ctx.save();
+      ctx.globalAlpha *= e;
+      ctx.translate(VX + VW / 2, y + off + h / 2);
+      ctx.scale(s, s);
+      ctx.drawImage(src, 0, r * rowH, VW, h, -VW / 2, -h / 2, VW, h);
+      ctx.restore();
+    }
 
     // Finger hint tracing the swipe
     if (t < 0.7) {
       const f = t / 0.7;
-      const fy = H - 110 - f * 430;
+      const fy = closing ? H - 540 + f * 430 : H - 110 - f * 430;
       ctx.save();
       ctx.globalAlpha *= Math.sin(f * Math.PI) * 0.9;
-      const grad = ctx.createLinearGradient(0, fy, 0, fy + 170);
+      // The trail follows behind the fingertip: below it going up, above it going down
+      const tail = closing ? fy - 170 : fy + 170;
+      const grad = ctx.createLinearGradient(0, fy, 0, tail);
       grad.addColorStop(0, 'rgba(255,255,255,0.55)');
       grad.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = grad;
-      ctx.fillRect(W / 2 - 3, fy, 6, 170);
+      ctx.fillRect(W / 2 - 3, Math.min(fy, tail), 6, 170);
       ctx.fillStyle = 'rgba(255,255,255,0.95)';
       ctx.beginPath();
       ctx.arc(W / 2, fy, 20, 0, Math.PI * 2);
@@ -459,11 +496,16 @@ export function createDrawerPainter(home: HTMLImageElement, lite = false): Drawe
       if (!frosted) frosted = buildFrosted();
       if (!pages) pages = DRAWER_PAGES.map((p) => buildPage(p.apps));
 
+      const n = pages.length;
       if (step <= 0) {
-        paintSwipe(ctx, t);
+        paintMorph(ctx, t, 0, t, false);
         return true;
       }
-      const n = pages.length;
+      if (step > DRAWER_TRANSITIONS.length) {
+        // Close from the page the last transition landed on
+        paintMorph(ctx, 1 - t, DRAWER_TRANSITIONS.length % n, t, true);
+        return true;
+      }
       const from = (step - 1) % n;
       const to = step % n;
       const e = easeInOutCubic(clamp(t, 0, 1));

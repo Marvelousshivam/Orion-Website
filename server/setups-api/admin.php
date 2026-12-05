@@ -82,6 +82,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             if (!empty($zipPath)) @unlink($zipPath);
             $msg = 'Update failed: ' . $e->getMessage();
         }
+    } elseif ($authed && $act === 'site_theme') {
+        $fest = (string) ($_POST['festival'] ?? 'auto');
+        if (!array_key_exists($fest, SITE_FESTIVALS)) { $msg = 'Unknown theme.'; }
+        elseif (save_site_settings(['festival' => $fest] + site_settings())) { $msg = 'Site theme: ' . SITE_FESTIVALS[$fest] . '. Visitors see it within a few minutes.'; }
+        else { $msg = 'Could not save data/site.json (is data/ writable?).'; }
     } elseif ($act === 'logout') {
         $_SESSION = [];
         session_destroy();
@@ -176,6 +181,19 @@ function listing_of(string $path): array
   <?php endif; ?>
 <?php else: ?>
   <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><button name="act" value="logout">Sign out</button></form>
+
+  <h2>Site theme</h2>
+  <?php $site = site_settings(); ?>
+  <p><small>The festive look on orionlauncher.space. Visitors only get an on/off button; the theme itself is chosen here.</small></p>
+  <form method="post" style="display:block;margin:10px 0">
+    <input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="act" value="site_theme">
+    <select name="festival" style="font:inherit;padding:7px;border-radius:8px;border:1px solid #3a3d44;background:#1b1d21;color:inherit">
+      <?php foreach (SITE_FESTIVALS as $id => $label): ?>
+        <option value="<?= h($id) ?>" <?= $site['festival'] === $id ? 'selected' : '' ?>><?= h($label) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <button class="ok">Save</button>
+  </form>
 
   <h2>Update from GitHub</h2>
   <?php $inst = installed_version(); $fmt = fn($v) => $v ? substr((string) ($v['commit'] ?? ''), 0, 7) . ' · built ' . h((string) ($v['date'] ?? '')) . ' · installed ' . h((string) ($v['at'] ?? '')) : 'never'; ?>

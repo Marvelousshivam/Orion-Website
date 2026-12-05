@@ -32,12 +32,6 @@ export interface FestivalSpec {
   chimeWave: OscillatorType;
 }
 
-/**
- * Toggle to `false` (or strip UI blocks under `[data-festival-picker]`) when ready for
- * pure automatic calendar-only seasonal selection after testing all festivals.
- */
-export const ENABLE_FESTIVAL_PICKER = true;
-
 export const FESTIVALS: Record<FestivalId, FestivalSpec> = {
   christmas: {
     id: 'christmas',

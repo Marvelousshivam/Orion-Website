@@ -32,7 +32,10 @@
 
   const layer = document.querySelector<HTMLElement>('[data-fluid-layer]');
   const canvas = document.querySelector<HTMLCanvasElement>('[data-fluid-canvas]');
-  if (layer && canvas) {
+  // Touch phones: a full-screen fluid shader costs more frames than it is worth
+  const touchPhone = window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
+  if (touchPhone) layer?.remove();
+  if (layer && canvas && !touchPhone) {
     // The ink only fades in once the visitor scrolls past the hero, so start it after first paint
     // instead of competing with the hero, the 3D phone and the intro for the main thread.
     const start = () => initFluidInk(canvas, layer);
