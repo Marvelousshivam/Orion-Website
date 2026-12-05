@@ -280,6 +280,33 @@ function normalizeV1Preset(v1) {
 
 const WEB_MAX_W = 720;
 
+/**
+ * Every entry of a setup archive, its wallpapers re-encoded as high-quality WebP (kept under
+ * their old names: the app reads any image format whatever the name says). An image whose WebP
+ * isn't smaller is kept as it is. Null when sharp isn't installed.
+ */
+async function packWallpapers(entries) {
+  let sharp = null;
+  try {
+    sharp = (await import('sharp')).default;
+  } catch {
+    return null;
+  }
+  const out = new Map();
+  for (const [name, load] of entries.entries()) {
+    const data = load();
+    if (/^wallpaper_(portrait|landscape)\.(png|jpe?g|webp)$/i.test(name)) {
+      try {
+        const webp = await sharp(data).webp({ quality: 90, effort: 5 }).toBuffer();
+        out.set(name, webp.length < data.length ? webp : data);
+        continue;
+      } catch {}
+    }
+    out.set(name, data);
+  }
+  return out;
+}
+
 async function optimiseSetupMedia(record) {
   let sharp = null;
   try {
@@ -350,7 +377,7 @@ async function run() {
   items.sort((a, b) => a.slug.localeCompare(b.slug));
 
   const cacheFile = path.join(generatedSrcDir, '.ingest-cache.json');
-  const CACHE_VER = 6; // 5: entries carry the .odock look file · 6: JPEG share posters
+  const CACHE_VER = 7; // 5: entries carry the .odock look file · 6: JPEG share posters · 7: WebP-packed downloads
   let prevCache = {};
   try {
     const parsed = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
@@ -425,10 +452,13 @@ async function run() {
       meta = parseFrontmatter(fs.readFileSync(path.join(setupDir, mdFile), 'utf8'));
     }
 
-    // Copy raw .orion download (exact untouched archive ready for Android Orion import)
+    // The .orion download: the same archive, with its wallpapers packed as WebP (as the app's own
+    // Export does since 2.5.2), so a 5 MB setup comes down as well under 1 MB.
     const outDlDir = path.join(downloadsOutRoot, slug);
     fs.mkdirSync(outDlDir, { recursive: true });
-    fs.copyFileSync(orionPath, path.join(outDlDir, orionFile));
+    const packed = isZip ? await packWallpapers(entries) : null;
+    if (packed) fs.writeFileSync(path.join(outDlDir, orionFile), writeZip([...packed.entries()]));
+    else fs.copyFileSync(orionPath, path.join(outDlDir, orionFile));
 
     // Stage screenshots + extract embedded wallpaper from .orion
     fs.mkdirSync(outMediaDir, { recursive: true });
@@ -441,7 +471,7 @@ async function run() {
         const data = load();
         fs.writeFileSync(path.join(outMediaDir, wallOutName), data);
         wallpaperUrl = `/setups-generated/${slug}/${wallOutName}`;
-        wallpaperEntry = { name: entryName, data };
+        wallpaperEntry = { name: entryName, data: packed?.get(entryName) || data };
         break;
       }
     }
