@@ -239,12 +239,15 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
                 <div class="prev-visual">
                   <div class="prev-bezel">
                     <div class="prev-punch" aria-hidden="true"></div>
-                    <img src="/shots/drawer-folders.webp" alt="Preview screen" class="prev-img" data-prev-img />
-                    <div class="prev-switch" data-prev-switch hidden>
-                      <button type="button" class="prev-sbtn t-mono is-active" data-prev-shot="home">Home</button>
-                      <button type="button" class="prev-sbtn t-mono" data-prev-shot="drawer">Drawer</button>
+                    <div class="prev-screen" data-prev-screen>
+                      <img src="/shots/drawer-folders.webp" alt="Preview screen" class="prev-img" data-prev-img />
                     </div>
                   </div>
+                  <div class="prev-switch" data-prev-switch hidden>
+                    <button type="button" class="prev-sbtn t-mono is-active" data-prev-shot="home">Home</button>
+                    <button type="button" class="prev-sbtn t-mono" data-prev-shot="drawer">Drawer</button>
+                  </div>
+                  <p class="prev-note t-mono" data-prev-note hidden>DRAWN FROM YOUR .ORION · YOUR APPS AREN'T SHARED, SO THE DRAWER SHOWS STAND-INS</p>
                 </div>
 
                 <div class="prev-meta">
@@ -615,14 +618,17 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   .prev-visual {
     display: grid;
     place-items: center;
+    gap: 12px;
   }
 
   .prev-bezel {
     position: relative;
-    width: 192px;
-    aspect-ratio: 9 / 19.4;
-    border-radius: 26px;
-    padding: 6px;
+    width: min(300px, 100%);
+    aspect-ratio: 412 / 916;
+    box-sizing: content-box;
+    border-radius: 38px;
+    padding: 8px;
+    box-shadow: 0 30px 60px -28px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
     background: #101114;
     border: 2px solid color-mix(in srgb, var(--card-accent, var(--accent)) 45%, #2a2c32);
     overflow: hidden;
@@ -630,28 +636,41 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
 
   .prev-punch {
     position: absolute;
-    top: 12px;
+    top: 20px;
     left: 50%;
     transform: translateX(-50%);
-    width: 9px;
-    height: 9px;
+    width: 11px;
+    height: 11px;
     border-radius: 9999px;
     background: #060608;
     z-index: 4;
   }
 
+  .prev-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 30px;
+    overflow: hidden;
+    background: #0b0b0c;
+  }
+  .prev-screen > :global(canvas),
   .prev-img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: 20px;
+  }
+  .prev-note {
+    margin: 0;
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    color: var(--text-mute);
+  }
+  .prev-note[hidden] {
+    display: none;
   }
 
   .prev-switch {
-    position: absolute;
-    left: 50%;
-    bottom: 12px;
-    transform: translateX(-50%);
     display: inline-flex;
     padding: 3px;
     border-radius: var(--r-pill);
@@ -663,9 +682,9 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   }
 
   .prev-sbtn {
-    padding: 4px 9px;
+    padding: 6px 14px;
     border-radius: var(--r-pill);
-    font-size: 9px;
+    font-size: 10.5px;
     color: rgba(242, 239, 232, 0.72);
   }
 
@@ -838,6 +857,7 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     type SetupUploadFile,
   } from '../../scripts/githubPublisher';
   import { SETUPS_API } from '../../scripts/communityCache';
+  import { renderSetupScreens, type SetupScreens } from '../../scripts/setupScreen';
 
   const orionInput = document.querySelector<HTMLInputElement>('[data-orion-input]');
   const dropzone = document.querySelector<HTMLElement>('[data-orion-dropzone]');
@@ -881,6 +901,8 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   // Live preview elements
   const prevCard = document.querySelector<HTMLElement>('[data-preview-card]');
   const prevImg = document.querySelector<HTMLImageElement>('[data-prev-img]');
+  const prevScreen = document.querySelector<HTMLElement>('[data-prev-screen]');
+  const prevNote = document.querySelector<HTMLElement>('[data-prev-note]');
   const prevSwitch = document.querySelector<HTMLElement>('[data-prev-switch]');
   const prevShotBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-prev-shot]'));
   const prevDot = document.querySelector<HTMLElement>('[data-prev-dot]');
@@ -898,6 +920,23 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   let homeShot: { bytes: Uint8Array; previewUrl: string } | null = null;
   let drawerShot: { bytes: Uint8Array; previewUrl: string } | null = null;
   let activePrevShot: 'home' | 'drawer' = 'home';
+  let screens: SetupScreens | null = null;
+  let renderSeq = 0;
+
+  /** Draw the setup's home and drawer from its settings (redrawn each minute so the clock is live). */
+  async function renderScreens() {
+    if (!parsed) return;
+    const seq = ++renderSeq;
+    try {
+      const r = await renderSetupScreens(parsed.rawSettings, parsed.wallpaperBlobUrl, parsed.specs.accentHex, parsed.drawerTabsRaw, parsed.homeWidgetsRaw, { subject: parsed.depthSubject, preview: parsed.preview });
+      if (seq !== renderSeq) return;
+      screens = r;
+      syncPreview();
+    } catch (e) {
+      console.warn('Screen preview failed', e);
+    }
+  }
+  setInterval(() => { if (parsed && !document.hidden) renderScreens(); }, 60000);
 
   try {
     const savedTok = localStorage.getItem('orion-gh-pat');
@@ -955,11 +994,19 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
       });
     }
 
-    const homeUrl = homeShot?.previewUrl || parsed?.wallpaperBlobUrl || '/shots/drawer-folders.webp';
-    const drawerUrl = drawerShot?.previewUrl || null;
-    if (prevSwitch) prevSwitch.hidden = !drawerUrl;
-    const shownUrl = activePrevShot === 'drawer' && drawerUrl ? drawerUrl : homeUrl;
-    if (prevImg) prevImg.src = shownUrl;
+    // An uploaded screenshot wins; otherwise the screen drawn from the settings.
+    const shot = activePrevShot === 'drawer' ? drawerShot : homeShot;
+    const drawn = screens ? (activePrevShot === 'drawer' ? screens.drawer : screens.home) : null;
+    if (prevSwitch) prevSwitch.hidden = !(screens || drawerShot);
+    if (prevNote) prevNote.hidden = !drawn || Boolean(shot);
+    if (prevScreen && prevImg) {
+      if (shot || !drawn) {
+        prevImg.src = shot?.previewUrl || (activePrevShot === 'home' ? parsed?.wallpaperBlobUrl : null) || homeShot?.previewUrl || '/shots/drawer-folders.webp';
+        if (prevScreen.firstElementChild !== prevImg) prevScreen.replaceChildren(prevImg);
+      } else if (prevScreen.firstElementChild !== drawn) {
+        prevScreen.replaceChildren(drawn);
+      }
+    }
 
     const ready = Boolean(parsed);
     if (ghPublishBtn) ghPublishBtn.disabled = !ready;
@@ -1009,7 +1056,9 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
       }
       if (autoCompRow) autoCompRow.hidden = !res.wallpaperBlobUrl;
       if (ghLogEl) ghLogEl.textContent = 'Ready to commit to GitHub.';
+      screens = null;
       syncPreview();
+      renderScreens();
     } catch (err) {
       if (orionStatus) orionStatus.textContent = `ERROR: ${(err as Error).message}`;
     }

@@ -189,6 +189,11 @@ export async function buildOdock(read: ReadSetup): Promise<Blob> {
   const files: { name: string; bytes: Uint8Array }[] = [{ name: 'odock.json', bytes: new TextEncoder().encode(json) }];
   const wall = await readWallpaper(read.zip);
   if (wall) files.push({ name: 'wallpaper_portrait.png', bytes: wall.bytes });
+  // The depth clock's subject cut-out, when the app saved one (it rides along with the look).
+  for (const name of ['depth_subject.webp', 'depth_subject.json', 'preview.json', 'preview_icons.webp']) {
+    const entry = read.zip.entries.get(name);
+    if (entry) files.push({ name, bytes: await readEntry(read.zip, entry) });
+  }
   return writeStoredZip(files);
 }
 

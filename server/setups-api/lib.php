@@ -243,7 +243,8 @@ function rebuild_setup(string $in, string $out, array $listing): string
     if ($zip->open($in, defined('ZipArchive::RDONLY') ? ZipArchive::RDONLY : 0) !== true) throw new RuntimeException('That file is not a .orion or .odock (not a zip)');
 
     $allowed = ['backup.json', 'odock.json', 'wallpaper_portrait.png', 'wallpaper_portrait.jpg', 'wallpaper_portrait.webp',
-                'wallpaper_landscape.jpg', 'wallpaper_landscape.png', 'wallpaper_landscape.webp', 'listing.json'];
+                'wallpaper_landscape.jpg', 'wallpaper_landscape.png', 'wallpaper_landscape.webp', 'listing.json',
+                'depth_subject.webp', 'depth_subject.json', 'preview.json', 'preview_icons.webp'];
     if ($zip->numFiles < 1 || $zip->numFiles > MAX_ZIP_ENTRIES) throw new RuntimeException('That is not an Orion setup file');
     $total = 0;
     $entries = [];
@@ -294,7 +295,7 @@ function rebuild_setup(string $in, string $out, array $listing): string
 
     $images = [];
     foreach (array_keys($entries) as $name) {
-        if (strpos($name, 'wallpaper_') !== 0) continue;
+        if (strpos($name, 'wallpaper_') !== 0 && $name !== 'depth_subject.webp') continue;
         $bytes = $read($name);
         if (sniff_image($bytes) === null) throw new RuntimeException("$name is not an image");
         $size = @getimagesizefromstring($bytes);
@@ -304,6 +305,27 @@ function rebuild_setup(string $in, string $out, array $listing): string
         }
         $images[$name] = $bytes;
     }
+    // The depth clock's subject cut-out (newer Orion): kept only with its place, as plain numbers.
+    $subjectMeta = null;
+    if (isset($images['depth_subject.webp'], $entries['depth_subject.json']) && $entries['depth_subject.json'] < 2048) {
+        $m = json_decode($read('depth_subject.json'), true);
+        $keys = ['left', 'top', 'width', 'height', 'fullW', 'fullH'];
+        if (is_array($m) && count(array_filter($keys, fn($k) => isset($m[$k]) && is_int($m[$k]) && $m[$k] >= 0 && $m[$k] <= 20000)) === count($keys) && $m['fullW'] > 0 && $m['fullH'] > 0) {
+            $subjectMeta = array_intersect_key($m, array_flip($keys));
+        }
+    }
+    if ($subjectMeta === null) unset($images['depth_subject.webp']);
+    // How the phone drew it (newer Orion): clock colours, screen size and an icon sprite of
+    // well-known apps. Rebuilt from checked values only; anything off and it is left out.
+    $preview = isset($entries['preview.json']) && $entries['preview.json'] < 16384 ? clean_preview($read('preview.json')) : null;
+    $icons = null;
+    if ($preview !== null && isset($preview['icons'], $entries['preview_icons.webp']) && $entries['preview_icons.webp'] < 2 * 1024 * 1024) {
+        $b = $read('preview_icons.webp');
+        $size = sniff_image($b) === 'webp' ? @getimagesizefromstring($b) : false;
+        $n = $preview['icons']['size'];
+        if ($size !== false && $size[1] === $n && $size[0] === $n * count($preview['icons']['items'])) $icons = $b;
+    }
+    if ($preview !== null && $icons === null) unset($preview['icons']);
     $zip->close();
     if (!array_filter(array_keys($images), fn($n) => strpos($n, 'wallpaper_portrait') === 0)) {
         throw new RuntimeException('This file has no wallpaper. Export it again from Orion with a wallpaper set.');
@@ -318,8 +340,49 @@ function rebuild_setup(string $in, string $out, array $listing): string
         $w->addFromString($name, $bytes);
         if (method_exists($w, 'setCompressionName')) $w->setCompressionName($name, ZipArchive::CM_STORE);
     }
+    if ($subjectMeta !== null) $w->addFromString('depth_subject.json', json_encode($subjectMeta));
+    if ($preview !== null) $w->addFromString('preview.json', json_encode($preview, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    if ($icons !== null) {
+        $w->addFromString('preview_icons.webp', $icons);
+        if (method_exists($w, 'setCompressionName')) $w->setCompressionName('preview_icons.webp', ZipArchive::CM_STORE);
+    }
     if (!$w->close()) throw new RuntimeException('Could not write file');
     return $kind;
+}
+
+/** A setup's preview.json, rebuilt from its checked values only; null if it doesn't read right. */
+function clean_preview(string $text): ?array
+{
+    $p = json_decode($text, true, 8);
+    if (!is_array($p)) return null;
+    $hex = fn($v) => is_string($v) && preg_match('/^#[0-9A-Fa-f]{8}$/', $v) ? strtoupper($v) : null;
+    $out = ['version' => 1];
+    $sc = $p['screen'] ?? null;
+    if (is_array($sc) && is_int($sc['widthDp'] ?? null) && is_int($sc['heightDp'] ?? null) && is_numeric($sc['density'] ?? null)
+        && $sc['widthDp'] >= 200 && $sc['widthDp'] <= 2000 && $sc['heightDp'] >= 200 && $sc['heightDp'] <= 3000 && $sc['density'] > 0 && $sc['density'] <= 8) {
+        $out['screen'] = ['widthDp' => $sc['widthDp'], 'heightDp' => $sc['heightDp'], 'density' => round((float) $sc['density'], 3)];
+    }
+    $c = $p['clock'] ?? null;
+    if (is_array($c)) {
+        $clock = [];
+        foreach (['depthMain', 'depthPartner', 'classic'] as $k) if (($v = $hex($c[$k] ?? null)) !== null) $clock[$k] = $v;
+        if ($clock) $out['clock'] = $clock;
+    }
+    if (is_array($p['tones'] ?? null)) $out['tones'] = array_values(array_filter(array_map($hex, array_slice($p['tones'], 0, 16))));
+    $ic = $p['icons'] ?? null;
+    if (is_array($ic) && is_int($ic['size'] ?? null) && $ic['size'] >= 32 && $ic['size'] <= 192 && is_array($ic['items'] ?? null)
+        && count($ic['items']) >= 1 && count($ic['items']) <= 40) {
+        $items = [];
+        foreach ($ic['items'] as $it) {
+            $pkg = $it['pkg'] ?? null;
+            $label = $it['label'] ?? null;
+            if (!is_string($pkg) || !preg_match('/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/', $pkg) || strlen($pkg) > 120 || !is_string($label)) return null;
+            $label = trim(preg_replace('/[\x00-\x1F\x7F]/u', '', mb_substr($label, 0, 40)) ?? '');
+            $items[] = ['pkg' => $pkg, 'label' => $label];
+        }
+        $out['icons'] = ['size' => $ic['size'], 'items' => $items];
+    }
+    return $out;
 }
 
 /**
@@ -1002,9 +1065,9 @@ function make_look_odock(string $dir, string $name): ?string
     $z = new ZipArchive();
     if ($z->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) { $in->close(); return null; }
     $z->addFromString('odock.json', json_encode(['format' => 'odock', 'version' => 1, 'timestamp' => (int) (microtime(true) * 1000), 'settings' => (object) $look], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-    foreach (['wallpaper_portrait.png', 'listing.json'] as $e) {
+    foreach (['wallpaper_portrait.png', 'listing.json', 'depth_subject.webp', 'depth_subject.json', 'preview.json', 'preview_icons.webp'] as $e) {
         $b = $in->getFromName($e);
-        if ($b !== false) { $z->addFromString($e, $b); if ($e !== 'listing.json') $z->setCompressionName($e, ZipArchive::CM_STORE); }
+        if ($b !== false) { $z->addFromString($e, $b); if (substr($e, -5) !== '.json') $z->setCompressionName($e, ZipArchive::CM_STORE); }
     }
     $z->close();
     $in->close();
