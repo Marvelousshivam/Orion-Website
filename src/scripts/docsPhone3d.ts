@@ -334,8 +334,8 @@ export function initDocsPhone3D(shellEl: HTMLElement, canvas: HTMLCanvasElement)
     studioSlim: '/docs-screens/studio-slim.jpg',
     studioFaces: '/docs-screens/studio-faces.jpg',
     studioWords: '/docs-screens/studio-words.jpg',
-    viceHome: '/setups-generated/vice-city-depth/home.web.webp',
-    viceWall: '/setups-generated/vice-city-depth/wallpaper_preview.webp',
+    viceHome: '/wallpapers/vice-home.webp',
+    viceWall: '/wallpapers/vice-bg.webp',
     drawerGrid: '/shots/drawer-grid.webp',
     drawerList: '/shots/drawer-list-az.webp',
     drawerMinimal: '/shots/drawer-minimal.webp',
@@ -863,7 +863,7 @@ export function initDocsPhone3D(shellEl: HTMLElement, canvas: HTMLCanvasElement)
       ctx.textAlign = 'center';
       ctx.fillText(`${Math.round(prog * 100)}%`, 243, 399);
       ctx.font = '600 17px "JetBrains Mono", monospace';
-      ctx.fillText(mig === 'orion' ? 'vice-city-depth.orion' : `Importing ${mig.toUpperCase()}…`, 243, 520);
+      ctx.fillText(mig === 'orion' ? 'home-setup.orion' : `Importing ${mig.toUpperCase()}…`, 243, 520);
       ctx.fillStyle = 'rgba(255,255,255,0.62)';
       ctx.font = '500 14px "Inter", sans-serif';
       ctx.fillText('Restoring icons + depth clock + wallpaper', 243, 558);

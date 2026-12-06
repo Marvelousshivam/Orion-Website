@@ -352,9 +352,12 @@ function viceClassifier(rgb, sobel, W, H) {
 }
 
 const findSrc = (slug) => {
-  const gen = path.join(rootDir, 'public', 'setups-generated', slug, 'wallpaper_preview.webp');
-  if (fs.existsSync(gen)) return gen;
-  return path.join(rootDir, 'public', 'setups-generated', slug, 'wallpaper_portrait.png');
+  const map = {
+    'the-batman': 'batman-bg.webp',
+    'miles-morales-depth': 'miles-bg.webp',
+    'vice-city-depth': 'vice-bg.webp',
+  };
+  return path.join(outDir, map[slug] || `${slug}.webp`);
 };
 
 const meta = {};

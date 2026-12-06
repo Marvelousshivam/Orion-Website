@@ -70,7 +70,7 @@ export const CLOCK_SUBJECTS: DepthSubjectDef[] = [
   {
     id: 'batman',
     label: 'The Batman',
-    bgUrl: '/setups-generated/the-batman/wallpaper_preview.webp',
+    bgUrl: '/wallpapers/batman-bg.webp',
     fgUrl: '/wallpapers/batman-subject.webp',
     isLightBg: false,
     defaultColor: '#FF6A36',
@@ -83,7 +83,7 @@ export const CLOCK_SUBJECTS: DepthSubjectDef[] = [
   {
     id: 'vice',
     label: 'Vice City',
-    bgUrl: '/setups-generated/vice-city-depth/wallpaper_preview.webp',
+    bgUrl: '/wallpapers/vice-bg.webp',
     fgUrl: '/wallpapers/vice-subject.webp',
     isLightBg: false,
     defaultColor: '#FBF6E6',
@@ -96,7 +96,7 @@ export const CLOCK_SUBJECTS: DepthSubjectDef[] = [
   {
     id: 'miles',
     label: 'Miles Morales',
-    bgUrl: '/setups-generated/miles-morales-depth/wallpaper_preview.webp',
+    bgUrl: '/wallpapers/miles-bg.webp',
     fgUrl: '/wallpapers/miles-subject.webp',
     isLightBg: false,
     defaultColor: '#FBF6E6',
