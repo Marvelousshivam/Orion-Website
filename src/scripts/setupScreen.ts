@@ -11,8 +11,7 @@
  *   - clock fonts: the app's own font files (public/fonts/orion-clock, ClockWidget font map)
  *   - home: the grid of gridColumns × gridRows, widgets in their saved cells (HomeCell.decode)
  *   - drawer: background effect, search pill, tab bar (edge dock / pill), grid
- * Apps: a newer file's icons for well-known apps (drawn by the phone with its icon pack), and
- * stand-ins for the rest: a shared setup never carries the creator's whole app list.
+ * Apps are samples: a shared setup never shows the creator's apps, and icon packs can't be drawn here.
  */
 import { ICON_SHAPES } from './iconShapes';
 import { getBrandTileCanvas } from './brandTilesCanvas';
@@ -26,12 +25,11 @@ export interface SetupWidget { provider: string; page: number; cell: number; spa
 export interface SetupScreens { home: HTMLCanvasElement; drawer: HTMLCanvasElement }
 /** The phone's own cut-out of the wallpaper's subject: where it sits on the wallpaper scaled to fullW × fullH. */
 export interface SetupSubject { url: string; left: number; top: number; width: number; height: number; fullW: number; fullH: number }
-/** preview.json from a newer Orion: what the phone itself worked out, plus a sprite of app icons in its icon pack. */
+/** preview.json from a newer Orion: what the phone itself worked out (screen size, clock colours). */
 export interface SetupPreview {
   screen?: { widthDp: number; heightDp: number };
   clock?: { depthMain?: string; depthPartner?: string; classic?: string };
   tones?: string[];
-  icons?: { size: number; items: { pkg: string; label: string }[]; url: string };
 }
 export interface SetupExtras { subject?: SetupSubject | null; preview?: SetupPreview | null }
 
@@ -636,39 +634,6 @@ const DRAWER_APPS = ['calculator', 'calendar', 'camera', 'chrome', 'clock', 'con
   'linkedin', 'maps', 'chat', 'music', 'notes', 'phone', 'photos', 'playstore', 'reddit', 'settings', 'snapchat', 'spotify', 'send',
   'translate', 'weather', 'whatsapp', 'x', 'youtube'].sort((a, b) => faApp(a).label.localeCompare(faApp(b).label));
 
-/** The packages each stand-in stands for (AOSP, Google and Samsung builds). */
-const STAND_IN_PKGS: Record<string, string[]> = {
-  calculator: ['com.google.android.calculator', 'com.sec.android.app.popupcalculator'],
-  calendar: ['com.google.android.calendar', 'com.samsung.android.calendar'],
-  camera: ['com.android.camera', 'com.sec.android.app.camera', 'com.google.android.GoogleCamera'],
-  chrome: ['com.android.chrome'],
-  clock: ['com.google.android.deskclock', 'com.sec.android.app.clockpackage'],
-  contacts: ['com.google.android.contacts', 'com.samsung.android.app.contacts'],
-  discord: ['com.discord'],
-  drive: ['com.google.android.apps.docs'],
-  files: ['com.google.android.apps.nbu.files', 'com.sec.android.app.myfiles'],
-  gmail: ['com.google.android.gm', 'com.google.android.gm.lite'],
-  google: ['com.google.android.googlequicksearchbox'],
-  instagram: ['com.instagram.android'],
-  linkedin: ['com.linkedin.android'],
-  maps: ['com.google.android.apps.maps'],
-  chat: ['com.google.android.apps.messaging', 'com.samsung.android.messaging'],
-  music: ['com.google.android.apps.youtube.music'],
-  notes: ['com.google.android.keep', 'com.samsung.android.app.notes'],
-  phone: ['com.google.android.dialer', 'com.samsung.android.dialer'],
-  photos: ['com.google.android.apps.photos', 'com.sec.android.gallery3d'],
-  playstore: ['com.android.vending'],
-  reddit: ['com.reddit.frontpage'],
-  settings: ['com.android.settings'],
-  snapchat: ['com.snapchat.android'],
-  spotify: ['com.spotify.music'],
-  send: ['org.telegram.messenger'],
-  translate: ['com.google.android.apps.translate'],
-  whatsapp: ['com.whatsapp'],
-  x: ['com.twitter.android'],
-  youtube: ['com.google.android.youtube'],
-};
-
 async function loadImage(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return null;
   const img = new Image();
@@ -688,7 +653,7 @@ export async function renderSetupScreens(
   SCREEN_H = sizeOk ? scr!.heightDp : 916;
   const pvTones = (pv?.tones ?? []).map(hexArgb).filter((x): x is [RGB, number] => !!x).map((x) => x[0]);
   const tones = pvTones.length ? pvTones : wallTones(wall);
-  const [subjectImg, spriteImg] = await Promise.all([loadImage(extra.subject?.url ?? null), loadImage(pv?.icons?.url ?? null)]);
+  const subjectImg = await loadImage(extra.subject?.url ?? null);
   const light = str(s.darkMode, 'DARK') === 'LIGHT';
   const shape = str(s.iconShape, 'SQUIRCLE');
   const iconScale = clamp(num(s.iconScale, 1), 0.5, 1.5);
@@ -941,25 +906,9 @@ export async function renderSetupScreens(
   const dIcon = Math.min(54 * iconScale * clamp(num(s.drawerIconSizeFactor, 1), 0.5, 1.6), pitchX * 0.8, pitchY * 0.66);
   const labels = bool(s.showIconLabelsInDrawer, true);
   const labelSize = 13.5 * clamp(num(s.drawerIconLabelSizeFactor, 1), 0.6, 1.6);
-  // Apps: the phone's own icons for well-known apps (its icon pack and shape), stand-ins for the rest.
+  // Sample apps: a setup never shows which apps someone has, and icon packs can't be drawn here.
   type Tile = { label: string; draw: (x: number, y: number, size: number) => void };
-  const tiles: Tile[] = [];
-  const sprite = pv?.icons;
-  if (spriteImg && sprite) {
-    const n = sprite.size;
-    sprite.items.forEach((it, i) => tiles.push({
-      label: it.label,
-      draw: (x, y, size) => dg.drawImage(spriteImg, i * n, 0, n, n, x, y, size, size),
-    }));
-  }
-  // A stand-in steps aside when the phone sent the real app (by package, else by name).
-  const havePkg = new Set((sprite && spriteImg ? sprite.items : []).map((it) => it.pkg));
-  const haveLabel = new Set(tiles.map((t) => t.label.toLowerCase()));
-  for (const app of DRAWER_APPS) {
-    const label = faApp(app).label;
-    if ((STAND_IN_PKGS[app] ?? []).some((p) => havePkg.has(p)) || haveLabel.has(label.toLowerCase())) continue;
-    tiles.push({ label, draw: (x, y, size) => icon(dg, app, x, y, size, shape) });
-  }
+  const tiles: Tile[] = DRAWER_APPS.map((app) => ({ label: faApp(app).label, draw: (x, y, size) => icon(dg, app, x, y, size, shape) }));
   tiles.sort((a, b) => a.label.localeCompare(b.label));
   let n = 0;
   for (let r = 0; r < dRows && n < tiles.length; r++) {

@@ -40,12 +40,11 @@ export interface ClientParsedOrion {
   homeWidgetsRaw: { provider: string; page: number; cell: number; spanCols: number; spanRows: number }[];
   /** The depth clock's subject as the phone cut it (newer Orion saves it), with its place. */
   depthSubject: { url: string; left: number; top: number; width: number; height: number; fullW: number; fullH: number } | null;
-  /** preview.json (newer Orion): the clock colours the phone worked out, and its icons for well-known apps. */
+  /** preview.json (newer Orion): the screen size and clock colours the phone worked out. */
   preview: {
     screen?: { widthDp: number; heightDp: number };
     clock?: { depthMain?: string; depthPartner?: string; classic?: string };
     tones?: string[];
-    icons?: { size: number; items: { pkg: string; label: string }[]; url: string };
   } | null;
   sanitizedPreviewJson: Record<string, unknown>;
   privacyAudit: {
@@ -241,17 +240,6 @@ export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
         clock: p?.clock ? { depthMain: hex(p.clock.depthMain), depthPartner: hex(p.clock.depthPartner), classic: hex(p.clock.classic) } : undefined,
         tones: Array.isArray(p?.tones) ? p.tones.map(hex).filter(Boolean) as string[] : undefined,
       };
-      const spr = entries.get('preview_icons.webp');
-      const ic = p?.icons;
-      if (spr && ic && Number.isFinite(ic.size) && ic.size > 0 && Array.isArray(ic.items)) {
-        const b = await readZipEntry(spr);
-        const ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-        preview.icons = {
-          size: ic.size,
-          items: ic.items.filter((x: any) => typeof x?.label === 'string').map((x: any) => ({ pkg: String(x.pkg ?? ''), label: x.label })),
-          url: URL.createObjectURL(new Blob([ab], { type: 'image/webp' })),
-        };
-      }
     } catch { /* optional */ }
   }
 
