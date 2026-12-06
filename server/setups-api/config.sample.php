@@ -25,15 +25,19 @@ return [
     // (or open admin.php?hash=your-password once before setting it: it prints the hash).
     'admin_password_hash' => '',
 
+    // Latest Orion versionCode, shown as a hint when targeting pushes by version (admin.php → Notifications).
+    'app_version_code' => 25,
+
     // A random string, used to hash visitor IPs for the rate limit (no raw IPs are stored).
     'ip_salt' => 'change-me-to-something-random',
 
     // Limits.
-    'max_setup_bytes' => 15 * 1024 * 1024,  // a whole .orion with a WebP wallpaper is ~1-3 MB
+    'max_setup_bytes' => 10 * 1024 * 1024,  // a whole .orion with a WebP wallpaper is ~1-3 MB
     'max_unzipped_bytes' => 60 * 1024 * 1024,
-    'max_shot_bytes' => 4 * 1024 * 1024,
+    'max_shot_bytes' => 3 * 1024 * 1024,
     'uploads_per_hour' => 4,
     'uploads_per_day' => 10,
+    'upload_attempts_per_hour' => 20,  // every try counts, failed ones too (stops hammering with junk)
     'max_pending' => 200,   // the review queue stops taking uploads when this full
 
     // Update from GitHub (admin.php). The "hosting" branch is built on every push to main.

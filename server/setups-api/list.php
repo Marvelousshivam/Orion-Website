@@ -2,7 +2,7 @@
 /*
  * GET list.php → the setups that are live, newest first.
  *
- *   { "base": "https://…/files", "files": [ { "n": name, "s": bytes, "t": unix time, "shots": [...] } ] }
+ *   { "base": "https://…/files", "files": [ { "n": name, "s": bytes, "t": unix time, "shots": [...], "look": "<x>.look.odock" } ] }
  *
  * This is only a listing of the files/ folder; every detail (title, wallpaper, settings) is read
  * by the browser from the files themselves. Answers 304 when nothing changed since the
@@ -26,6 +26,7 @@ foreach ($files as $name => [$size, $mtime]) {
     $row = ['n' => $name, 's' => $size, 't' => $mtime];
     $shots = shots_for($dir, $name);
     if ($shots) $row['shots'] = $shots;
+    if (substr($name, -6) === '.orion' && is_file("$dir/" . look_name($name))) $row['look'] = look_name($name);
     $out[] = $row;
 }
 

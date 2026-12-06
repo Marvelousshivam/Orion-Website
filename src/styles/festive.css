@@ -418,3 +418,9 @@ html[data-skin="velvet"][data-festival="holi"]:not([data-accent]) .footer-wordma
     transition: none;
   }
 }
+
+/* No festive theme chosen in the admin panel: hide the visitor's on/off switches too. */
+html[data-festive-none] [data-festive-toggle],
+html[data-festive-none] .nav-festive-wrap {
+  display: none !important;
+}

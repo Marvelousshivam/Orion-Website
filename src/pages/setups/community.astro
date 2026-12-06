@@ -80,8 +80,19 @@ import SharePanel from '../../components/SharePanel.astro';
     <button type="button" class="cm-close" data-close aria-label="Close">×</button>
     <div class="cm-d-body">
       <div class="cm-d-media">
-        <div class="cm-d-phone"><img data-d-img alt="" /></div>
-        <div class="cm-d-shots" data-d-shots></div>
+        <div class="cm-device" data-d-device>
+          <span class="cm-device-btn is-power"></span><span class="cm-device-btn is-vol"></span>
+          <div class="cm-device-screen">
+            <img data-d-img alt="" />
+            <img class="cm-device-drawer" data-d-drawer alt="App drawer" />
+            <span class="cm-cam"></span>
+            <span class="cm-device-hint t-mono">SWIPE UP · DRAWER</span>
+          </div>
+        </div>
+        <div class="cm-d-switch t-mono" data-d-switch role="tablist" aria-label="Show">
+          <button type="button" data-d-view="home" class="is-on">HOME</button>
+          <button type="button" data-d-view="drawer">DRAWER</button>
+        </div>
       </div>
       <div class="cm-d-info">
         <span class="cm-d-kind t-mono" data-d-kind></span>
@@ -183,7 +194,13 @@ import SharePanel from '../../components/SharePanel.astro';
     main.download = f.n;
     main.title = isLook ? 'The look only: wallpaper, clock, colours, icon and drawer style' : 'The whole setup: replaces your layout and settings';
     wrap.appendChild(main);
-    if (!isLook) {
+    if (!isLook && f.look) {
+      const look = el('a', 'cm-dl cm-dl-look t-mono', '↓ Just the look · .odock');
+      look.href = fileUrl(listing!, f.look);
+      look.download = f.look.replace('.look.odock', '.odock');
+      look.title = 'This setup\'s style on your own apps and layout: wallpaper, clock, colours, icons, drawer';
+      wrap.appendChild(look);
+    } else if (!isLook) {
       const look = el('button', 'cm-dl cm-dl-look t-mono', '↓ Just the look');
       look.type = 'button';
       look.title = 'A .odock made from this setup: its style on your own apps and layout';
@@ -236,18 +253,53 @@ import SharePanel from '../../components/SharePanel.astro';
     open.type = 'button';
     open.setAttribute('aria-label', `Open ${titleOf(f)}`);
     const phone = el('div', 'cm-phone');
+    const screen = el('div', 'cm-screen');
     const img = el('img', 'cm-thumb');
     img.alt = '';
     img.decoding = 'async';
-    phone.appendChild(img);
-    if (card.dataset.kind === 'odock') phone.appendChild(el('span', 'cm-badge t-mono', 'LOOK'));
+    screen.appendChild(img);
+    const drawerShot = f.shots?.find((s) => s.includes('.drawer.'));
+    if (drawerShot) {
+      // The drawer slides up over home, like on the phone: on hover, or by tapping the switch.
+      const dr = el('img', 'cm-drawer');
+      dr.alt = '';
+      dr.decoding = 'async';
+      dr.loading = 'lazy';
+      dr.dataset.src = fileUrl(listing!, drawerShot);
+      screen.appendChild(dr);
+      card.classList.add('has-drawer');
+    }
+    screen.appendChild(el('span', 'cm-cam'));
+    phone.appendChild(screen);
+    const badges = el('div', 'cm-badges');
+    if (card.dataset.kind === 'odock') badges.appendChild(el('span', 'cm-badge is-odock t-mono', '.ODOCK · LOOK'));
+    else {
+      badges.appendChild(el('span', 'cm-badge is-orion t-mono', '.ORION · SETUP'));
+      if (f.look) badges.appendChild(el('span', 'cm-badge is-odock t-mono', '+ .ODOCK'));
+    }
+    phone.appendChild(badges);
     open.appendChild(phone);
+    if (drawerShot) {
+      const sw = el('div', 'cm-switch t-mono');
+      const bh = el('button', 'is-on', 'HOME');
+      const bd = el('button', '', 'DRAWER');
+      [bh, bd].forEach((b, i) => {
+        b.type = 'button';
+        b.addEventListener('click', (e) => { e.stopPropagation(); card.classList.toggle('show-drawer', i === 1); bh.classList.toggle('is-on', i === 0); bd.classList.toggle('is-on', i === 1); });
+      });
+      sw.append(bh, bd);
+      card.appendChild(sw);
+      const wake = () => { const d = card.querySelector<HTMLImageElement>('.cm-drawer'); if (d && !d.src) d.src = d.dataset.src!; };
+      card.addEventListener('pointerenter', wake, { once: true });
+      sw.addEventListener('pointerdown', wake, { once: true });
+    }
     open.addEventListener('click', () => openDetail(f));
     const meta = el('div', 'cm-meta');
     const top = el('div', 'cm-top');
     top.append(el('h3', 'cm-title t-display', titleOf(f)), el('span', 'cm-author t-mono', `@${authorOf(f)}`));
     meta.append(top, el('p', 'cm-spec', '…'), downloadButtons(f));
-    card.append(open, meta);
+    card.prepend(open);
+    card.appendChild(meta);
     if (loaded.has(f.n)) fillCard(card, f);
     else io.observe(card);
     return card;
@@ -318,18 +370,18 @@ import SharePanel from '../../components/SharePanel.astro';
       ? 'Open it on your phone and Orion asks before changing your style. Apps and layout stay.'
       : 'Open it on your phone: Orion replaces your setup with this one. Want only the style? Take “Just the look”.';
     const img = q<HTMLImageElement>('[data-d-img]');
+    const homeShot = f.shots?.find((s) => s.includes('.home.'));
+    const drawerShot = f.shots?.find((s) => s.includes('.drawer.'));
     const thumb = thumbUrls.get(f.n);
-    img.src = thumb || '';
-    const shots = q('[data-d-shots]');
-    shots.replaceChildren(
-      ...(f.shots || []).map((s) => {
-        const i = el('img');
-        i.src = fileUrl(listing!, s);
-        i.alt = s.includes('.drawer.') ? 'Drawer screenshot' : 'Home screenshot';
-        i.loading = 'lazy';
-        return i;
-      }),
-    );
+    img.src = homeShot ? fileUrl(listing, homeShot) : thumb || '';
+    img.alt = homeShot ? 'Home screen' : 'Wallpaper';
+    const drawerImg = q<HTMLImageElement>('[data-d-drawer]');
+    drawerImg.src = drawerShot ? fileUrl(listing, drawerShot) : '';
+    const device = q('[data-d-device]');
+    device.classList.remove('show-drawer');
+    device.classList.toggle('has-drawer', Boolean(drawerShot));
+    q('[data-d-switch]').hidden = !drawerShot;
+    setDetailView('home');
     q('[data-d-specs]').replaceChildren();
     q('[data-d-tags]').replaceChildren();
     if (!dialog.open) dialog.showModal();
@@ -356,7 +408,7 @@ import SharePanel from '../../components/SharePanel.astro';
       q('[data-d-specs]').replaceChildren(
         ...rows.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', 't-mono', k), el('dd', '', v!)]),
       );
-      const wall = await readWallpaper(read.zip);
+      const wall = homeShot ? null : await readWallpaper(read.zip);
       if (wall) {
         if (detailUrl) URL.revokeObjectURL(detailUrl);
         detailUrl = URL.createObjectURL(new Blob([wall.bytes as BlobPart], { type: wall.mime }));
@@ -366,6 +418,24 @@ import SharePanel from '../../components/SharePanel.astro';
       q('[data-d-note]').textContent = 'Could not read this file.';
       console.error(e);
     }
+  }
+
+  // Home ⇄ drawer inside the detail phone: the switch, or a swipe up / down on the screen.
+  function setDetailView(v: 'home' | 'drawer') {
+    const device = dialog.querySelector<HTMLElement>('[data-d-device]')!;
+    if (v === 'drawer' && !device.classList.contains('has-drawer')) return;
+    device.classList.toggle('show-drawer', v === 'drawer');
+    dialog.querySelectorAll<HTMLButtonElement>('[data-d-view]').forEach((b) => b.classList.toggle('is-on', b.dataset.dView === v));
+  }
+  dialog.querySelectorAll<HTMLButtonElement>('[data-d-view]').forEach((b) => b.addEventListener('click', () => setDetailView(b.dataset.dView as 'home' | 'drawer')));
+  {
+    const device = dialog.querySelector<HTMLElement>('[data-d-device]')!;
+    let y0 = 0;
+    device.addEventListener('pointerdown', (e) => { y0 = e.clientY; });
+    device.addEventListener('pointerup', (e) => {
+      const dy = e.clientY - y0;
+      if (Math.abs(dy) > 40) setDetailView(dy < 0 ? 'drawer' : 'home');
+    });
   }
 
   dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
@@ -441,7 +511,23 @@ import SharePanel from '../../components/SharePanel.astro';
   }
   @keyframes cm-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .cm-card.is-loading .cm-phone::after { animation: none; } }
-  .cm-badge { position: absolute; top: 12px; left: 12px; font-size: 10px; padding: 4px 8px; border-radius: 99px; background: rgba(0,0,0,0.55); color: #fff; backdrop-filter: blur(8px); }
+  .cm-screen { position: absolute; inset: 0; overflow: hidden; border-radius: 22px; }
+  .cm-cam, .cm-device-screen .cm-cam { position: absolute; top: 9px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #050506; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.06); z-index: 3; }
+  /* The drawer comes up over home like on the phone; home sinks back a little. */
+  .cm-thumb, .cm-device-screen > img:first-child { transition: transform 520ms cubic-bezier(.2,.8,.2,1), filter 520ms ease, opacity 300ms ease; transform-origin: 50% 40%; }
+  .cm-drawer, .cm-device-drawer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translateY(102%); transition: transform 520ms cubic-bezier(.2,.8,.2,1); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 30px rgba(0,0,0,0.35); }
+  .cm-card.has-drawer .cm-open:hover .cm-drawer, .cm-card.show-drawer .cm-drawer, .cm-device.show-drawer .cm-device-drawer { transform: none; border-radius: 0; }
+  .cm-card.has-drawer .cm-open:hover .cm-thumb, .cm-card.show-drawer .cm-thumb, .cm-device.show-drawer .cm-device-screen > img:first-child { transform: scale(0.92); filter: brightness(0.55) blur(2px); }
+  @media (hover: none) { .cm-card.has-drawer .cm-open:hover .cm-drawer { transform: translateY(102%); } .cm-card.has-drawer .cm-open:hover .cm-thumb { transform: none; filter: none; } .cm-card.show-drawer .cm-drawer { transform: none; } .cm-card.show-drawer .cm-thumb { transform: scale(0.92); filter: brightness(0.55) blur(2px); } }
+  .cm-badges { position: absolute; top: 24px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 5px; z-index: 4; pointer-events: none; }
+  .cm-badge { font-size: 9.5px; letter-spacing: .04em; padding: 4px 8px; border-radius: 99px; background: rgba(0,0,0,0.6); color: #fff; backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.14); }
+  .cm-badge.is-orion { background: color-mix(in srgb, var(--card-accent) 75%, #000); }
+  .cm-badge.is-odock { background: rgba(20,20,24,0.72); color: #cfe9ff; border-color: rgba(143,211,255,0.4); }
+  .cm-switch { display: flex; align-self: center; gap: 2px; padding: 3px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--hairline); margin-top: -2px; }
+  .cm-switch button, .cm-d-switch button { all: unset; cursor: pointer; font-size: 10.5px; letter-spacing: .06em; padding: 5px 12px; border-radius: 99px; color: var(--text-mute); transition: background 200ms ease, color 200ms ease; }
+  .cm-switch button.is-on, .cm-d-switch button.is-on { background: var(--card-accent); color: #111; }
+  .cm-switch button:focus-visible, .cm-d-switch button:focus-visible { outline: 2px solid var(--card-accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .cm-thumb, .cm-drawer, .cm-device-drawer, .cm-device-screen > img:first-child { transition: none; } }
   .cm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .cm-title { margin: 0; font-size: 18px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cm-author { font-size: 11px; color: var(--text-mute); white-space: nowrap; }
@@ -473,10 +559,18 @@ import SharePanel from '../../components/SharePanel.astro';
   .cm-close { position: sticky; float: right; top: 12px; margin: 12px; z-index: 2; width: 36px; height: 36px; border-radius: 99px; border: 1px solid var(--hairline); background: var(--surface-2); color: var(--text); font-size: 20px; cursor: pointer; }
   .cm-d-body { display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 32px; padding: 28px; }
   @media (max-width: 720px) { .cm-d-body { grid-template-columns: 1fr; } .cm-d-media { max-width: 280px; margin: 0 auto; } }
-  .cm-d-phone { aspect-ratio: 9 / 19.5; border-radius: 30px; overflow: hidden; border: 6px solid #050506; background: var(--surface-2); }
-  .cm-d-phone img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .cm-d-shots { display: flex; gap: 10px; margin-top: 12px; }
-  .cm-d-shots img { width: calc(50% - 5px); border-radius: 14px; border: 1px solid var(--hairline); }
+  /* A real-looking phone: titanium rim, black bezel, punch-hole, side keys and a soft glow. */
+  .cm-device { position: relative; aspect-ratio: 9 / 19.5; border-radius: 38px; padding: 7px; touch-action: pan-x; user-select: none;
+    background: linear-gradient(145deg, #4a4c52, #1d1e22 35%, #0c0c0e 60%, #3a3c42);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08) inset, 0 30px 70px -25px color-mix(in srgb, var(--card-accent) 70%, transparent), 0 10px 30px rgba(0,0,0,0.5); }
+  .cm-device-screen { position: relative; width: 100%; height: 100%; border-radius: 32px; overflow: hidden; background: #000; box-shadow: 0 0 0 3px #050506; }
+  .cm-device-screen > img:first-child { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cm-device-btn { position: absolute; right: -3px; width: 3px; border-radius: 0 2px 2px 0; background: linear-gradient(#55575d, #2a2b30); }
+  .cm-device-btn.is-power { top: 22%; height: 9%; } .cm-device-btn.is-vol { top: 34%; height: 15%; }
+  .cm-device-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); font-size: 9.5px; letter-spacing: .1em; color: rgba(255,255,255,0.8); background: rgba(0,0,0,0.45); padding: 4px 10px; border-radius: 99px; backdrop-filter: blur(6px); transition: opacity 300ms ease; z-index: 3; }
+  .cm-device:not(.has-drawer) .cm-device-hint, .cm-device.show-drawer .cm-device-hint { opacity: 0; }
+  .cm-d-switch { display: flex; justify-content: center; gap: 2px; padding: 3px; margin: 16px auto 0; width: max-content; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--hairline); }
+  .cm-d-switch[hidden] { display: none; }
   .cm-d-kind { font-size: 11px; color: var(--card-accent); }
   .cm-d-info h2 { margin: 8px 0 4px; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.05; }
   .cm-d-author { color: var(--text-mute); font-size: 12px; margin: 0 0 14px; }

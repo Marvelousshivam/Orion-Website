@@ -1,10 +1,11 @@
 ---
 import PhoneFrame from '../components/PhoneFrame.astro';
-import { DRAWER_TRANSITIONS } from '../scripts/drawerScreen';
+import { DRAWER_CLOSE, DRAWER_TRANSITIONS } from '../scripts/drawerScreen';
 
 const steps = [
   { id: 'swipe', name: 'Swipe up', mega: 'SWIPE UP', desc: 'Swipe up anywhere: the drawer rises over a frosted wallpaper.' },
   ...DRAWER_TRANSITIONS,
+  DRAWER_CLOSE,
 ];
 const STEPS = steps.length;
 ---
@@ -13,7 +14,7 @@ const STEPS = steps.length;
   class="transitions-scene"
   id="transitions"
   data-transitions-scene
-  aria-label={`Orion app drawer: swipe up, then ${STEPS - 1} page transitions`}
+  aria-label={`Orion app drawer: swipe up, ${STEPS - 2} page transitions, then back home`}
 >
   <div class="transitions-pin" data-transitions-pin>
     <!-- Full-width transition name behind the centred phone -->
@@ -64,7 +65,7 @@ const STEPS = steps.length;
                 data-tr-mega={tr.mega}
                 data-tr-desc={tr.desc}
               >
-                <span class="tr-num t-mono">{i === 0 ? '↑' : String(i).padStart(2, '0')}</span>
+                <span class="tr-num t-mono">{i === 0 ? '↑' : i === STEPS - 1 ? '↓' : String(i).padStart(2, '0')}</span>
                 <span class="tr-name">{tr.name}</span>
               </button>
             ))
@@ -97,7 +98,7 @@ const STEPS = steps.length;
 <style>
   .transitions-scene {
     position: relative;
-    height: 300vh;
+    height: 340vh;
     background: transparent;
     z-index: 10;
   }
@@ -344,7 +345,7 @@ const STEPS = steps.length;
 
   @media (max-width: 959px) {
     .transitions-scene {
-      height: 280vh;
+      height: 320vh;
     }
 
     .transitions-stage {

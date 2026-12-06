@@ -44,7 +44,7 @@ export interface FestivalSpec {
 }
 
 /**
- * Automatic calendar-only mode is enabled (`false` hides manual multi-festival picker UI).
+ * Automatic calendar-only & admin-controlled mode (`false` hides manual multi-festival picker UI).
  * Use `?festival=<id>` or `?festiveDate=YYYY-MM-DD` in the URL for non-persistent QA previewing.
  */
 export const ENABLE_FESTIVAL_PICKER = false;

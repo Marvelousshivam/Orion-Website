@@ -5,3 +5,5 @@ pending/*
 !pending/.htaccess
 data/*
 !data/.htaccess
+media/*
+!media/.htaccess

@@ -33,6 +33,21 @@ export interface ClientParsedOrion {
   wallpaperExt: string;
   wallpaperBlobUrl: string | null;
   specs: ClientParsedSpecs;
+  /** backup.json → settings as saved by the app (read in the browser only, for the screen preview). */
+  rawSettings: Record<string, unknown>;
+  /** Drawer tabs (name + icon) and home widgets (kind + place) for the screen preview. No app lists. */
+  drawerTabsRaw: { label: string; iconName: string }[];
+  homeWidgetsRaw: { provider: string; page: number; cell: number; spanCols: number; spanRows: number }[];
+  /** The depth clock's subject as the phone cut it (newer Orion saves it), with its place. */
+  depthSubject: { url: string; left: number; top: number; width: number; height: number; fullW: number; fullH: number } | null;
+  /** preview.json (newer Orion): the screen size and clock colours the phone worked out. */
+  preview: {
+    screen?: { widthDp: number; heightDp: number };
+    clock?: { depthMain?: string; depthPartner?: string; classic?: string };
+    tones?: string[];
+    /** Material You themed icons: plate and glyph, as the phone draws them. */
+    themedIcons?: { bg?: string; fg?: string };
+  } | null;
   sanitizedPreviewJson: Record<string, unknown>;
   privacyAudit: {
     strippedPackages: number;
@@ -201,6 +216,36 @@ export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
     }
   }
 
+  let depthSubject: ClientParsedOrion['depthSubject'] = null;
+  const subjEntry = entries.get('depth_subject.webp');
+  const subjMeta = entries.get('depth_subject.json');
+  if (subjEntry && subjMeta) {
+    try {
+      const m = JSON.parse(new TextDecoder('utf-8').decode(await readZipEntry(subjMeta)));
+      const b = await readZipEntry(subjEntry);
+      const ok = ['left', 'top', 'width', 'height', 'fullW', 'fullH'].every((k) => Number.isFinite(m?.[k])) && m.fullW > 0 && m.fullH > 0;
+      if (ok) {
+        const ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+        depthSubject = { url: URL.createObjectURL(new Blob([ab], { type: 'image/webp' })), left: m.left, top: m.top, width: m.width, height: m.height, fullW: m.fullW, fullH: m.fullH };
+      }
+    } catch { /* optional */ }
+  }
+
+  let preview: ClientParsedOrion['preview'] = null;
+  const pvEntry = entries.get('preview.json');
+  if (pvEntry) {
+    try {
+      const p = JSON.parse(new TextDecoder('utf-8').decode(await readZipEntry(pvEntry)));
+      const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{8}$/i.test(v) ? v : undefined);
+      preview = {
+        screen: Number.isFinite(p?.screen?.widthDp) && Number.isFinite(p?.screen?.heightDp) ? { widthDp: p.screen.widthDp, heightDp: p.screen.heightDp } : undefined,
+        clock: p?.clock ? { depthMain: hex(p.clock.depthMain), depthPartner: hex(p.clock.depthPartner), classic: hex(p.clock.classic) } : undefined,
+        tones: Array.isArray(p?.tones) ? p.tones.map(hex).filter(Boolean) as string[] : undefined,
+        themedIcons: p?.themedIcons ? { bg: hex(p.themedIcons.bg), fg: hex(p.themedIcons.fg) } : undefined,
+      };
+    } catch { /* optional */ }
+  }
+
   const iconPackPkg: string | null = s.selectedIconPackPackage || null;
   const iconPackName = labelFromPackage(iconPackPkg);
   const specs: ClientParsedSpecs = {
@@ -280,6 +325,18 @@ export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
     wallpaperExt,
     wallpaperBlobUrl,
     specs,
+    rawSettings: s as Record<string, unknown>,
+    drawerTabsRaw: Array.isArray(backup.drawerTabs)
+      ? backup.drawerTabs.map((t: { label?: string; iconName?: string }) => ({ label: String(t.label || ''), iconName: String(t.iconName || '') })).filter((t: { label: string }) => t.label)
+      : [],
+    depthSubject,
+    preview,
+    homeWidgetsRaw: Array.isArray(backup.homeWidgets)
+      ? backup.homeWidgets.map((w: { providerClass?: string; page?: number; cell?: number; spanCols?: number; spanRows?: number }) => ({
+          provider: String(w.providerClass || ''), page: Number(w.page || 0), cell: Number(w.cell || 0),
+          spanCols: Number(w.spanCols || 1), spanRows: Number(w.spanRows || 1),
+        }))
+      : [],
     sanitizedPreviewJson,
     privacyAudit: {
       strippedPackages,

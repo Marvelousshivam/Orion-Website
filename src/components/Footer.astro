@@ -1,6 +1,5 @@
 ---
 import OrionMark from './OrionMark.astro';
-import { ENABLE_FESTIVAL_PICKER, FESTIVAL_LIST } from '../data/festivals';
 
 const playUrl = 'https://play.google.com/store/apps/details?id=com.gxdevs.orion&utm_source=microsite&utm_medium=footer';
 const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/index.html';
@@ -122,31 +121,6 @@ const sceneLinks = [
           </button>
         </div>
 
-        {
-          ENABLE_FESTIVAL_PICKER && (
-            <div class="fest-orbs-row" data-festival-picker aria-label="Festival atmosphere swatches">
-              <button
-                type="button"
-                class="f-orb is-auto is-selected"
-                data-festive-choice="auto"
-                data-tip="Auto"
-                aria-label="Auto seasonal festival"
-              />
-              {
-                FESTIVAL_LIST.map((f) => (
-                  <button
-                    type="button"
-                    class="f-orb"
-                    data-festive-choice={f.id}
-                    data-tip={f.shortLabel}
-                    aria-label={`${f.shortLabel} festival palette`}
-                    style={`--fc1:${f.colors[0]};--fc2:${f.colors[1]};`}
-                  />
-                ))
-              }
-            </div>
-          )
-        }
 
         <p class="footer-legal t-mono">
           OFFLINE · ZERO TRACKING · © 2026 GXDEVS
@@ -590,37 +564,25 @@ const sceneLinks = [
 <script>
   import { gsap, scrollToY } from '../scripts/scroll';
   import { playFestiveChimeSfx, playTickSfx } from '../scripts/soundfx';
+  import { getFestivalSpec } from '../data/festivals';
   import {
-    ENABLE_FESTIVAL_PICKER,
-    getFestivalSpec,
-    resolveActiveFestivalContext,
-    type FestivalId,
-  } from '../data/festivals';
+    adminFestival,
+    currentFestival,
+    currentFestivalContext,
+    festiveActive,
+    refreshSiteFestival,
+    setFestiveOn,
+  } from '../scripts/festive';
 
   const footerEl = document.querySelector<HTMLElement>('[data-site-footer]');
   const wmStage = document.querySelector<HTMLElement>('[data-wordmark-stage]');
   const fwChars = Array.from(document.querySelectorAll<HTMLElement>('[data-fw-char]'));
   const festiveBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-festive-toggle]'));
-  const choiceBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-festive-choice]'));
-  const menuBtn = document.querySelector<HTMLButtonElement>('[data-festive-menu-btn]');
-  const menuPop = document.querySelector<HTMLElement>('[data-festive-menu]');
-  const navLabel = document.querySelector<HTMLElement>('[data-festive-nav-label]');
   const footerLabel = document.querySelector<HTMLElement>('[data-festive-footer-label]');
-  const autoTag = document.querySelector<HTMLElement>('[data-festive-auto-tag]');
-  const taglineEl = document.querySelector<HTMLElement>('[data-festive-tagline]');
   const topBtn = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
   const scrollRing = document.querySelector<SVGCircleElement>('[data-scroll-ring]');
   const jumpLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-footer-jump]'));
   const root = document.documentElement;
-
-  const MONTH_TAGS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  function updateAutoTag() {
-    if (!autoTag) return;
-    const ctx = resolveActiveFestivalContext();
-    const autoSpec = getFestivalSpec(ctx.id);
-    autoTag.textContent = `${MONTH_TAGS[ctx.date.getMonth()]} · ${autoSpec.shortLabel.toUpperCase()}`;
-  }
-  updateAutoTag();
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -775,92 +737,26 @@ const sceneLinks = [
     });
   });
 
-  // 4. Shared Festive Controller (Auto-first reliable calendar resolution + midnight rollover)
-  function getSavedPref(): string {
-    if (!ENABLE_FESTIVAL_PICKER) return 'auto';
-    try {
-      return localStorage.getItem('orion-festival') || 'auto';
-    } catch {
-      return 'auto';
-    }
-  }
-
-  function resolveCurrentFestival() {
-    const ctx = resolveActiveFestivalContext();
-    if (ctx.isPreview || !ENABLE_FESTIVAL_PICKER) return ctx;
-    const pref = getSavedPref();
-    if (pref === 'auto') return ctx;
-    const spec = getFestivalSpec(pref);
-    return { id: spec.id, tagline: spec.tagline, date: ctx.date, isPreview: false };
-  }
-
+  // 4. Festive on/off (admin chooses one of 14 festivals or "auto" in admin.php; see scripts/festive.ts)
   let lastDateKey = '';
   function getLocalDateKey(d: Date) {
     return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   }
 
   function syncFestive() {
-    if (!ENABLE_FESTIVAL_PICKER) {
-      try { localStorage.removeItem('orion-festival'); } catch {}
-    }
-
-    const active = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
-    const ctx = resolveCurrentFestival();
-    const resolvedId: FestivalId = ctx.id;
-    const spec = getFestivalSpec(resolvedId);
+    const active = festiveActive();
+    const ctx = currentFestivalContext();
+    const spec = getFestivalSpec(ctx.id);
     lastDateKey = getLocalDateKey(new Date());
-
-    // Keep data-festival synced so the Nav toggle icon always reflects today's real-world festival
-    if (root.getAttribute('data-festival') !== resolvedId) {
-      root.setAttribute('data-festival', resolvedId);
-    }
-
     festiveBtns.forEach((b) => {
       b.setAttribute('aria-pressed', String(active));
-      b.setAttribute('title', `${spec.label} (${ctx.tagline})`);
+      b.title = active ? `Festive ${spec.shortLabel} (${ctx.tagline}): on` : `Festive ${spec.shortLabel} (${ctx.tagline}): off`;
       b.setAttribute('aria-label', `${active ? 'Disable' : 'Enable'} festive mode · ${spec.label}`);
     });
-    const pref = getSavedPref();
-    choiceBtns.forEach((c) => c.classList.toggle('is-selected', c.dataset.festiveChoice === pref));
-    if (navLabel) navLabel.textContent = spec.shortLabel;
-    if (footerLabel) {
-      footerLabel.textContent = active ? `Festive · ${spec.shortLabel}` : `Festive · ${spec.shortLabel}`;
-    }
-    if (taglineEl) {
-      taglineEl.textContent = ctx.tagline;
-    }
-    updateAutoTag();
+    if (footerLabel) footerLabel.textContent = `Festive · ${spec.shortLabel}`;
   }
 
-  function activateFestival(pref: string, burstEl?: HTMLElement) {
-    const effectivePref = ENABLE_FESTIVAL_PICKER ? pref : 'auto';
-    if (ENABLE_FESTIVAL_PICKER) {
-      try {
-        localStorage.setItem('orion-festival', effectivePref);
-      } catch {}
-    }
-    try {
-      localStorage.setItem('orion-skin', 'velvet');
-    } catch {}
-    const resolvedId = resolveCurrentFestival().id;
-    root.setAttribute('data-skin', 'velvet');
-    root.setAttribute('data-festival', resolvedId);
-    root.removeAttribute('data-accent');
-    playFestiveChimeSfx(resolvedId);
-    if (burstEl) {
-      const r = burstEl.getBoundingClientRect();
-      window.dispatchEvent(
-        new CustomEvent('orion:festive-burst', {
-          detail: { x: r.left + r.width / 2, y: r.top + r.height / 2, count: 24 },
-        })
-      );
-    }
-    syncFestive();
-  }
-
-  syncFestive();
-
-  // Midnight rollover & tab-resume re-sync so Auto never goes stale on long-lived tabs
+  // Midnight rollover & tab-resume re-sync so Calendar ("auto") stays current on long-lived tabs
   let midnightTimer = 0;
   function scheduleMidnightCheck() {
     window.clearTimeout(midnightTimer);
@@ -868,6 +764,9 @@ const sceneLinks = [
     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
     const ms = Math.max(5000, Math.min(86_400_000, nextMidnight.getTime() - now.getTime()));
     midnightTimer = window.setTimeout(() => {
+      if (adminFestival() === 'auto' && festiveActive()) {
+        root.setAttribute('data-festival', currentFestival());
+      }
       syncFestive();
       scheduleMidnightCheck();
     }, ms);
@@ -876,59 +775,34 @@ const sceneLinks = [
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && getLocalDateKey(new Date()) !== lastDateKey) {
+      if (adminFestival() === 'auto' && festiveActive()) {
+        root.setAttribute('data-festival', currentFestival());
+      }
       syncFestive();
       scheduleMidnightCheck();
     }
   });
-
   festiveBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const active = root.getAttribute('data-skin') === 'velvet' && !root.hasAttribute('data-accent');
-      if (active) {
-        root.removeAttribute('data-skin');
-        root.setAttribute('data-accent', 'orange');
+      if (festiveActive()) {
+        setFestiveOn(false);
         playTickSfx(440, 0.022);
-        try {
-          localStorage.removeItem('orion-skin');
-        } catch {}
-        syncFestive();
       } else {
-        activateFestival(getSavedPref(), btn);
+        setFestiveOn(true);
+        playFestiveChimeSfx(currentFestival());
+        const r = btn.getBoundingClientRect();
+        window.dispatchEvent(
+          new CustomEvent('orion:festive-burst', {
+            detail: { x: r.left + r.width / 2, y: r.top + r.height / 2, count: 24 },
+          })
+        );
       }
+      syncFestive();
     });
   });
 
-  choiceBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const choice = btn.dataset.festiveChoice || 'auto';
-      activateFestival(choice, btn);
-      if (menuPop) {
-        menuPop.hidden = true;
-        menuBtn?.setAttribute('aria-expanded', 'false');
-      }
-    });
-  });
-
-  if (menuBtn && menuPop) {
-    menuBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const opening = menuPop.hidden;
-      menuPop.hidden = !opening;
-      menuBtn.setAttribute('aria-expanded', String(opening));
-    });
-    document.addEventListener('click', (e) => {
-      if (!menuPop.hidden && !menuPop.contains(e.target as Node) && e.target !== menuBtn) {
-        menuPop.hidden = true;
-        menuBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !menuPop.hidden) {
-        menuPop.hidden = true;
-        menuBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-  }
+  syncFestive();
+  refreshSiteFestival();
 
   const mo = new MutationObserver(syncFestive);
   mo.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-festival', 'data-accent'] });

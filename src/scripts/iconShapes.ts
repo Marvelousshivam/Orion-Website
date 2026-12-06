@@ -28,14 +28,14 @@ function regular(sides: number, startDeg: number, r = 0.48): string {
   return d + 'Z';
 }
 
+/** Eight rounded petals: r(θ) swells to the tip of each petal and pinches gently between them. */
 function flower(): string {
-  const fr = 0.48;
-  let d = `M0.5 ${f(0.5 - fr)}`;
-  for (let i = 0; i < 8; i++) {
-    const a1 = ((i * 45 + 22.5) * Math.PI) / 180;
-    const a2 = (((i + 1) * 45) * Math.PI) / 180;
-    const mid = fr * 0.82;
-    d += `Q${f(0.5 + mid * Math.cos(a1))} ${f(0.5 + mid * Math.sin(a1))} ${f(0.5 + fr * Math.cos(a2))} ${f(0.5 + fr * Math.sin(a2))}`;
+  const n = 160;
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+    const r = 0.37 + 0.11 * Math.pow(Math.abs(Math.cos(4 * a)), 0.7);
+    d += `${i === 0 ? 'M' : 'L'}${f(0.5 + r * Math.cos(a))} ${f(0.5 + r * Math.sin(a))}`;
   }
   return d + 'Z';
 }
@@ -81,21 +81,31 @@ export function shapePoints(id: string): Float32Array {
   if (hit) return hit;
   const def = ICON_SHAPES[SHAPE_INDEX[id] ?? 0];
 
-  const svgNs = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(svgNs, 'svg');
-  const pathEl = document.createElementNS(svgNs, 'path');
-  pathEl.setAttribute('d', def.path);
-  svg.appendChild(pathEl);
-  svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-  document.body.appendChild(svg);
-  const len = pathEl.getTotalLength();
-  const M = 720;
-  const dense: number[] = [];
-  for (let i = 0; i <= M; i++) {
-    const p = pathEl.getPointAtLength((i / M) * len);
-    dense.push(p.x, p.y);
+  let dense: number[] = [];
+  let M: number;
+  if (/^[MLZ0-9.\s-]+$/.test(def.path)) {
+    // Straight-line outline (polygons, the flower): its corners are the outline, no SVG measuring
+    const nums = def.path.match(/-?\d*\.?\d+/g)!.map(Number);
+    for (let i = 0; i + 1 < nums.length; i += 2) dense.push(nums[i], nums[i + 1]);
+    dense.push(nums[0], nums[1]); // close
+    M = dense.length / 2 - 1;
+  } else {
+    // Curves: sample along the path (getPointAtLength is slow, so only for the few curved shapes)
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNs, 'svg');
+    const pathEl = document.createElementNS(svgNs, 'path');
+    pathEl.setAttribute('d', def.path);
+    svg.appendChild(pathEl);
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    document.body.appendChild(svg);
+    const len = pathEl.getTotalLength();
+    M = 240;
+    for (let i = 0; i <= M; i++) {
+      const p = pathEl.getPointAtLength((i / M) * len);
+      dense.push(p.x, p.y);
+    }
+    svg.remove();
   }
-  svg.remove();
 
   const out = new Float32Array(SHAPE_POINTS * 2);
   for (let k = 0; k < SHAPE_POINTS; k++) {

@@ -163,24 +163,35 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   }
 
   // Low-end phones keep the full 3D stage, just rendered with fewer pixels and no MSAA.
-  const lite = Boolean((window as unknown as { __orionPerf?: { lite?: boolean } }).__orionPerf?.lite);
-  const maxDpr = lite ? 1 : 1.5;
+  const perf = (window as unknown as { __orionPerf?: { lite?: boolean; fxLow?: boolean; phone?: boolean } }).__orionPerf;
+  const lite = Boolean(perf?.lite);
+  // Budget phones (fx-low): skip MSAA, render fewer pixels and use cheaper materials (no clearcoat).
+  // Strong phones on a good connection get the full glossy phone. Resolution adapts to frame speed.
+  const phone = Boolean(perf?.phone);
+  const cheap = lite || Boolean(perf?.fxLow);
+  // Start low so the phone is on screen fast; step up to sharper rendering while frames stay quick.
+  // A good connection (not data saver, not 2g/3g) raises the ceiling on phones.
+  const goodNet = !(perf as { slowNet?: boolean } | undefined)?.slowNet;
+  const maxDpr = lite ? 1 : phone ? (cheap ? (goodNet ? 1.5 : 1.1) : 2) : 1.5;
+  const minDpr = cheap ? 0.75 : 1;
+  let curDpr = Math.min(window.devicePixelRatio || 1, cheap ? minDpr : phone ? 1.5 : maxDpr);
+  // A "strong" phone whose frames still come late at the lowest resolution drops to the light set
+  let fxDropped = cheap || !phone;
+  let slowAtFloor = 0;
 
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: !lite,
+      antialias: !cheap,
       alpha: true,
       powerPreference: 'high-performance',
-      // No GPU (software rasteriser): a scroll-linked 3D scene would freeze the page, so use the CSS phone instead.
-      failIfMajorPerformanceCaveat: true,
     });
   } catch {
     return false;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+  renderer.setPixelRatio(curDpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.16;
@@ -220,13 +231,15 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   });
   chassisGeo.center();
 
-  const titaniumMat = new THREE.MeshPhysicalMaterial({
-    color: 0x24262d,
-    metalness: 0.92,
-    roughness: 0.22,
-    clearcoat: 0.6,
-    clearcoatRoughness: 0.16,
-  });
+  const titaniumMat = cheap
+    ? new THREE.MeshStandardMaterial({ color: 0x24262d, metalness: 0.92, roughness: 0.2 })
+    : new THREE.MeshPhysicalMaterial({
+        color: 0x24262d,
+        metalness: 0.92,
+        roughness: 0.22,
+        clearcoat: 0.6,
+        clearcoatRoughness: 0.16,
+      });
   root.add(new THREE.Mesh(chassisGeo, titaniumMat));
 
   // 2. Obsidian front inner bezel
@@ -241,7 +254,9 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   const backZ = -(bodyD / 2 + 0.0285);
   const backPlate = new THREE.Mesh(
     new THREE.ShapeGeometry(createRoundedRectShape(bodyW - 0.03, bodyH - 0.03, bodyR - 0.01), 20),
-    new THREE.MeshPhysicalMaterial({ color: 0x15161a, metalness: 0.15, roughness: 0.65, clearcoat: 0.2 })
+    cheap
+      ? new THREE.MeshStandardMaterial({ color: 0x15161a, metalness: 0.15, roughness: 0.6 })
+      : new THREE.MeshPhysicalMaterial({ color: 0x15161a, metalness: 0.15, roughness: 0.65, clearcoat: 0.2 })
   );
   backPlate.rotation.y = Math.PI;
   backPlate.position.z = backZ;
@@ -302,10 +317,14 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   const scrR = 0.185;
   const scrGeo = createRoundedScreenGeometry(scrW, scrH, scrR);
 
+  // The screen is drawn in 486x1080 units on a supersampled canvas so app icons and labels stay
+  // sharp when the 3D phone fills a high-density screen.
+  const SS = lite ? 1.25 : 2;
   const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = 486;
-  screenCanvas.height = 1080;
+  screenCanvas.width = Math.round(486 * SS);
+  screenCanvas.height = Math.round(1080 * SS);
   const sCtx = screenCanvas.getContext('2d')!;
+  sCtx.setTransform(SS, 0, 0, SS, 0, 0);
   sCtx.fillStyle = '#0B0B0C';
   sCtx.fillRect(0, 0, 486, 1080);
 
@@ -322,16 +341,25 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   // 6. Specular front cover glass + punch-hole lens
   const glassMesh = new THREE.Mesh(
     createRoundedScreenGeometry(scrW + 0.01, scrH + 0.01, scrR),
-    new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.065,
-      roughness: 0.06,
-      metalness: 0.1,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
-      depthWrite: false,
-    })
+    cheap
+      ? new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.065,
+          roughness: 0.08,
+          metalness: 0.1,
+          depthWrite: false,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.065,
+          roughness: 0.06,
+          metalness: 0.1,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          depthWrite: false,
+        })
   );
   glassMesh.position.z = bodyD / 2 + 0.033;
   root.add(glassMesh);
@@ -431,7 +459,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
 
   // Real on-device screens (hero still + the home the drawer opens over), and Font Awesome app tiles
   const shotImages: HTMLImageElement[] = getDrawerShotImages();
-  const drawerPainter = createDrawerPainter(shotImages[1], lite);
+  const drawerPainter = createDrawerPainter(shotImages[1], cheap, SS);
   let screenDirty = true;
   let lastPaintKey = '';
   preloadDrawerShots().then(() => {
@@ -537,6 +565,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     snowMat.opacity = showMotes ? 0.82 : 0;
     syncFestivalMoteColors();
     screenDirty = true;
+    forceRender = true;
   });
   mo.observe(document.documentElement, {
     attributes: true,
@@ -889,8 +918,10 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     vh = window.innerHeight || 860;
     camera.aspect = vw / vh;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    curDpr = Math.min(curDpr, window.devicePixelRatio || 1, maxDpr);
+    renderer.setPixelRatio(curDpr);
     renderer.setSize(vw, vh, false);
+    forceRender = true;
     syncLayoutCache();
   };
   window.addEventListener('resize', handleResize);
@@ -908,6 +939,52 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
   };
 
   let lastFrameScrollY = -1;
+
+  // Frames are only drawn when something on screen changed: a pinned phone at rest costs nothing.
+  let forceRender = true;
+  const prevPose = new Float32Array(7);
+  function poseChanged(): boolean {
+    const v = [root.position.x, root.position.y, root.scale.x, root.rotation.x, root.rotation.y, root.rotation.z, floorMat.opacity];
+    let d = 0;
+    for (let i = 0; i < 7; i++) {
+      d += Math.abs(v[i] - prevPose[i]);
+      prevPose[i] = v[i];
+    }
+    return d > 2e-5;
+  }
+
+  // Adaptive resolution: if frames keep arriving late, render fewer pixels; if they are quick
+  // for a good while, step back up. Only frames that followed a drawn frame count.
+  let perfFrames = 0;
+  let perfSlow = 0;
+  let perfFast = 0;
+  let lastDrawnAt = 0;
+  function trackFrameTime(nowMs: number) {
+    const gap = nowMs - lastDrawnAt;
+    lastDrawnAt = nowMs;
+    if (gap <= 0 || gap > 120 || (lite && gap > 26)) return; // idle gap, tab switch, or the lite 30fps cadence
+    perfFrames++;
+    if (gap > 22) perfSlow++;
+    else if (gap < 18) perfFast++;
+    if (perfFrames < 40) return;
+    let next = curDpr;
+    if (perfSlow > 14) {
+      if (!fxDropped && (perfSlow >= 30 || (curDpr <= minDpr + 0.01 && ++slowAtFloor >= 1))) {
+        fxDropped = true;
+        document.documentElement.classList.add('fx-low');
+        window.dispatchEvent(new Event('orion:fx-low'));
+      }
+      next = Math.max(minDpr, curDpr * 0.85);
+    }
+    else if (perfFast > 24 && curDpr < maxDpr) next = Math.min(maxDpr, window.devicePixelRatio || 1, curDpr * 1.15);
+    perfFrames = perfSlow = perfFast = 0;
+    if (Math.abs(next - curDpr) > 0.02) {
+      curDpr = next;
+      renderer.setPixelRatio(curDpr);
+      renderer.setSize(vw, vh, false);
+      forceRender = true;
+    }
+  }
 
   const renderFrame = (nowMs: number) => {
     rafId = 0;
@@ -940,6 +1017,7 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     }
     if (isOffscreenPaused) {
       isOffscreenPaused = false;
+      forceRender = true;
     }
     stageEl.style.visibility = 'visible';
 
@@ -955,7 +1033,11 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
     const transTop = transTopCached;
     const f1Start = isDesktop ? 0 : Math.max(0, Math.min(transTop - 180, heroPageTop + heroSlotH * 0.5 - vh * 0.55));
     const f2Start = transTop + transHeightCached - vh;
-    const f2End = shapeSceneTopCached + shapeSceneHeightCached * 0.5 - vh * 0.5;
+    // Desktop lands when the shape scene is centred. Phones stack the controls above the phone,
+    // so land when the phone's own slot is centred: the phone ends the flight mid-screen.
+    const f2End = isDesktop
+      ? shapeSceneTopCached + shapeSceneHeightCached * 0.5 - vh * 0.5
+      : Math.max(f2Start + vh * 0.5, shapePageTop + shapeSlotH * 0.5 - vh * 0.5);
 
     // p1: 0 at Hero rest -> 1 at Transitions top pinned
     const p1 = clamp((scrollY - f1Start) / Math.max(1, transTop - f1Start), 0, 1);
@@ -1138,7 +1220,9 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
 
     if (p2 > 0.6 && shapeAnimating(nowMs)) screenDirty = true;
 
+    let painted = false;
     if (screenDirty || nextPaintKey !== lastPaintKey) {
+      painted = true;
       lastPaintKey = nextPaintKey;
       screenDirty = false;
       if (p1 < 0.68) {
@@ -1159,9 +1243,14 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
       screenTex.needsUpdate = true;
     }
 
+    const moved = poseChanged();
+    if (!(moved || painted || forceRender || snowPoints.visible || isDraggingPhone)) return;
+    forceRender = false;
     renderer.render(scene, camera);
+    trackFrameTime(nowMs);
 
     if (!emittedReady) {
+      document.documentElement.classList.add('phone3d-on');
       emittedReady = true;
       (window as unknown as { __orionHero3DReady?: boolean }).__orionHero3DReady = true;
       window.dispatchEvent(new CustomEvent('orion:hero3d-ready'));
@@ -1183,12 +1272,29 @@ export function initUnifiedPhoneStage(stageEl: HTMLElement, canvas: HTMLCanvasEl
         rafId = 0;
       }
     } else if (!isOffscreenPaused) {
+      forceRender = true;
       startLoop();
     }
   };
   document.addEventListener('visibilitychange', handleVisibility);
 
   renderFrame(performance.now());
+
+  // Warm up what the later scenes need (drawer pages, frosted wallpaper, icon outlines) while the
+  // page is idle, so the first scroll into them doesn't stall on building it.
+  const warm = () => {
+    const c = document.createElement('canvas');
+    c.width = 486;
+    c.height = 1080;
+    const g = c.getContext('2d');
+    preloadDrawerShots().then(() => {
+      if (g) drawerPainter.paint(g, 1, 0.5);
+      Object.keys(SHAPE_INDEX).forEach((id) => shapePoints(id));
+    });
+  };
+  const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  if (ric) ric(warm, { timeout: 3000 });
+  else setTimeout(warm, 1200);
 
   window.addEventListener('pagehide', () => {
     cancelAnimationFrame(rafId);

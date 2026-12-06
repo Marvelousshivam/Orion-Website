@@ -89,15 +89,25 @@ const jsonLd = {
           var c = n.connection || n.mozConnection || n.webkitConnection;
           var mem = n.deviceMemory || 8;
           var cores = n.hardwareConcurrency || 8;
-          var slowNet = !!c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''));
+          // Chrome's effectiveType comes from measured latency and often says 3g on a fine Wi-Fi, so only
+          // 2g counts as slow, or 3g when the phone says it is on mobile data.
+          var slowNet = !!c && (c.saveData || /(^|-)2g/.test(c.effectiveType || '') || (c.effectiveType === '3g' && c.type === 'cellular'));
           var saveData = (!!c && !!c.saveData) || matchMedia('(prefers-reduced-data: reduce)').matches;
           var lite = saveData || slowNet || mem <= 2 || cores <= 2 || (mem <= 4 && cores <= 4);
           if (/[?&]lite=1/.test(location.search)) lite = true;
-          window.__orionPerf = { lite: lite, saveData: saveData, slowNet: slowNet };
+          // Every device gets the full effects (grain, blur, fluid ink, glossy 3D) except the lite tier
+          // (very weak hardware, data saver, 2g/3g). The 3D phone drops a device to the light set at
+          // runtime if its frames keep coming late.
+          var touchPhone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
+          var fxLow = lite;
+          var fxq = /[?&]fx=(low|high)/.exec(location.search);
+          if (fxq) { fxLow = fxq[1] === 'low'; if (!fxLow) lite = false; }
+          window.__orionPerf = { lite: lite, saveData: saveData, slowNet: slowNet, fxLow: fxLow, phone: touchPhone };
           if (lite) document.documentElement.classList.add('perf-lite');
+          if (fxLow) document.documentElement.classList.add('fx-low');
           if (saveData) document.documentElement.classList.add('save-data');
         } catch (e) {
-          window.__orionPerf = { lite: false, saveData: false, slowNet: false };
+          window.__orionPerf = { lite: false, saveData: false, slowNet: false, fxLow: false, phone: false };
         }
       })();
     </script>
@@ -145,11 +155,6 @@ const jsonLd = {
           var saved = localStorage.getItem('orion-theme');
           var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
           document.documentElement.setAttribute('data-theme', theme);
-
-          if (!prepaintCal.pickerEnabled) {
-            try { localStorage.removeItem('orion-festival'); } catch (e) {}
-          }
-
           var valid = prepaintCal.validIds || [];
           var qFest = '';
           var qDate = null;
@@ -165,12 +170,14 @@ const jsonLd = {
             }
           }
 
-          var skin = localStorage.getItem('orion-skin');
-          if (skin === 'velvet' || qFest || qDate) {
-            document.documentElement.setAttribute('data-skin', 'velvet');
-            document.documentElement.removeAttribute('data-accent');
-            var fPref = prepaintCal.pickerEnabled ? (localStorage.getItem('orion-festival') || 'auto') : 'auto';
-            var fest = qFest || (valid.indexOf(fPref) !== -1 ? fPref : '');
+          // Festive theme: chosen in admin.php (cached from site.php by scripts/festive.ts);
+          // visitors can only toggle it off. Unknown yet = off (unless QA URL params are present).
+          var html = document.documentElement;
+          var admin = localStorage.getItem('orion-site-festival') || 'off';
+          if (admin === 'off' && !qFest && !qDate) {
+            html.setAttribute('data-festive-none', '');
+          } else if (qFest || qDate || localStorage.getItem('orion-festive') !== 'off') {
+            var fest = qFest || (valid.indexOf(admin) !== -1 ? admin : '');
             if (!fest) {
               var now = qDate || new Date();
               var y = now.getFullYear();
@@ -218,8 +225,13 @@ const jsonLd = {
                   m === 5 || m === 6 ? 'solstice' : 'lantern';
               }
             }
-            document.documentElement.setAttribute('data-festival', fest);
+            html.setAttribute('data-skin', 'velvet');
+            html.removeAttribute('data-accent');
+            html.setAttribute('data-festival', fest);
           }
+          // Settings from the old festival picker
+          localStorage.removeItem('orion-skin');
+          localStorage.removeItem('orion-festival');
         } catch (e) {}
       })();
     </script>

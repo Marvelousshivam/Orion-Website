@@ -11,6 +11,14 @@
     inset: 0;
     z-index: 16;
     pointer-events: none;
+    opacity: 0;
+    transition: opacity 420ms ease-out;
+    contain: strict;
+  }
+
+  /* Fades in on the first drawn frame, so the phone never pops in half-built */
+  :global(html.phone3d-on) .unified-3d-stage {
+    opacity: 1;
   }
 
   .unified-3d-canvas {

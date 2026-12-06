@@ -12,6 +12,7 @@
     "check": "astro check"
   },
   "dependencies": {
+    "@material/material-color-utilities": "^0.4.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/three": "^0.187.0",
     "astro": "^5.0.0",
