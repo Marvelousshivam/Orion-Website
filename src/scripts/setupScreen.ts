@@ -634,6 +634,12 @@ const DRAWER_APPS = ['calculator', 'calendar', 'camera', 'chrome', 'clock', 'con
   'linkedin', 'maps', 'chat', 'music', 'notes', 'phone', 'photos', 'playstore', 'reddit', 'settings', 'snapchat', 'spotify', 'send',
   'translate', 'weather', 'whatsapp', 'x', 'youtube'].sort((a, b) => faApp(a).label.localeCompare(faApp(b).label));
 
+/** Tabs for a look that has none of its own, so its tab bar still shows as styled. */
+const SAMPLE_TABS: SetupTab[] = [
+  { label: 'All', iconName: 'apps' }, { label: 'Social', iconName: 'social' }, { label: 'Media', iconName: 'music' },
+  { label: 'Games', iconName: 'games' }, { label: 'Tools', iconName: 'wrench' },
+];
+
 async function loadImage(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return null;
   const img = new Image();
@@ -811,7 +817,8 @@ export async function renderSetupScreens(
   const veil = light ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.09)';
   const acc = hexRgb(accent);
 
-  const shownTabs = tabs.slice(0, 8);
+  // A .odock (a look) carries the tab bar's style but not the tabs: show sample tabs in it.
+  const shownTabs = (tabs.length ? tabs : SAMPLE_TABS).slice(0, 8);
   const tabPos = shownTabs.length > 1 ? str(s.drawerTabBarPosition, 'TOP_HORIZONTAL') : 'HIDDEN';
   const tabStyle = str(s.drawerTabBarStyle, 'AUTO');
   const vertical = tabPos === 'LEFT_VERTICAL' || tabPos === 'RIGHT_VERTICAL';
@@ -819,7 +826,7 @@ export async function renderSetupScreens(
   let left = 0, right = SCREEN_W;
 
   if (vertical) {
-    const railW = 68.6, onLeft = tabPos === 'LEFT_VERTICAL';
+    const railW = 64, onLeft = tabPos === 'LEFT_VERTICAL';
     const rx = edge ? (onLeft ? 0 : SCREEN_W - railW) : (onLeft ? 10 : SCREEN_W - 10 - railW);
     const ry = edge ? 0 : statusH + 100, rh = edge ? SCREEN_H : Math.min(SCREEN_H - ry - 40, shownTabs.length * 72 + 20);
     const curve = edge ? clamp(num(s.drawerTabCardCurve, 0.7), 0, 1) * 32 : 30;
@@ -832,17 +839,17 @@ export async function renderSetupScreens(
       const cy = t0 + (i + 0.5) * (span / shownTabs.length);
       const on = i === 0;
       const col = on ? ink : inkSoft;
-      drawTabIcon(dg, t.iconName, rx + railW / 2, cy - 11, 25, col);
+      drawTabIcon(dg, t.iconName, rx + railW / 2, cy - 6, 22, col);
       dg.save();
       dg.font = `${on ? 600 : 500} 9.6px ${UI}`;
       (dg as Ctx).letterSpacing = '0.9px';
       dg.textAlign = 'center'; dg.textBaseline = 'middle'; dg.fillStyle = col;
-      dg.fillText(ellipsize(dg, t.label.toUpperCase(), railW - 6), rx + railW / 2, cy + 15);
+      dg.fillText(ellipsize(dg, t.label.toUpperCase(), railW - 6), rx + railW / 2, cy + 13.5);
       dg.restore();
       if (on) {
         dg.fillStyle = ink;
         const bxp = onLeft ? rx + railW - 7.5 : rx + 4.5;
-        dg.beginPath(); dg.roundRect(bxp, cy - 19, 3, 38, 1.5); dg.fill();
+        dg.beginPath(); dg.roundRect(bxp, cy - 18, 3, 36, 1.5); dg.fill();
       }
     });
     if (onLeft) left = rx + railW; else right = rx;
@@ -851,31 +858,32 @@ export async function renderSetupScreens(
   // Search pill and the menu button.
   const searchOn = bool(s.searchBarEnabled, true) && str(s.searchBarPlacement, 'TOP') !== 'HIDDEN';
   const searchBottom = str(s.searchBarPlacement, 'TOP') === 'BOTTOM';
-  const sh = 53;
-  const sy = searchBottom ? SCREEN_H - 34 - sh : statusH + 35;
+  const sh = 49;
+  const sy = searchBottom ? SCREEN_H - 34 - sh : statusH + 33;
   if (searchOn) {
-    const sx = left + 15.4, sw = right - 69 - sx;
-    const pill = (x: number, w: number) => {
+    const sx = left + 14.6, sw = right - 64.5 - sx;
+    const pill = (x: number, w: number, h = sh) => {
+      const y = sy + (sh - h) / 2;
       dg.fillStyle = light ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)';
-      dg.beginPath(); dg.roundRect(x, sy, w, sh, sh / 2); dg.fill();
+      dg.beginPath(); dg.roundRect(x, y, w, h, h / 2); dg.fill();
       dg.strokeStyle = light ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.28)'; dg.lineWidth = 1.1;
-      dg.beginPath(); dg.roundRect(x + 0.5, sy + 0.5, w - 1, sh - 1, sh / 2); dg.stroke();
+      dg.beginPath(); dg.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, h / 2); dg.stroke();
     };
     pill(sx, sw);
-    magnifier(dg, sx + 28, sy + sh / 2, 19, light ? 'rgba(26,26,29,0.8)' : 'rgba(255,255,255,0.9)');
+    magnifier(dg, sx + 26, sy + sh / 2, 18, light ? 'rgba(26,26,29,0.8)' : 'rgba(255,255,255,0.9)');
     dg.save();
-    dg.font = `400 16px ${UI}`; dg.textBaseline = 'middle';
+    dg.font = `400 15px ${UI}`; dg.textBaseline = 'middle';
     dg.fillStyle = light ? 'rgba(26,26,29,0.5)' : 'rgba(255,255,255,0.6)';
-    dg.fillText(ellipsize(dg, str(s.searchBarHintText, 'Search apps'), sw - 64), sx + 50, sy + sh / 2 + 0.5);
+    dg.fillText(ellipsize(dg, str(s.searchBarHintText, 'Search apps, contacts, calculate…'), sw - 60), sx + 46, sy + sh / 2 + 0.5);
     dg.restore();
-    const mx = right - 14 - 47;
-    pill(mx, 47);
+    const mx = right - 12.3 - 43.7;
+    pill(mx, 43.7, 43.7);
     dg.fillStyle = light ? 'rgba(26,26,29,0.8)' : 'rgba(255,255,255,0.9)';
-    for (let k = -1; k <= 1; k++) { dg.beginPath(); dg.arc(mx + 23.5, sy + sh / 2 + k * 6, 1.8, 0, 7); dg.fill(); }
+    for (let k = -1; k <= 1; k++) { dg.beginPath(); dg.arc(mx + 21.85, sy + sh / 2 + k * 5.5, 1.7, 0, 7); dg.fill(); }
   }
 
   // Horizontal tab bars.
-  let gridTop = searchOn && !searchBottom ? sy + sh + 20 : statusH + 24;
+  let gridTop = searchOn && !searchBottom ? sy + sh + 18.5 : statusH + 24;
   let gridBottom = SCREEN_H - 32 - (searchOn && searchBottom ? 70 : 0);
   if (tabPos === 'TOP_HORIZONTAL' || tabPos === 'BOTTOM_HORIZONTAL') {
     dg.font = `600 13px ${UI}`;
@@ -903,7 +911,7 @@ export async function renderSetupScreens(
   const dRows = clamp(Math.round(num(s.drawerGridRows, 5)), 2, 12);
   const gx = left + 4.4, gw = right - 5 - gx;
   const pitchX = gw / dCols, pitchY = (gridBottom - gridTop) / dRows;
-  const dIcon = Math.min(54 * iconScale * clamp(num(s.drawerIconSizeFactor, 1), 0.5, 1.6), pitchX * 0.8, pitchY * 0.66);
+  const dIcon = Math.min(50 * iconScale * clamp(num(s.drawerIconSizeFactor, 1), 0.5, 1.6), pitchX * 0.8, pitchY * 0.66);
   const labels = bool(s.showIconLabelsInDrawer, true);
   const labelSize = 13.5 * clamp(num(s.drawerIconLabelSizeFactor, 1), 0.6, 1.6);
   // Sample apps: a setup never shows which apps someone has, and icon packs can't be drawn here.
