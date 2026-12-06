@@ -14,8 +14,8 @@
  * Apps are samples: a shared setup never shows the creator's apps, and icon packs can't be drawn here.
  */
 import { ICON_SHAPES } from './iconShapes';
-import { getBrandTileCanvas } from './brandTilesCanvas';
-import { faApp } from '../data/faApps';
+import { getBrandTileCanvas, glyphPath } from './brandTilesCanvas';
+import { faApp, faFit, faGlyph } from '../data/faApps';
 import { Hct, Score, SchemeTonalSpot } from '@material/material-color-utilities';
 import { quantizeCelebi } from './quantize';
 
@@ -30,6 +30,7 @@ export interface SetupPreview {
   screen?: { widthDp: number; heightDp: number };
   clock?: { depthMain?: string; depthPartner?: string; classic?: string };
   tones?: string[];
+  themedIcons?: { bg?: string; fg?: string };
 }
 export interface SetupExtras { subject?: SetupSubject | null; preview?: SetupPreview | null }
 
@@ -207,7 +208,64 @@ function shapePath(shape: string): Path2D | null {
   return p;
 }
 
-function icon(g: CanvasRenderingContext2D, app: string, x: number, y: number, size: number, shape: string) {
+/** Material You themed icons: the plate and the glyph colour. */
+type Themed = { bg: string; fg: string };
+
+const toHsv = ([r, g, b]: RGB): [number, number, number] => {
+  const R = r / 255, G = g / 255, B = b / 255, mx = Math.max(R, G, B), mn = Math.min(R, G, B), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === R ? ((G - B) / d) % 6 : mx === G ? (B - R) / d + 2 : (R - G) / d + 4;
+  return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx];
+};
+const fromHsv = (h: number, sat: number, v: number): RGB => {
+  const f = (n: number) => { const k = (n + h / 60) % 6; return (v - v * sat * Math.max(0, Math.min(k, 4 - k, 1))) * 255; };
+  return [f(5), f(3), f(1)];
+};
+
+/**
+ * IconPackHelper.resolveDynamicThemedColors, for the drawer's sample apps: a custom tint wins,
+ * then the colours the phone wrote (preview.json), then the wallpaper's Material tones
+ * (dark: accent2 800 plate, accent1 100 glyph; light: accent1 100 plate, accent1 700 glyph).
+ */
+function themedIconColors(s: S, light: boolean, tones: RGB[], accent: string, pv: SetupPreview | null): Themed | null {
+  if (!(bool(s.iconMonochromeThemed, false) || s.selectedIconPackPackage === 'material_you')) return null;
+  const tint = str(s.iconMonochromeTint, '').trim();
+  const m = tint.match(/^#(?:[0-9a-f]{2})?([0-9a-f]{6})$/i);
+  if (m && m[1].toUpperCase() !== 'FFFFFF') {
+    const fg = hexRgb(m[1]);
+    const [h, sat] = toHsv(fg);
+    const bg = light ? fromHsv(h, clamp(sat * 0.25, 0.08, 0.3), 0.92) : fromHsv(h, clamp(sat * 0.35, 0.1, 0.4), 0.16);
+    return { bg: css(bg), fg: css(fg) };
+  }
+  const pb = hexArgb(pv?.themedIcons?.bg), pf = hexArgb(pv?.themedIcons?.fg);
+  if (pb && pf) return { bg: css(pb[0]), fg: css(pf[0]) };
+  const seed = tones.length ? argbOf(tones[0]) : argbOf(hexRgb(accent));
+  const sc = new SchemeTonalSpot(Hct.fromInt(seed), !light, 0);
+  return light
+    ? { bg: css(rgbOf(sc.primaryPalette.tone(90))), fg: css(rgbOf(sc.primaryPalette.tone(30))) }
+    : { bg: css(rgbOf(sc.secondaryPalette.tone(20))), fg: css(rgbOf(sc.primaryPalette.tone(90))) };
+}
+
+function icon(g: CanvasRenderingContext2D, app: string, x: number, y: number, size: number, shape: string, themed: Themed | null = null) {
+  if (themed) {
+    // A plate in the icon's shape (squircle when it has none), the app's glyph laid on it.
+    const p = shapePath(shape) ?? shapePath('squircle')!;
+    const a = faApp(app);
+    const gl = faGlyph(a.icon);
+    const fit = faFit(a.icon, 1, (a.size ?? 0.5) * 0.98);
+    g.save();
+    g.translate(x, y);
+    g.scale(size, size);
+    g.shadowColor = 'rgba(0,0,0,0.22)'; g.shadowBlur = size * 0.07 * K; g.shadowOffsetY = size * 0.02 * K;
+    g.fillStyle = themed.bg; g.fill(p);
+    g.shadowColor = 'transparent';
+    g.translate(fit.x, fit.y);
+    g.scale(fit.k, fit.k);
+    g.fillStyle = themed.fg;
+    g.fill(glyphPath(gl.d));
+    g.restore();
+    return;
+  }
   const tile = getBrandTileCanvas(app, 192);
   const p = shapePath(shape);
   g.save();
@@ -656,6 +714,7 @@ export async function renderSetupScreens(
   const subjectImg = await loadImage(extra.subject?.url ?? null);
   const light = str(s.darkMode, 'DARK') === 'LIGHT';
   const shape = str(s.iconShape, 'SQUIRCLE');
+  const themedIcons = themedIconColors(s, light, tones, accent, pv);
   const iconScale = clamp(num(s.iconScale, 1), 0.5, 1.5);
   const statusH = bool(s.hideStatusBar, false) ? 0 : 28;
 
@@ -964,7 +1023,7 @@ export async function renderSetupScreens(
   const labelSize = 13.5 * clamp(num(s.drawerIconLabelSizeFactor, 1), 0.6, 1.6);
   // Sample apps: a setup never shows which apps someone has, and icon packs can't be drawn here.
   type Tile = { label: string; draw: (x: number, y: number, size: number) => void };
-  const tiles: Tile[] = DRAWER_APPS.map((app) => ({ label: faApp(app).label, draw: (x, y, size) => icon(dg, app, x, y, size, shape) }));
+  const tiles: Tile[] = DRAWER_APPS.map((app) => ({ label: faApp(app).label, draw: (x, y, size) => icon(dg, app, x, y, size, shape, themedIcons) }));
   tiles.sort((a, b) => a.label.localeCompare(b.label));
   let n = 0;
   for (let r = 0; r < dRows && n < tiles.length; r++) {

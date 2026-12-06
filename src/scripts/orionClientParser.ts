@@ -45,6 +45,8 @@ export interface ClientParsedOrion {
     screen?: { widthDp: number; heightDp: number };
     clock?: { depthMain?: string; depthPartner?: string; classic?: string };
     tones?: string[];
+    /** Material You themed icons: plate and glyph, as the phone draws them. */
+    themedIcons?: { bg?: string; fg?: string };
   } | null;
   sanitizedPreviewJson: Record<string, unknown>;
   privacyAudit: {
@@ -239,6 +241,7 @@ export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
         screen: Number.isFinite(p?.screen?.widthDp) && Number.isFinite(p?.screen?.heightDp) ? { widthDp: p.screen.widthDp, heightDp: p.screen.heightDp } : undefined,
         clock: p?.clock ? { depthMain: hex(p.clock.depthMain), depthPartner: hex(p.clock.depthPartner), classic: hex(p.clock.classic) } : undefined,
         tones: Array.isArray(p?.tones) ? p.tones.map(hex).filter(Boolean) as string[] : undefined,
+        themedIcons: p?.themedIcons ? { bg: hex(p.themedIcons.bg), fg: hex(p.themedIcons.fg) } : undefined,
       };
     } catch { /* optional */ }
   }

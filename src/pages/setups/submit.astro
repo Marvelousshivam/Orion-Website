@@ -34,11 +34,11 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
           </p>
         </div>
 
-        <div class="studio-grid">
+        <div class="studio-grid" data-studio-grid>
           <!-- Left Form Steps -->
           <div class="studio-form-col">
             <!-- Step 1: Drop .orion -->
-            <div class="studio-panel frosted-panel">
+            <div class="studio-panel frosted-panel" data-archive-panel>
               <div class="step-head">
                 <span class="step-num t-mono">01 · ARCHIVE</span>
                 <span class="step-status t-mono" data-orion-status>WAITING FOR .ORION FILE</span>
@@ -52,7 +52,7 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
                   data-orion-input
                 />
                 <div class="drop-icon" aria-hidden="true">⇪</div>
-                <strong class="drop-title">Drop a <code class="mono-inline">.orion</code> or <code class="mono-inline">.odock</code> file, or click to browse</strong>
+                <strong class="drop-title" data-drop-title>Drop a <code class="mono-inline">.orion</code> or <code class="mono-inline">.odock</code> file, or click to browse</strong>
                 <span class="drop-sub t-mono">PRIVATE APP LISTS &amp; LOCATION ARE STRIPPED AUTOMATICALLY</span>
               </label>
 
@@ -97,43 +97,17 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
               </div>
             </div>
 
-            <!-- Step 3: Screenshots (Optional, compressed to ~120 KB) -->
-            <div class="studio-panel frosted-panel">
-              <div class="step-head">
-                <span class="step-num t-mono">03 · SCREENSHOTS (OPTIONAL)</span>
-                <span class="step-status t-mono">AUTO-COMPRESSED FOR FAST LOADING</span>
-              </div>
-
-              <div class="shot-inputs-grid">
-                <label class="shot-box" data-shot-box="home">
-                  <input type="file" accept="image/*" class="sr-only" data-shot-input="home" />
-                  <span class="shot-box-lbl t-mono">HOME SCREEN</span>
-                  <span class="shot-box-hint" data-shot-name="home">Drop image (or uses .orion wallpaper)</span>
-                </label>
-                <label class="shot-box" data-shot-box="drawer">
-                  <input type="file" accept="image/*" class="sr-only" data-shot-input="drawer" />
-                  <span class="shot-box-lbl t-mono">APP DRAWER</span>
-                  <span class="shot-box-hint" data-shot-name="drawer">Optional 2nd screenshot</span>
-                </label>
-              </div>
-              <div class="comp-row" data-auto-comp-row hidden>
-                <button type="button" class="btn-quiet t-mono" data-auto-composite>
-                  Render Framed Preview from Embedded Wallpaper →
-                </button>
-              </div>
-            </div>
-
-            <!-- Step 4: Share to the Orion setups server -->
+            <!-- Step 3: Share to the Orion setups server -->
             <div class="studio-panel frosted-panel">
               <div class="readiness-row t-mono" data-readiness-row>
                 <span class="rd-dot" data-rd="orion"><i></i> .ORION PARSED</span>
                 <span class="rd-dot" data-rd="privacy"><i></i> PRIVACY CLEAN</span>
                 <span class="rd-dot" data-rd="meta"><i></i> SPECS READY</span>
-                <span class="rd-dot" data-rd="screen"><i></i> SCREENSHOT OK</span>
+                <span class="rd-dot" data-rd="screen"><i></i> PREVIEW DRAWN</span>
               </div>
 
               <div class="step-head">
-                <span class="step-num t-mono">04 · PUBLISH TO SITE</span>
+                <span class="step-num t-mono">03 · PUBLISH TO SITE</span>
               </div>
 
               <!-- Upload to the Orion setups server (no account needed) -->
@@ -342,6 +316,35 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     transition: border-color var(--fx-fast), background-color var(--fx-fast);
   }
 
+  /* A file is in: the drop area shrinks to one row that offers to change it. */
+  .dropzone.is-loaded {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 10px;
+    padding: 12px 14px;
+    border-style: solid;
+  }
+
+  .dropzone.is-loaded .drop-icon,
+  .dropzone.is-loaded .drop-sub {
+    display: none;
+  }
+
+  .dropzone.is-loaded .drop-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .dropzone :global(.drop-change) {
+    margin-left: auto;
+    flex: none;
+    font-size: 10.5px;
+    color: var(--accent);
+  }
+
   .dropzone:hover,
   .dropzone.is-dragover {
     border-color: var(--accent);
@@ -400,38 +403,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   .field-textarea {
     resize: vertical;
     min-height: 82px;
-  }
-
-  .shot-inputs-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .shot-box {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 14px 16px;
-    border-radius: var(--r-m);
-    border: 1px dashed var(--hairline);
-    background: var(--bg);
-    cursor: pointer;
-    transition: border-color var(--fx-fast);
-  }
-
-  .shot-box:hover {
-    border-color: var(--accent);
-  }
-
-  .shot-box-lbl {
-    font-size: 10px;
-    color: var(--accent);
-  }
-
-  .shot-box-hint {
-    font-size: 13px;
-    color: var(--text-dim);
   }
 
   .pub-pane {
@@ -645,13 +616,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     text-transform: none;
   }
 
-  .comp-row {
-    margin-top: 10px;
-  }
-  .comp-row[hidden] {
-    display: none;
-  }
-
   .readiness-row {
     display: flex;
     flex-wrap: wrap;
@@ -735,11 +699,20 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     .preview-sticky {
       position: static;
     }
+
+    /* Once a file is in, the phone comes first and the form follows. */
+    .studio-grid.has-file .studio-preview-col {
+      order: -1;
+    }
+
+    .prev-bezel {
+      max-width: min(300px, 78vw);
+      margin-inline: auto;
+    }
   }
 
   @media (max-width: 600px) {
-    .field-row,
-    .shot-inputs-grid {
+    .field-row {
       grid-template-columns: minmax(0, 1fr);
     }
   }
@@ -747,7 +720,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
 
 <script>
   import {
-    optimizeScreenshotToJpeg,
     parseOrionFile,
     slugifySetupName,
     type ClientParsedOrion,
@@ -758,6 +730,9 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   const orionInput = document.querySelector<HTMLInputElement>('[data-orion-input]');
   const dropzone = document.querySelector<HTMLElement>('[data-orion-dropzone]');
   const orionStatus = document.querySelector<HTMLElement>('[data-orion-status]');
+  const dropTitle = document.querySelector<HTMLElement>('[data-drop-title]');
+  const studioGrid = document.querySelector<HTMLElement>('[data-studio-grid]');
+  const escapeHtml = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const slugPreview = document.querySelector<HTMLElement>('[data-slug-preview]');
 
   const titleEl = document.querySelector<HTMLInputElement>('[data-field-title]');
@@ -766,10 +741,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   const iconPackEl = document.querySelector<HTMLInputElement>('[data-field-iconpack]');
   const tagsEl = document.querySelector<HTMLInputElement>('[data-field-tags]');
 
-  const homeInput = document.querySelector<HTMLInputElement>('[data-shot-input="home"]');
-  const drawerInput = document.querySelector<HTMLInputElement>('[data-shot-input="drawer"]');
-  const homeNameEl = document.querySelector<HTMLElement>('[data-shot-name="home"]');
-  const drawerNameEl = document.querySelector<HTMLElement>('[data-shot-name="drawer"]');
 
   const cloudBtn = document.querySelector<HTMLButtonElement>('[data-cloud-publish]');
   const cloudLog = document.querySelector<HTMLElement>('[data-cloud-log]');
@@ -778,8 +749,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   const privacyReceipt = document.querySelector<HTMLElement>('[data-privacy-receipt]');
   const privacySummary = document.querySelector<HTMLElement>('[data-privacy-summary]');
   const privacyBody = document.querySelector<HTMLElement>('[data-privacy-body]');
-  const autoCompRow = document.querySelector<HTMLElement>('[data-auto-comp-row]');
-  const autoCompBtn = document.querySelector<HTMLButtonElement>('[data-auto-composite]');
 
   // Live preview elements
   const prevCard = document.querySelector<HTMLElement>('[data-preview-card]');
@@ -800,8 +769,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   const prevTags = document.querySelector<HTMLElement>('[data-prev-tags]');
 
   let parsed: ClientParsedOrion | null = null;
-  let homeShot: { bytes: Uint8Array; previewUrl: string } | null = null;
-  let drawerShot: { bytes: Uint8Array; previewUrl: string } | null = null;
   let activePrevShot: 'home' | 'drawer' = 'home';
   let screens: SetupScreens | null = null;
   let renderSeq = 0;
@@ -875,14 +842,13 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
       });
     }
 
-    // An uploaded screenshot wins; otherwise the screen drawn from the settings.
-    const shot = activePrevShot === 'drawer' ? drawerShot : homeShot;
+    // The screen drawn from the settings; before that, the wallpaper or the sample shot.
     const drawn = screens ? (activePrevShot === 'drawer' ? screens.drawer : screens.home) : null;
-    if (prevSwitch) prevSwitch.hidden = !(screens || drawerShot);
-    if (prevNote) prevNote.hidden = !drawn || Boolean(shot);
+    if (prevSwitch) prevSwitch.hidden = !screens;
+    if (prevNote) prevNote.hidden = !drawn;
     if (prevScreen && prevImg) {
-      if (shot || !drawn) {
-        prevImg.src = shot?.previewUrl || (activePrevShot === 'home' ? parsed?.wallpaperBlobUrl : null) || homeShot?.previewUrl || '/shots/drawer-folders.webp';
+      if (!drawn) {
+        prevImg.src = parsed?.wallpaperBlobUrl || '/shots/drawer-folders.webp';
         if (prevScreen.firstElementChild !== prevImg) prevScreen.replaceChildren(prevImg);
       } else if (prevScreen.firstElementChild !== drawn) {
         prevScreen.replaceChildren(drawn);
@@ -896,7 +862,7 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
       orion: ready,
       privacy: ready,
       meta: ready && Boolean(titleEl?.value.trim()),
-      screen: Boolean(homeShot || parsed?.wallpaperBlobUrl),
+      screen: Boolean(screens),
     };
     Object.entries(rdMap).forEach(([k, ok]) => {
       document.querySelector(`[data-rd="${k}"]`)?.classList.toggle('is-ok', ok);
@@ -907,6 +873,12 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   const MAX_SETUP_BYTES = 10 * 1024 * 1024;
 
   async function handleOrionFile(file: File) {
+    // Anything but a backup is turned away here, before it is read or sent.
+    if (!/\.(orion|odock|zip)$/i.test(file.name)) {
+      if (orionInput) orionInput.value = '';
+      if (orionStatus) orionStatus.textContent = `ERROR: ${file.name.split('.').pop()?.toUpperCase() || 'THIS'} FILE · ONLY .ORION OR .ODOCK`;
+      return;
+    }
     if (file.size > MAX_SETUP_BYTES) {
       parsed = null;
       sourceFile = null;
@@ -931,7 +903,12 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
         privacySummary.textContent = `PRIVACY AUDIT · ${res.privacyAudit.strippedPackages} PERSONAL PKG RECORDS STRIPPED`;
         privacyBody.textContent = `Stripped appPreferencesList (${res.privacyAudit.strippedPackages} items) & hidden/locked lists (${res.privacyAudit.strippedHiddenCount} items). Safe public keys retained: ${res.privacyAudit.sanitizedKeys.join(', ')}.`;
       }
-      if (autoCompRow) autoCompRow.hidden = !res.wallpaperBlobUrl;
+      dropzone?.classList.add('is-loaded');
+      studioGrid?.classList.add('has-file');
+      if (dropTitle) dropTitle.innerHTML = `<span>${escapeHtml(file.name)}</span>`;
+      if (dropzone && !dropzone.querySelector('.drop-change')) {
+        dropzone.insertAdjacentHTML('beforeend', '<span class="drop-change t-mono">CHANGE FILE</span>');
+      }
       screens = null;
       syncPreview();
       renderScreens();
@@ -959,61 +936,12 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
 
   [titleEl, authorEl, descEl, iconPackEl, tagsEl].forEach((el) => el?.addEventListener('input', syncPreview));
 
-  homeInput?.addEventListener('change', async () => {
-    const f = homeInput.files?.[0];
-    if (!f) return;
-    homeShot = await optimizeScreenshotToJpeg(f);
-    if (homeNameEl) homeNameEl.textContent = `${f.name} (${formatBytes(homeShot.bytes.length)})`;
-    activePrevShot = 'home';
-    syncPreview();
-  });
-
-  drawerInput?.addEventListener('change', async () => {
-    const f = drawerInput.files?.[0];
-    if (!f) return;
-    drawerShot = await optimizeScreenshotToJpeg(f);
-    if (drawerNameEl) drawerNameEl.textContent = `${f.name} (${formatBytes(drawerShot.bytes.length)})`;
-    activePrevShot = 'drawer';
-    syncPreview();
-  });
-
   prevShotBtns.forEach((b) => {
     b.addEventListener('click', () => {
       activePrevShot = b.dataset.prevShot === 'drawer' ? 'drawer' : 'home';
       prevShotBtns.forEach((x) => x.classList.toggle('is-active', x === b));
       syncPreview();
     });
-  });
-
-  autoCompBtn?.addEventListener('click', async () => {
-    if (!parsed?.wallpaperBlobUrl) return;
-    const img = new Image();
-    img.src = parsed.wallpaperBlobUrl;
-    await new Promise((r) => { img.onload = r; img.onerror = r; });
-    const c = document.createElement('canvas');
-    c.width = 486;
-    c.height = 1050;
-    const cx = c.getContext('2d')!;
-    const scale = Math.max(486 / Math.max(1, img.width), 1050 / Math.max(1, img.height));
-    const dw = img.width * scale;
-    const dh = img.height * scale;
-    cx.drawImage(img, (486 - dw) / 2, (1050 - dh) / 2, dw, dh);
-    cx.fillStyle = 'rgba(255,255,255,0.92)';
-    cx.font = '800 124px system-ui, sans-serif';
-    cx.textAlign = 'center';
-    cx.fillText('08:34', 243, 270);
-    cx.fillStyle = 'rgba(20,21,25,0.72)';
-    cx.beginPath();
-    cx.roundRect(42, 855, 402, 54, 27);
-    cx.fill();
-    cx.fillStyle = '#F2EFE8';
-    cx.font = '600 15px monospace';
-    cx.fillText(`${parsed.specs.grid} · ${parsed.specs.iconShape}`, 243, 888);
-    const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej()), 'image/jpeg', 0.88));
-    homeShot = { bytes: new Uint8Array(await blob.arrayBuffer()), previewUrl: URL.createObjectURL(blob) };
-    if (homeNameEl) homeNameEl.textContent = `auto-framed-home.jpg (${formatBytes(homeShot.bytes.length)})`;
-    activePrevShot = 'home';
-    syncPreview();
   });
 
   cloudBtn?.addEventListener('click', async () => {
@@ -1032,8 +960,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     form.append('description', descEl?.value.trim() || parsed.description);
     form.append('tags', currentTags().join(','));
     form.append('website', cloudTrap?.value || '');
-    if (homeShot) form.append('shot_home', new Blob([homeShot.bytes as BlobPart], { type: 'image/jpeg' }), 'home.jpg');
-    if (drawerShot) form.append('shot_drawer', new Blob([drawerShot.bytes as BlobPart], { type: 'image/jpeg' }), 'drawer.jpg');
 
     cloudBtn.disabled = true;
     if (cloudLog) cloudLog.textContent = 'Uploading…';

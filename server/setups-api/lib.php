@@ -356,6 +356,8 @@ function clean_preview(string $text): ?array
         if ($clock) $out['clock'] = $clock;
     }
     if (is_array($p['tones'] ?? null)) $out['tones'] = array_values(array_filter(array_map($hex, array_slice($p['tones'], 0, 16))));
+    $ti = $p['themedIcons'] ?? null;
+    if (is_array($ti) && ($bg = $hex($ti['bg'] ?? null)) !== null && ($fg = $hex($ti['fg'] ?? null)) !== null) $out['themedIcons'] = ['bg' => $bg, 'fg' => $fg];
     return $out;
 }
 
