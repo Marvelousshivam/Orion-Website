@@ -634,12 +634,6 @@ const DRAWER_APPS = ['calculator', 'calendar', 'camera', 'chrome', 'clock', 'con
   'linkedin', 'maps', 'chat', 'music', 'notes', 'phone', 'photos', 'playstore', 'reddit', 'settings', 'snapchat', 'spotify', 'send',
   'translate', 'weather', 'whatsapp', 'x', 'youtube'].sort((a, b) => faApp(a).label.localeCompare(faApp(b).label));
 
-/** Tabs for a look that has none of its own, so its tab bar still shows as styled. */
-const SAMPLE_TABS: SetupTab[] = [
-  { label: 'All', iconName: 'apps' }, { label: 'Social', iconName: 'social' }, { label: 'Media', iconName: 'music' },
-  { label: 'Games', iconName: 'games' }, { label: 'Tools', iconName: 'wrench' },
-];
-
 async function loadImage(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return null;
   const img = new Image();
@@ -817,42 +811,63 @@ export async function renderSetupScreens(
   const veil = light ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.09)';
   const acc = hexRgb(accent);
 
-  // A .odock (a look) carries the tab bar's style but not the tabs: show sample tabs in it.
-  const shownTabs = (tabs.length ? tabs : SAMPLE_TABS).slice(0, 8);
+  // Tabs only as the file has them (a .odock carries none, so it shows no bar); the bar shows
+  // with two or more, as in the app. Geometry from AppDrawerScreen (OrionTabBar / OrionVerticalTabBar).
+  const shownTabs = tabs.slice(0, 12);
   const tabPos = shownTabs.length > 1 ? str(s.drawerTabBarPosition, 'TOP_HORIZONTAL') : 'HIDDEN';
   const tabStyle = str(s.drawerTabBarStyle, 'AUTO');
   const vertical = tabPos === 'LEFT_VERTICAL' || tabPos === 'RIGHT_VERTICAL';
-  const edge = vertical ? tabStyle !== 'FLOATING_PILL' : tabStyle === 'EDGE_DOCK';
+  // resolvedTabBarStyle(): AUTO is Edge Dock on the side, Floating Pill on top / bottom.
+  const edge = tabStyle === 'AUTO' ? vertical : tabStyle === 'EDGE_DOCK';
+  const tabLabel = (t: SetupTab) => (/^all apps$/i.test(t.label) ? 'All' : t.label).toUpperCase();
   let left = 0, right = SCREEN_W;
 
   if (vertical) {
-    const railW = 64, onLeft = tabPos === 'LEFT_VERTICAL';
-    const rx = edge ? (onLeft ? 0 : SCREEN_W - railW) : (onLeft ? 10 : SCREEN_W - 10 - railW);
-    const ry = edge ? 0 : statusH + 100, rh = edge ? SCREEN_H : Math.min(SCREEN_H - ry - 40, shownTabs.length * 72 + 20);
-    const curve = edge ? clamp(num(s.drawerTabCardCurve, 0.7), 0, 1) * 32 : 30;
-    dg.fillStyle = veil;
-    dg.beginPath();
-    dg.roundRect(rx, ry, railW, rh, edge ? (onLeft ? [0, curve, curve, 0] : [curve, 0, 0, curve]) : curve);
-    dg.fill();
-    const t0 = edge ? statusH : ry + 10, span = edge ? SCREEN_H - statusH : rh - 20;
+    const onLeft = tabPos === 'LEFT_VERTICAL';
+    const outerW = edge ? 64 : 72;
+    const n = shownTabs.length;
+    let colX: number, colW: number, colTop: number, colH: number;
+    if (edge) {
+      // A band down the whole edge in the search bar's fill, its inner corners curved.
+      const rx = onLeft ? 0 : SCREEN_W - 64;
+      const curve = clamp(num(s.drawerTabCardCurve, 0.7), 0, 1) * 28;
+      dg.fillStyle = veil;
+      dg.beginPath();
+      dg.roundRect(rx, 0, 64, SCREEN_H, onLeft ? [0, curve, curve, 0] : [curve, 0, 0, curve]);
+      dg.fill();
+      colX = rx; colW = 64; colTop = statusH + 4; colH = SCREEN_H - statusH - 8;
+    } else {
+      // A capsule beside the apps, centred, sized to its tabs.
+      const avail = SCREEN_H - statusH - 24;
+      colH = Math.min(n * 68 + 12, avail);
+      colX = onLeft ? 10 : SCREEN_W - 70; colW = 60;
+      const top = statusH + 12 + (avail - colH) / 2;
+      dg.fillStyle = light ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)';
+      dg.beginPath(); dg.roundRect(colX, top, 60, colH, 30); dg.fill();
+      dg.strokeStyle = light ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.28)'; dg.lineWidth = 1.1;
+      dg.beginPath(); dg.roundRect(colX + 0.5, top + 0.5, 59, colH - 1, 29.5); dg.stroke();
+      colTop = top + 6; colH -= 12;
+    }
+    const slot = colH / n;
     shownTabs.forEach((t, i) => {
-      const cy = t0 + (i + 0.5) * (span / shownTabs.length);
+      const cy = colTop + (i + 0.5) * slot;
       const on = i === 0;
-      const col = on ? ink : inkSoft;
-      drawTabIcon(dg, t.iconName, rx + railW / 2, cy - 6, 22, col);
+      const col = on ? (edge ? ink : css(acc)) : (light ? 'rgba(26,26,29,0.4)' : 'rgba(255,255,255,0.4)');
+      drawTabIcon(dg, t.iconName || 'apps', colX + colW / 2, cy - 6, 22, col);
       dg.save();
-      dg.font = `${on ? 600 : 500} 9.6px ${UI}`;
-      (dg as Ctx).letterSpacing = '0.9px';
+      dg.font = `${on ? 700 : 500} 9px ${UI}`;
+      (dg as Ctx).letterSpacing = '0.5px';
       dg.textAlign = 'center'; dg.textBaseline = 'middle'; dg.fillStyle = col;
-      dg.fillText(ellipsize(dg, t.label.toUpperCase(), railW - 6), rx + railW / 2, cy + 13.5);
+      dg.fillText(ellipsize(dg, tabLabel(t), colW - 8), colX + colW / 2, cy + 13.5);
       dg.restore();
-      if (on) {
+      if (on && edge) {
+        // The selection bar on the cell's edge facing the apps.
         dg.fillStyle = ink;
-        const bxp = onLeft ? rx + railW - 7.5 : rx + 4.5;
-        dg.beginPath(); dg.roundRect(bxp, cy - 18, 3, 36, 1.5); dg.fill();
+        const bxp = onLeft ? colX + colW - 7 : colX + 4;
+        dg.beginPath(); dg.roundRect(bxp, cy - 18, 3, 36, onLeft ? [1.5, 0, 0, 1.5] : [0, 1.5, 1.5, 0]); dg.fill();
       }
     });
-    if (onLeft) left = rx + railW; else right = rx;
+    if (onLeft) left = outerW; else right = SCREEN_W - outerW;
   }
 
   // Search pill and the menu button.
@@ -882,28 +897,61 @@ export async function renderSetupScreens(
     for (let k = -1; k <= 1; k++) { dg.beginPath(); dg.arc(mx + 21.85, sy + sh / 2 + k * 5.5, 1.7, 0, 7); dg.fill(); }
   }
 
-  // Horizontal tab bars.
+  // Top / bottom tab bars.
   let gridTop = searchOn && !searchBottom ? sy + sh + 18.5 : statusH + 24;
   let gridBottom = SCREEN_H - 32 - (searchOn && searchBottom ? 70 : 0);
   if (tabPos === 'TOP_HORIZONTAL' || tabPos === 'BOTTOM_HORIZONTAL') {
-    dg.font = `600 13px ${UI}`;
-    const ws = shownTabs.map((t) => dg.measureText(t.label).width + 30);
-    const barH = 40, total = ws.reduce((a, b) => a + b, 0) + 8;
-    const bw = edge ? SCREEN_W : Math.min(SCREEN_W - 32, total);
-    const bx = (SCREEN_W - bw) / 2;
-    const by = tabPos === 'TOP_HORIZONTAL' ? gridTop - 6 : SCREEN_H - 26 - barH;
-    dg.fillStyle = veil;
-    dg.beginPath(); dg.roundRect(bx, by, bw, barH, edge ? 0 : barH / 2); dg.fill();
-    let x = bx + (bw - total) / 2 + 4;
+    const top = tabPos === 'TOP_HORIZONTAL';
+    const n = shownTabs.length;
+    const few = n <= 3;
+    // Floating Pill: a capsule like the search bar, 14 dp in. Edge Dock: a full-width band
+    // to the screen edge, icon over label, a short bar under the selected tab.
+    const barH = edge ? 57 : few ? 39 : 46;
+    const bx = edge ? 0 : 14, bw = edge ? SCREEN_W : SCREEN_W - 28;
+    const by = top ? (searchOn && !searchBottom ? sy + sh + 10 : statusH + 12) : SCREEN_H - 16 - barH - (searchOn && searchBottom ? sh + 12 : 0);
+    if (edge) {
+      dg.fillStyle = veil;
+      if (top) dg.fillRect(0, 0, SCREEN_W, by + barH); else dg.fillRect(0, by, SCREEN_W, SCREEN_H - by);
+      dg.fillStyle = light ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.22)';
+      dg.fillRect(0, top ? by + barH - 0.75 : by, SCREEN_W, 0.75);
+    } else {
+      dg.fillStyle = light ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.06)';
+      dg.beginPath(); dg.roundRect(bx, by, bw, barH, barH / 2); dg.fill();
+      dg.strokeStyle = light ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.28)'; dg.lineWidth = 1.1;
+      dg.beginPath(); dg.roundRect(bx + 0.5, by + 0.5, bw - 1, barH - 1, barH / 2); dg.stroke();
+    }
+    // Tabs share the width evenly up to five; past that each is 76 dp and the row scrolls.
+    const inner = edge ? 0 : 6;
+    const itemW = n <= 5 ? (bw - inner * 2) / n : 76;
+    dg.save();
+    dg.beginPath(); dg.rect(bx, by, bw, barH); dg.clip();
     shownTabs.forEach((t, i) => {
-      if (i === 0) { dg.fillStyle = css(acc); dg.beginPath(); dg.roundRect(x, by + 4, ws[i], barH - 8, (barH - 8) / 2); dg.fill(); }
-      dg.fillStyle = i === 0 ? (lum(acc) > 0.6 ? '#111' : '#fff') : inkSoft;
-      dg.textAlign = 'center'; dg.textBaseline = 'middle';
-      dg.fillText(t.label, x + ws[i] / 2, by + barH / 2 + 0.5);
-      dg.textAlign = 'left';
-      x += ws[i];
+      const cx = bx + inner + itemW * (i + 0.5);
+      const on = i === 0;
+      const col = on ? (edge ? ink : css(acc)) : (light ? 'rgba(26,26,29,0.5)' : 'rgba(255,255,255,0.5)');
+      dg.save();
+      dg.textAlign = 'center'; dg.textBaseline = 'middle'; dg.fillStyle = col;
+      if (edge) {
+        drawTabIcon(dg, t.iconName || 'apps', cx, by + 11 + 10.5, 21, col);
+        dg.font = `${on ? 700 : 500} 9.5px ${UI}`; (dg as Ctx).letterSpacing = '0.5px';
+        dg.fillText(ellipsize(dg, tabLabel(t), itemW - 8), cx, by + 11 + 21 + 3 + 5.5);
+        if (on) { dg.fillStyle = ink; dg.beginPath(); dg.roundRect(cx - 14, top ? by + barH - 3 : by, 28, 3, 1.5); dg.fill(); }
+      } else if (few) {
+        dg.font = `${on ? 700 : 500} 11.5px ${UI}`; (dg as Ctx).letterSpacing = '0.8px';
+        const label = ellipsize(dg, tabLabel(t), itemW - 34);
+        const w = 16 + 6 + dg.measureText(label).width;
+        drawTabIcon(dg, t.iconName || 'apps', cx - w / 2 + 8, by + barH / 2, 16, col);
+        dg.textAlign = 'left';
+        dg.fillText(label, cx - w / 2 + 22, by + barH / 2 + 0.5);
+      } else {
+        drawTabIcon(dg, t.iconName || 'apps', cx, by + 2 + 7 + 8.5, 17, col);
+        dg.font = `${on ? 700 : 500} 8.5px ${UI}`; (dg as Ctx).letterSpacing = '0.5px';
+        dg.fillText(ellipsize(dg, tabLabel(t), itemW - 8), cx, by + 2 + 7 + 17 + 1 + 5);
+      }
+      dg.restore();
     });
-    if (tabPos === 'TOP_HORIZONTAL') gridTop += barH + 8; else gridBottom -= barH + 4;
+    dg.restore();
+    if (top) gridTop = by + barH + 12; else gridBottom = by - 8;
   }
 
   // The app grid.

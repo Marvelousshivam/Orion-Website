@@ -123,7 +123,7 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
               </div>
             </div>
 
-            <!-- Step 4: Publish to GitHub or Export Ready Bundle -->
+            <!-- Step 4: Share to the Orion setups server -->
             <div class="studio-panel frosted-panel">
               <div class="readiness-row t-mono" data-readiness-row>
                 <span class="rd-dot" data-rd="orion"><i></i> .ORION PARSED</span>
@@ -134,15 +134,9 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
 
               <div class="step-head">
                 <span class="step-num t-mono">04 · PUBLISH TO SITE</span>
-                <div class="pub-mode-tabs" role="tablist">
-                  <button type="button" class="pub-tab t-mono is-selected" data-pub-mode="cloud" data-cloud-tab>Share to Orion</button>
-                  <button type="button" class="pub-tab t-mono" data-pub-mode="github">Direct GitHub</button>
-                  <button type="button" class="pub-tab t-mono" data-pub-mode="bundle">Bundle .zip</button>
-                  <button type="button" class="pub-tab t-mono" data-pub-mode="issue">Easy Issue (No Token)</button>
-                </div>
               </div>
 
-              <!-- Mode 0: Upload to the Orion setups server (no account needed) -->
+              <!-- Upload to the Orion setups server (no account needed) -->
               <div class="pub-pane" data-pub-pane="cloud" data-cloud-pane>
                 <p class="pub-note">
                   Sends your file to the Orion setups shelf. Hidden and locked apps, your name, city and app-lock settings are taken out before it is saved.
@@ -163,70 +157,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
                 </div>
               </div>
 
-              <!-- Mode A: Direct Atomic GitHub API Commit -->
-              <div class="pub-pane" data-pub-pane="github" hidden>
-                <p class="pub-note">
-                  Commits <code class="mono-inline">.orion</code>, <code class="mono-inline">post.md</code>, and screenshots straight to <code class="mono-inline">setups/&lt;slug&gt;/</code> in one atomic commit, triggering GitHub Pages deploy automatically.
-                </p>
-
-                <div class="field-row">
-                  <label class="field">
-                    <span class="field-lbl t-mono">GITHUB OWNER / REPO</span>
-                    <input type="text" class="field-input" value="Marvelousshivam/Orion-Website" data-gh-repo />
-                  </label>
-                  <label class="field">
-                    <span class="field-lbl t-mono">BRANCH</span>
-                    <input type="text" class="field-input" value="main" data-gh-branch />
-                  </label>
-                </div>
-
-                <label class="field">
-                  <span class="field-lbl t-mono">FINE-GRAINED GITHUB TOKEN (CONTENTS: WRITE · SAVED LOCALLY ONLY)</span>
-                  <input type="password" class="field-input" placeholder="github_pat_..." autocomplete="off" data-gh-token />
-                </label>
-
-                <label class="remember-row">
-                  <input type="checkbox" data-gh-remember />
-                  <span class="t-mono">Remember token in this browser (localStorage)</span>
-                </label>
-
-                <div class="pub-actions">
-                  <button type="button" class="btn-primary" data-gh-publish disabled>
-                    Publish Setup to GitHub →
-                  </button>
-                  <span class="pub-log t-mono" data-gh-log>Drop a .orion file above to enable publishing.</span>
-                </div>
-              </div>
-
-              <!-- Mode B: Zero-Token Bundle Zip + Copy post.md -->
-              <div class="pub-pane" data-pub-pane="bundle" hidden>
-                <p class="pub-note">
-                  No token needed: export a clean pre-configured folder <code class="mono-inline">.zip</code> containing <code class="mono-inline">post.md</code>, your <code class="mono-inline">.orion</code> file, and resized screenshots — ready to upload via GitHub Web UI or a Pull Request.
-                </p>
-                <div class="pub-actions">
-                  <button type="button" class="btn-primary" data-bundle-dl disabled>
-                    Download Setup Bundle (.zip)
-                  </button>
-                  <button type="button" class="btn-quiet t-mono" data-copy-postmd disabled>
-                    Copy post.md
-                  </button>
-                  <a href="https://github.com/Marvelousshivam/Orion-Website/upload/main/setups" target="_blank" rel="noopener noreferrer" class="btn-quiet">
-                    Open GitHub Upload ↗
-                  </a>
-                </div>
-              </div>
-
-              <!-- Mode C: Zero-Token Pre-Filled GitHub Issue Flow -->
-              <div class="pub-pane" data-pub-pane="issue" hidden>
-                <p class="pub-note">
-                  No GitHub token needed: click below to download your clean <code class="mono-inline">.zip</code> bundle AND launch a pre-filled GitHub Submission Issue — simply drag your bundle into the issue description.
-                </p>
-                <div class="pub-actions">
-                  <button type="button" class="btn-primary" data-issue-launch disabled>
-                    Download Bundle &amp; Open Pre-Filled Issue ↗
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -504,25 +434,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     color: var(--text-dim);
   }
 
-  .pub-mode-tabs {
-    display: inline-flex;
-    gap: 6px;
-  }
-
-  .pub-tab {
-    padding: 6px 12px;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--hairline);
-    font-size: 10px;
-    color: var(--text-dim);
-  }
-
-  .pub-tab.is-selected {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-
   .pub-pane {
     display: flex;
     flex-direction: column;
@@ -555,15 +466,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   .pub-rules strong {
     color: var(--text);
     font-weight: 600;
-  }
-
-  .remember-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 10px;
-    color: var(--text-mute);
-    cursor: pointer;
   }
 
   .pub-actions {
@@ -845,17 +747,11 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
 
 <script>
   import {
-    buildPostMarkdown,
     optimizeScreenshotToJpeg,
     parseOrionFile,
     slugifySetupName,
     type ClientParsedOrion,
   } from '../../scripts/orionClientParser';
-  import {
-    buildSetupBundleZip,
-    publishSetupToGitHub,
-    type SetupUploadFile,
-  } from '../../scripts/githubPublisher';
   import { SETUPS_API } from '../../scripts/communityCache';
   import { renderSetupScreens, type SetupScreens } from '../../scripts/setupScreen';
 
@@ -875,23 +771,10 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
   const homeNameEl = document.querySelector<HTMLElement>('[data-shot-name="home"]');
   const drawerNameEl = document.querySelector<HTMLElement>('[data-shot-name="drawer"]');
 
-  const pubTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pub-mode]'));
-  const pubPanes = Array.from(document.querySelectorAll<HTMLElement>('[data-pub-pane]'));
-  const ghRepoEl = document.querySelector<HTMLInputElement>('[data-gh-repo]');
-  const ghBranchEl = document.querySelector<HTMLInputElement>('[data-gh-branch]');
-  const ghTokenEl = document.querySelector<HTMLInputElement>('[data-gh-token]');
-  const ghRememberEl = document.querySelector<HTMLInputElement>('[data-gh-remember]');
-  const ghPublishBtn = document.querySelector<HTMLButtonElement>('[data-gh-publish]');
-  const cloudTab = document.querySelector<HTMLButtonElement>('[data-cloud-tab]');
-  const cloudPane = document.querySelector<HTMLElement>('[data-cloud-pane]');
   const cloudBtn = document.querySelector<HTMLButtonElement>('[data-cloud-publish]');
   const cloudLog = document.querySelector<HTMLElement>('[data-cloud-log]');
   const cloudTrap = document.querySelector<HTMLInputElement>('[data-cloud-trap]');
   let sourceFile: File | null = null;
-  const ghLogEl = document.querySelector<HTMLElement>('[data-gh-log]');
-  const bundleDlBtn = document.querySelector<HTMLButtonElement>('[data-bundle-dl]');
-  const copyMdBtn = document.querySelector<HTMLButtonElement>('[data-copy-postmd]');
-  const issueLaunchBtn = document.querySelector<HTMLButtonElement>('[data-issue-launch]');
   const privacyReceipt = document.querySelector<HTMLElement>('[data-privacy-receipt]');
   const privacySummary = document.querySelector<HTMLElement>('[data-privacy-summary]');
   const privacyBody = document.querySelector<HTMLElement>('[data-privacy-body]');
@@ -940,11 +823,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     }
   }
   setInterval(() => { if (parsed && !document.hidden) renderScreens(); }, 60000);
-
-  try {
-    const savedTok = localStorage.getItem('orion-gh-pat');
-    if (savedTok && ghTokenEl) ghTokenEl.value = savedTok;
-  } catch {}
 
   function formatBytes(bytes: number): string {
     if (bytes < 1024) return `${bytes} B`;
@@ -1012,11 +890,7 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     }
 
     const ready = Boolean(parsed);
-    if (ghPublishBtn) ghPublishBtn.disabled = !ready;
     if (cloudBtn) cloudBtn.disabled = !ready || !SETUPS_API;
-    if (bundleDlBtn) bundleDlBtn.disabled = !ready;
-    if (copyMdBtn) copyMdBtn.disabled = !ready;
-    if (issueLaunchBtn) issueLaunchBtn.disabled = !ready;
 
     const rdMap: Record<string, boolean> = {
       orion: ready,
@@ -1058,7 +932,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
         privacyBody.textContent = `Stripped appPreferencesList (${res.privacyAudit.strippedPackages} items) & hidden/locked lists (${res.privacyAudit.strippedHiddenCount} items). Safe public keys retained: ${res.privacyAudit.sanitizedKeys.join(', ')}.`;
       }
       if (autoCompRow) autoCompRow.hidden = !res.wallpaperBlobUrl;
-      if (ghLogEl) ghLogEl.textContent = 'Ready to commit to GitHub.';
       screens = null;
       syncPreview();
       renderScreens();
@@ -1112,49 +985,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     });
   });
 
-  pubTabs.forEach((t) => {
-    t.addEventListener('click', () => {
-      const mode = t.dataset.pubMode;
-      pubTabs.forEach((x) => x.classList.toggle('is-selected', x === t));
-      pubPanes.forEach((p) => {
-        p.hidden = p.dataset.pubPane !== mode;
-      });
-    });
-  });
-
-  function collectUploadFiles(): { slug: string; title: string; md: string; files: SetupUploadFile[] } {
-    if (!parsed) throw new Error('Drop a .orion file first');
-    const slug = currentSlug();
-    const title = titleEl?.value.trim() || parsed.suggestedTitle;
-    const md = buildPostMarkdown({
-      title,
-      author: authorEl?.value || 'GxDevs',
-      tags: currentTags(),
-      iconPackName: iconPackEl?.value || parsed.specs.iconPackName,
-      description: descEl?.value || parsed.description,
-    });
-    const files: SetupUploadFile[] = [
-      { relativePath: 'post.md', bytes: new TextEncoder().encode(md) },
-      { relativePath: `${slug}.orion`, bytes: parsed.rawBytes },
-    ];
-    if (homeShot) files.push({ relativePath: 'home.jpg', bytes: homeShot.bytes });
-    if (drawerShot) files.push({ relativePath: 'drawer.jpg', bytes: drawerShot.bytes });
-    return { slug, title, md, files };
-  }
-
-  bundleDlBtn?.addEventListener('click', () => {
-    const { slug, files } = collectUploadFiles();
-    const zipBlob = buildSetupBundleZip(slug, files);
-    const url = URL.createObjectURL(zipBlob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${slug}-setup-bundle.zip`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
-
   autoCompBtn?.addEventListener('click', async () => {
     if (!parsed?.wallpaperBlobUrl) return;
     const img = new Image();
@@ -1185,45 +1015,6 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     activePrevShot = 'home';
     syncPreview();
   });
-
-  issueLaunchBtn?.addEventListener('click', () => {
-    const { slug, title, md, files } = collectUploadFiles();
-    const zipBlob = buildSetupBundleZip(slug, files);
-    const dlUrl = URL.createObjectURL(zipBlob);
-    const a = document.createElement('a');
-    a.href = dlUrl;
-    a.download = `${slug}-setup-bundle.zip`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
-
-    const repoSlug = (ghRepoEl?.value || 'Marvelousshivam/Orion-Website').trim();
-    const issueUrl = new URL(`https://github.com/${repoSlug}/issues/new`);
-    issueUrl.searchParams.set('template', 'submit-setup.yml');
-    issueUrl.searchParams.set('title', `[Setup] ${title}`);
-    issueUrl.searchParams.set(
-      'body',
-      `### ${title}\n\n\`\`\`yaml\n${md.trim()}\n\`\`\`\n\n> Attached \`${slug}-setup-bundle.zip\` below (drag & drop onto this comment before clicking Submit).`
-    );
-    window.open(issueUrl.toString(), '_blank', 'noopener,noreferrer');
-  });
-
-  copyMdBtn?.addEventListener('click', async () => {
-    const { md } = collectUploadFiles();
-    await navigator.clipboard?.writeText(md);
-    if (copyMdBtn) copyMdBtn.textContent = 'Copied post.md ✓';
-    setTimeout(() => {
-      if (copyMdBtn) copyMdBtn.textContent = 'Copy post.md';
-    }, 1500);
-  });
-
-  // No setups server configured: hide its tab and start on GitHub.
-  if (!SETUPS_API) {
-    cloudTab?.remove();
-    if (cloudPane) cloudPane.hidden = true;
-    pubTabs.find((t) => t.dataset.pubMode === 'github')?.click();
-  }
 
   cloudBtn?.addEventListener('click', async () => {
     if (!parsed || !sourceFile || !SETUPS_API) return;
@@ -1270,47 +1061,4 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
     }
   });
 
-  ghPublishBtn?.addEventListener('click', async () => {
-    const token = ghTokenEl?.value.trim();
-    const repoSlug = (ghRepoEl?.value || 'Marvelousshivam/Orion-Website').trim();
-    const [owner, repo] = repoSlug.split('/');
-    const branch = (ghBranchEl?.value || 'main').trim();
-    if (!token) {
-      if (ghLogEl) ghLogEl.textContent = 'Paste a GitHub Fine-Grained Token (or use Bundle .zip).';
-      return;
-    }
-    if (!owner || !repo) {
-      if (ghLogEl) ghLogEl.textContent = 'Repo must be formatted as owner/repo.';
-      return;
-    }
-
-    try {
-      if (ghRememberEl?.checked) localStorage.setItem('orion-gh-pat', token);
-      else localStorage.removeItem('orion-gh-pat');
-    } catch {}
-
-    ghPublishBtn.disabled = true;
-    try {
-      const { slug, title, files } = collectUploadFiles();
-      const res = await publishSetupToGitHub({
-        owner,
-        repo,
-        branch,
-        token,
-        slug,
-        title,
-        files,
-        onProgress: (step) => {
-          if (ghLogEl) ghLogEl.textContent = step;
-        },
-      });
-      if (ghLogEl) {
-        ghLogEl.innerHTML = `Published! <a href="${res.commitUrl}" target="_blank" rel="noopener noreferrer">View Commit ↗</a> · <a href="${res.actionsUrl}" target="_blank" rel="noopener noreferrer">Watch Deploy (~25s) ↗</a>`;
-      }
-    } catch (err) {
-      if (ghLogEl) ghLogEl.textContent = (err as Error).message;
-    } finally {
-      ghPublishBtn.disabled = false;
-    }
-  });
 </script>
