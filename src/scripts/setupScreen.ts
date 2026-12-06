@@ -17,7 +17,8 @@
 import { ICON_SHAPES } from './iconShapes';
 import { getBrandTileCanvas } from './brandTilesCanvas';
 import { faApp } from '../data/faApps';
-import { Hct, QuantizerCelebi, Score, SchemeTonalSpot } from '@material/material-color-utilities';
+import { Hct, Score, SchemeTonalSpot } from '@material/material-color-utilities';
+import { quantizeCelebi } from './quantize';
 
 type S = Record<string, unknown>;
 export interface SetupTab { label: string; iconName: string }
@@ -27,6 +28,7 @@ export interface SetupScreens { home: HTMLCanvasElement; drawer: HTMLCanvasEleme
 export interface SetupSubject { url: string; left: number; top: number; width: number; height: number; fullW: number; fullH: number }
 /** preview.json from a newer Orion: what the phone itself worked out, plus a sprite of app icons in its icon pack. */
 export interface SetupPreview {
+  screen?: { widthDp: number; heightDp: number };
   clock?: { depthMain?: string; depthPartner?: string; classic?: string };
   tones?: string[];
   icons?: { size: number; items: { pkg: string; label: string }[]; url: string };
@@ -34,8 +36,9 @@ export interface SetupPreview {
 export interface SetupExtras { subject?: SetupSubject | null; preview?: SetupPreview | null }
 
 /** Logical screen in dp (a 20:9 phone), drawn at K device px per dp. */
-export const SCREEN_W = 412;
-export const SCREEN_H = 916;
+/** The screen in dp: the phone's own when the file says (preview.json), else a common size. */
+let SCREEN_W = 412;
+let SCREEN_H = 916;
 const K = 2.5;
 const UI = 'Roboto, "Google Sans", "Geist", system-ui, sans-serif';
 
@@ -127,7 +130,7 @@ function wallTones(img: (CanvasImageSource & { width: number; height: number }) 
     const d = g.getImageData(0, 0, w, h).data;
     const px: number[] = [];
     for (let i = 0; i < d.length; i += 4) px.push(((d[i + 3] << 24) | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]) >>> 0);
-    const pop = QuantizerCelebi.quantize(px, 128);
+    const pop = quantizeCelebi(px, 128);
     const seeds = Score.score(pop, { desired: 4 });
     const exact = Score.score(pop, { desired: 6, fallbackColorARGB: seeds[0], filter: false });
     const common = [...pop.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4).map((e) => e[0]);
@@ -373,7 +376,7 @@ function digit(out: CanvasRenderingContext2D, ch: string, x: number, y: number, 
   else put(layer, 1, [w * 0.06, w * 0.015, shadowC]);
 }
 
-function depthClock(g: CanvasRenderingContext2D, s: S, f: Face, bx: number, by: number, w: number, h: number) {
+function depthClock(g: CanvasRenderingContext2D, s: S, f: Face, bx: number, by: number, w: number, h: number, fit: number[] | null = null) {
   const face = str(s.depthClockFace, 'TOWER');
   const now = new Date();
   let hh = now.getHours();
@@ -397,6 +400,11 @@ function depthClock(g: CanvasRenderingContext2D, s: S, f: Face, bx: number, by: 
   }
   const top = dateH > 0 ? dateH * 1.15 : 0;
   const area = h - top;
+  // DepthClockFaces.fitSlot: a fitted digit's room, from its span of the digit area.
+  const span = (i: number): [number, number] => {
+    if (!fit || fit[i * 2 + 1] - fit[i * 2] < 0.05) return [top, area];
+    return [top + area * fit[i * 2], area * (fit[i * 2 + 1] - fit[i * 2])];
+  };
 
   if (face === 'SLIM') {
     const colonW = w * 0.08, sw = (w - colonW) / 4;
@@ -412,7 +420,8 @@ function depthClock(g: CanvasRenderingContext2D, s: S, f: Face, bx: number, by: 
         g.restore();
         x += colonW;
       }
-      digit(g, time[i], x, top, sw, area, f, false, i, 0.86);
+      const [dy, dh] = span(i);
+      digit(g, time[i], x, dy, sw, dh, f, false, i, 0.86);
       x += sw;
     }
   } else if (face === 'STACK') {
@@ -442,7 +451,7 @@ function depthClock(g: CanvasRenderingContext2D, s: S, f: Face, bx: number, by: 
     }
   } else {
     const gap = w * 0.018, sw = (w - gap * 3) / 4;
-    for (let i = 0; i < 4; i++) digit(g, time[i], i * (sw + gap), top, sw, area, f, false, i);
+    for (let i = 0; i < 4; i++) { const [dy, dh] = span(i); digit(g, time[i], i * (sw + gap), dy, sw, dh, f, false, i); }
   }
   g.restore();
 }
@@ -471,6 +480,71 @@ function getSegmenter() {
     })().catch((e) => { console.warn('Depth segmenter unavailable', e); segmenter = null; return null; });
   }
   return segmenter;
+}
+
+/** Where a screen-sized subject layer covers the screen (alpha ≥ 128), one cell per dp. */
+function coverage(layer: HTMLCanvasElement): (x: number, y: number) => boolean {
+  const c = document.createElement('canvas');
+  c.width = SCREEN_W; c.height = SCREEN_H;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(layer, 0, 0, SCREEN_W, SCREEN_H);
+  const d = g.getImageData(0, 0, SCREEN_W, SCREEN_H).data;
+  return (x, y) => {
+    const cx = Math.floor(x), cy = Math.floor(y);
+    if (cx < 0 || cy < 0 || cx >= SCREEN_W || cy >= SCREEN_H) return false;
+    return d[(cy * SCREEN_W + cx) * 4 + 3] >= 128;
+  };
+}
+
+/**
+ * SubjectFit.subjectFitSpans: for each digit, the top and bottom of its room as fractions of
+ * the digit area: the longest stretch of its column free of the subject, less the gap. A digit
+ * with too little room stays full height and goes behind the subject. Null when none fits.
+ */
+function subjectFitSpans(covered: (x: number, y: number) => boolean, face: string,
+  bx: number, by: number, w: number, h: number, hasDate: boolean, gap: number): number[] | null {
+  if (w <= 1 || h <= 1) return null;
+  const dateH = hasDate ? h * 0.085 : 0;
+  const top = dateH > 0 ? dateH * 1.15 : 0;
+  const area = h - top;
+  const slots: number[] = [];
+  if (face === 'TOWER') {
+    const g = w * 0.018, sw = (w - g * 3) / 4;
+    for (let i = 0; i < 4; i++) slots.push(i * (sw + g), i * (sw + g) + sw);
+  } else {
+    const colonW = w * 0.08, sw = (w - colonW) / 4;
+    for (let i = 0; i < 4; i++) { const x = i * sw + (i >= 2 ? colonW : 0); slots.push(x, x + sw); }
+  }
+  const rows = 120, probes = 9;
+  const g = (clamp(gap, 0, 0.2) * h) / area;
+  const out: number[] = [];
+  let any = false;
+  for (let i = 0; i < 4; i++) {
+    const l = slots[i * 2], r = slots[i * 2 + 1];
+    const blocked: boolean[] = [];
+    let hit = false;
+    for (let row = 0; row < rows; row++) {
+      const y = top + (area * (row + 0.5)) / rows;
+      let b = false;
+      for (let p = 0; p < probes && !b; p++) b = covered(bx + l + (r - l) * (0.08 + (0.84 * p) / (probes - 1)), by + y);
+      blocked.push(b);
+      if (b) hit = true;
+    }
+    if (!hit) { out.push(0, 1); continue; }
+    let bestStart = 0, bestLen = 0, start = -1;
+    for (let row = 0; row <= rows; row++) {
+      const free = row < rows && !blocked[row];
+      if (free && start < 0) start = row;
+      if (!free && start >= 0) { if (row - start > bestLen) { bestLen = row - start; bestStart = start; } start = -1; }
+    }
+    let t = bestStart / rows, b = (bestStart + bestLen) / rows;
+    if (bestStart > 0) t += g;
+    if (bestStart + bestLen < rows) b -= g;
+    if (b - t < 0.22) { out.push(0, 1); continue; }
+    out.push(clamp(t, 0, 1), clamp(b, 0, 1));
+    any = true;
+  }
+  return any ? out : null;
 }
 
 function subjectMask(key: string, wallScreen: HTMLCanvasElement): Promise<HTMLCanvasElement | null> {
@@ -562,6 +636,39 @@ const DRAWER_APPS = ['calculator', 'calendar', 'camera', 'chrome', 'clock', 'con
   'linkedin', 'maps', 'chat', 'music', 'notes', 'phone', 'photos', 'playstore', 'reddit', 'settings', 'snapchat', 'spotify', 'send',
   'translate', 'weather', 'whatsapp', 'x', 'youtube'].sort((a, b) => faApp(a).label.localeCompare(faApp(b).label));
 
+/** The packages each stand-in stands for (AOSP, Google and Samsung builds). */
+const STAND_IN_PKGS: Record<string, string[]> = {
+  calculator: ['com.google.android.calculator', 'com.sec.android.app.popupcalculator'],
+  calendar: ['com.google.android.calendar', 'com.samsung.android.calendar'],
+  camera: ['com.android.camera', 'com.sec.android.app.camera', 'com.google.android.GoogleCamera'],
+  chrome: ['com.android.chrome'],
+  clock: ['com.google.android.deskclock', 'com.sec.android.app.clockpackage'],
+  contacts: ['com.google.android.contacts', 'com.samsung.android.app.contacts'],
+  discord: ['com.discord'],
+  drive: ['com.google.android.apps.docs'],
+  files: ['com.google.android.apps.nbu.files', 'com.sec.android.app.myfiles'],
+  gmail: ['com.google.android.gm', 'com.google.android.gm.lite'],
+  google: ['com.google.android.googlequicksearchbox'],
+  instagram: ['com.instagram.android'],
+  linkedin: ['com.linkedin.android'],
+  maps: ['com.google.android.apps.maps'],
+  chat: ['com.google.android.apps.messaging', 'com.samsung.android.messaging'],
+  music: ['com.google.android.apps.youtube.music'],
+  notes: ['com.google.android.keep', 'com.samsung.android.app.notes'],
+  phone: ['com.google.android.dialer', 'com.samsung.android.dialer'],
+  photos: ['com.google.android.apps.photos', 'com.sec.android.gallery3d'],
+  playstore: ['com.android.vending'],
+  reddit: ['com.reddit.frontpage'],
+  settings: ['com.android.settings'],
+  snapchat: ['com.snapchat.android'],
+  spotify: ['com.spotify.music'],
+  send: ['org.telegram.messenger'],
+  translate: ['com.google.android.apps.translate'],
+  whatsapp: ['com.whatsapp'],
+  x: ['com.twitter.android'],
+  youtube: ['com.google.android.youtube'],
+};
+
 async function loadImage(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return null;
   const img = new Image();
@@ -575,6 +682,10 @@ export async function renderSetupScreens(
 ): Promise<SetupScreens> {
   const wall = await loadImage(wallpaperUrl);
   const pv = extra.preview ?? null;
+  const scr = pv?.screen;
+  const sizeOk = !!scr && scr.widthDp >= 280 && scr.widthDp <= 600 && scr.heightDp >= 500 && scr.heightDp <= 1400;
+  SCREEN_W = sizeOk ? scr!.widthDp : 412;
+  SCREEN_H = sizeOk ? scr!.heightDp : 916;
   const pvTones = (pv?.tones ?? []).map(hexArgb).filter((x): x is [RGB, number] => !!x).map((x) => x[0]);
   const tones = pvTones.length ? pvTones : wallTones(wall);
   const [subjectImg, spriteImg] = await Promise.all([loadImage(extra.subject?.url ?? null), loadImage(pv?.icons?.url ?? null)]);
@@ -614,40 +725,46 @@ export async function renderSetupScreens(
     let alpha = clamp(num(s.clockColorAlpha, 1), 0.02, 1);
     if (pm) { main = pm[0]; alpha = clamp(pm[1], 0.02, 1); }
     if (pp && str(s.clockFill, 'SOLID') !== 'GRADIENT') partner = pp[0];
+    // The subject, laid over the screen like the wallpaper: the phone's own cut-out when the
+    // file has it, else one cut in the browser.
+    const sj = extra.subject;
+    const mask = subjectImg || !wall || !wallpaperUrl ? null : await subjectMask(wallpaperUrl, wallRaw);
+    let sub: HTMLCanvasElement | null = null;
+    if (subjectImg && sj && wall) {
+      const k = Math.max(SCREEN_W / wall.width, SCREEN_H / wall.height);
+      const dw = wall.width * k, dh = wall.height * k, dx = (SCREEN_W - dw) / 2, dy = (SCREEN_H - dh) / 2;
+      const [c, sg] = makeCanvas();
+      sg.imageSmoothingQuality = 'high';
+      sg.drawImage(subjectImg, dx + (sj.left / sj.fullW) * dw, dy + (sj.top / sj.fullH) * dh, (sj.width / sj.fullW) * dw, (sj.height / sj.fullH) * dh);
+      if (dim > 0) { sg.globalCompositeOperation = 'source-atop'; sg.fillStyle = `rgba(0,0,0,${dim})`; sg.fillRect(0, 0, SCREEN_W, SCREEN_H); }
+      sub = c;
+    } else if (mask) {
+      const c = document.createElement('canvas');
+      c.width = wallC.width; c.height = wallC.height;
+      const sg = c.getContext('2d')!;
+      sg.drawImage(wallC, 0, 0);
+      sg.globalCompositeOperation = 'destination-in';
+      sg.filter = `blur(${(0.6 + clamp(num(s.wallpaperDepthSoftness, 0.3), 0, 1) * 2) * K}px)`;
+      sg.imageSmoothingQuality = 'high';
+      sg.drawImage(mask, 0, 0, c.width, c.height);
+      sub = c;
+    }
+    // "Fit around the subject" (Tower / Slim): each digit keeps to the free stretch of its column.
+    const fit = sub && bool(s.depthClockFitSubject, false) && s.depthClockStyle == null && (face === 'TOWER' || face === 'SLIM')
+      ? subjectFitSpans(coverage(sub), face, bx, by, bw, bh, bool(s.depthClockShowDate, true), num(s.depthClockFitGap, 0.03))
+      : null;
     const [clockC, cg] = makeCanvas();
     depthClock(cg, s, {
       font, c1: main, c2: partner, fx: str(s.depthClockFx, 'SOLID'),
       weight: wt > 0 ? wt : face === 'TOWER' ? 500 : face === 'SLIM' ? 200 : 800,
       strokeWeight: wt > 0 ? wt : face === 'DUO' ? 700 : 800,
-    }, bx, by, bw, bh);
+    }, bx, by, bw, bh, fit);
     hg.save();
     hg.globalAlpha = alpha;
     hg.drawImage(clockC, 0, 0, SCREEN_W, SCREEN_H);
     hg.restore();
-    // The subject back on top of the clock: the phone's own cut-out when the file has it.
-    const sj = extra.subject;
-    const mask = subjectImg || !wall || !wallpaperUrl ? null : await subjectMask(wallpaperUrl, wallRaw);
-    if (subjectImg && sj && wall) {
-      // Placed like the wallpaper: its box on the picture, then the same cover fit.
-      const k = Math.max(SCREEN_W / wall.width, SCREEN_H / wall.height);
-      const dw = wall.width * k, dh = wall.height * k, dx = (SCREEN_W - dw) / 2, dy = (SCREEN_H - dh) / 2;
-      const [sub, sg] = makeCanvas();
-      sg.imageSmoothingQuality = 'high';
-      sg.drawImage(subjectImg, dx + (sj.left / sj.fullW) * dw, dy + (sj.top / sj.fullH) * dh, (sj.width / sj.fullW) * dw, (sj.height / sj.fullH) * dh);
-      if (dim > 0) { sg.globalCompositeOperation = 'source-atop'; sg.fillStyle = `rgba(0,0,0,${dim})`; sg.fillRect(0, 0, SCREEN_W, SCREEN_H); }
-      hg.save();
-      hg.globalAlpha = clamp(num(s.wallpaperDepthCutoutAlpha, 1), 0, 1);
-      hg.drawImage(sub, 0, 0, SCREEN_W, SCREEN_H);
-      hg.restore();
-    } else if (mask) {
-      const sub = document.createElement('canvas');
-      sub.width = wallC.width; sub.height = wallC.height;
-      const sg = sub.getContext('2d')!;
-      sg.drawImage(wallC, 0, 0);
-      sg.globalCompositeOperation = 'destination-in';
-      sg.filter = `blur(${(0.6 + clamp(num(s.wallpaperDepthSoftness, 0.3), 0, 1) * 2) * K}px)`;
-      sg.imageSmoothingQuality = 'high';
-      sg.drawImage(mask, 0, 0, sub.width, sub.height);
+    // The subject back on top of the clock.
+    if (sub) {
       hg.save();
       hg.globalAlpha = clamp(num(s.wallpaperDepthCutoutAlpha, 1), 0, 1);
       hg.drawImage(sub, 0, 0, SCREEN_W, SCREEN_H);
@@ -835,10 +952,13 @@ export async function renderSetupScreens(
       draw: (x, y, size) => dg.drawImage(spriteImg, i * n, 0, n, n, x, y, size, size),
     }));
   }
-  const have = new Set(tiles.map((t) => t.label.toLowerCase()));
+  // A stand-in steps aside when the phone sent the real app (by package, else by name).
+  const havePkg = new Set((sprite && spriteImg ? sprite.items : []).map((it) => it.pkg));
+  const haveLabel = new Set(tiles.map((t) => t.label.toLowerCase()));
   for (const app of DRAWER_APPS) {
     const label = faApp(app).label;
-    if (!have.has(label.toLowerCase())) tiles.push({ label, draw: (x, y, size) => icon(dg, app, x, y, size, shape) });
+    if ((STAND_IN_PKGS[app] ?? []).some((p) => havePkg.has(p)) || haveLabel.has(label.toLowerCase())) continue;
+    tiles.push({ label, draw: (x, y, size) => icon(dg, app, x, y, size, shape) });
   }
   tiles.sort((a, b) => a.label.localeCompare(b.label));
   let n = 0;

@@ -42,6 +42,7 @@ export interface ClientParsedOrion {
   depthSubject: { url: string; left: number; top: number; width: number; height: number; fullW: number; fullH: number } | null;
   /** preview.json (newer Orion): the clock colours the phone worked out, and its icons for well-known apps. */
   preview: {
+    screen?: { widthDp: number; heightDp: number };
     clock?: { depthMain?: string; depthPartner?: string; classic?: string };
     tones?: string[];
     icons?: { size: number; items: { pkg: string; label: string }[]; url: string };
@@ -236,6 +237,7 @@ export async function parseOrionFile(file: File): Promise<ClientParsedOrion> {
       const p = JSON.parse(new TextDecoder('utf-8').decode(await readZipEntry(pvEntry)));
       const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{8}$/i.test(v) ? v : undefined);
       preview = {
+        screen: Number.isFinite(p?.screen?.widthDp) && Number.isFinite(p?.screen?.heightDp) ? { widthDp: p.screen.widthDp, heightDp: p.screen.heightDp } : undefined,
         clock: p?.clock ? { depthMain: hex(p.clock.depthMain), depthPartner: hex(p.clock.depthPartner), classic: hex(p.clock.classic) } : undefined,
         tones: Array.isArray(p?.tones) ? p.tones.map(hex).filter(Boolean) as string[] : undefined,
       };

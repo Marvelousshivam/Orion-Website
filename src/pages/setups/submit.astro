@@ -931,6 +931,9 @@ import FestiveEnvironment from '../../components/FestiveEnvironment.astro';
       const r = await renderSetupScreens(parsed.rawSettings, parsed.wallpaperBlobUrl, parsed.specs.accentHex, parsed.drawerTabsRaw, parsed.homeWidgetsRaw, { subject: parsed.depthSubject, preview: parsed.preview });
       if (seq !== renderSeq) return;
       screens = r;
+      // The phone's own proportions when the file carries them.
+      const bezel = prevScreen?.closest<HTMLElement>('.prev-bezel');
+      if (bezel) bezel.style.aspectRatio = `${r.home.width} / ${r.home.height}`;
       syncPreview();
     } catch (e) {
       console.warn('Screen preview failed', e);
